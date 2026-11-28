@@ -112,7 +112,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   T('RSI-mod: misma altura y menor tiempo hasta el despegue → ejecución más rápida', /Misma altura y menor tiempo hasta el despegue: incremento del RSI-mod por una ejecución más rápida/.test(ind()) && /RSI-mod · Reactive Strength Index modificado/.test(ind()));
   T('cajón distinto sin histórico: evaluación inicial y aviso de que no se comparan alturas de caída distintas', /Sin registros comparables: evaluación inicial de referencia individual/.test(ind()) && /otra altura de cajón/.test(ind()));
   T('cada índice indica qué intento lo da y que es el del índice más alto, no el de mayor altura', /Intento con el RSI más alto de este grupo \(no necesariamente el de mayor altura\)/.test(ind()) && /intento 1 de 1/.test(ind()));
-  T('cada bloque lleva su descripción, ecuación y referencias (en un desplegable)', d.querySelectorAll('#sjind .sjmas').length >= 4 && /DRI = \(altura del salto \+ altura de caída\) \/ \(g × tiempo de contacto²\)/.test(d.getElementById('sjind').innerHTML) && /sin factor ½/.test(ind()) && /RSI-mod = altura del CMJ \(m\) \/ tiempo hasta el despegue \(s\)/.test(ind()));
+  T('cada bloque lleva su descripción y ecuación (en un desplegable)', d.querySelectorAll('#sjind .sjmas').length >= 4 && /DRI = \(altura del salto \+ altura de caída\) \/ \(g × tiempo de contacto²\)/.test(d.getElementById('sjind').innerHTML) && /sin factor ½/.test(ind()) && /RSI-mod = altura del CMJ \(m\) \/ tiempo hasta el despegue \(s\)/.test(ind()));
   set('#sjcmp', A); await flush();
   T('fecha anterior: tabla de intentos «2 de 3 ★» en el cajón de 40 y sin histórico comparable', /2 de 3 ★/.test(ind()) && /Sin registros comparables/.test(ind()) && !/Respecto al histórico comparable/.test(ind()));
   T('datos insuficientes: avisa de qué falta (altura del cajón) sin inventar el DRI de ese grupo', /Datos insuficientes/.test(ind()) && /falta la altura del cajón/.test(ind()));
@@ -143,11 +143,8 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   T('paciente con una lesión activa: se avisa de que la referencia no está pensada para lesionados', /lesión activa/.test(t) && /Tabla de mujeres/.test(t));
   ev("cc().cases=cc().cases.filter(c=>c.id!='zz-act')");
 
-  // ---- 6. Bibliografía ----
-  const bib = d.querySelector('.sjbib');
-  const dois = ['10.1519/JSC.0000000000001913', '10.1080/17461391.2021.1936654', '19168915', '10.1123/ijspp.2014-0265', '10.3390/sports6040133', '10.3390/sports9070097', '10.24018/ejsport.2026.5.1.9272', '10.3390/s26103068'];
-  T('desplegable de referencias con los 8 estudios, con enlace y abriéndose en otra pestaña', !!bib && dois.every(x => bib.innerHTML.includes(x)) && bib.querySelectorAll('a[target=_blank][rel*=noopener]').length == 8);
-  T('las referencias distinguen lo publicado de los comentarios de Fisio-OS y no afirman la validez de My Jump Lab', /distinto de los comentarios e intervalos orientativos de Fisio-OS/.test(bib.textContent) && /no se asume que tenga la misma validez que My Jump Lab/.test(bib.textContent));
+  // ---- 6. Sin bibliografía en pantalla (decisión del usuario, 28/11/2026) ----
+  T('no hay desplegable de bibliografía ni enlaces a referencias en la pestaña', !d.querySelector('.sjbib') && !/Referencias bibliográficas/.test(d.getElementById('sjind').parentNode.textContent) && !d.querySelector('#sjind a[target=_blank]'));
   T('Ningún índice se presenta como diagnóstico, riesgo de lesión ni criterio de retorno a la competición', /diagnóstico clínico, estimador del riesgo de lesión o criterio de retorno a la competición/.test(ind() + d.getElementById('sjind').textContent));
 
   // ---- 7. Progreso: variables, unidades, cajones, emparejado, lesión de referencia y sin duplicar datos ----
