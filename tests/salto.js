@@ -94,14 +94,14 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   T('uso de brazos = (Abalakov − CMJ) / CMJ × 100', near(ev('sjSesiones(cc())[0].brazos'), (abk - cmj) / cmj * 100, 1e-9));
   const ci = (T, x) => ev(`sjInterp(${T},${x}).corto`);
   T('interpretación IE: límites 0, 5, 10 y 20 % (el límite inferior entra en su tramo)', ci('SJ_IE', -0.1) == 'Negativo' && ci('SJ_IE', 0) == 'Escaso' && ci('SJ_IE', 4.99) == 'Escaso' && ci('SJ_IE', 5) == 'Moderado' && ci('SJ_IE', 10) == 'Considerable' && ci('SJ_IE', 19.9) == 'Considerable' && ci('SJ_IE', 20) == 'Elevado' && ci('SJ_IE', 80) == 'Elevado');
-  T('interpretación IUB: límites 0, 5, 10, 20 y 30 %', ci('SJ_IUB', -3) == 'Negativo' && ci('SJ_IUB', 0) == 'Muy reducida' && ci('SJ_IUB', 5) == 'Reducida' && ci('SJ_IUB', 10) == 'Considerable' && ci('SJ_IUB', 20) == 'Elevada' && ci('SJ_IUB', 29.9) == 'Elevada' && ci('SJ_IUB', 30) == 'Muy elevada');
+  T('interpretación IUB: límites 0, 5, 10, 20 y 30 %', ci('SJ_IUB', -3) == 'Negativo' && ci('SJ_IUB', 0) == 'Muy reducido' && ci('SJ_IUB', 5) == 'Reducido' && ci('SJ_IUB', 10) == 'Considerable' && ci('SJ_IUB', 20) == 'Elevado' && ci('SJ_IUB', 29.9) == 'Elevado' && ci('SJ_IUB', 30) == 'Muy elevado');
   T('sin dato no hay interpretación', ev('sjInterp(SJ_IE,null)') === null && ev('sjInterp(SJ_IUB,NaN)') === null);
   const tx = d.getElementById('sjind').textContent;
   T('comparativas: etiqueta corta en la tabla, bloque con el texto y los aspectos a valorar de la última sesión', /Considerable/.test(tx) && /Incremento considerable/.test(tx) && /Beneficio relevante del contramovimiento/.test(tx) && /Contribución considerable/.test(tx) && /Beneficio relevante de la acción de los brazos/.test(tx));
-  T('aviso de que los intervalos son orientativos y la lista de todos los rangos está disponible', /orientativos y descriptivos/.test(tx) && /Ver todos los rangos/.test(tx) && /Más de 30 %/.test(tx) && /Menos de 0 %/.test(tx) && /Más de 20 %/.test(tx));
+  T('aviso de que los intervalos son orientativos y la lista de todos los rangos está disponible', /orientativos y propios de Fisio-OS/.test(tx) && /Ver todos los rangos/.test(tx) && /30 % o superior/.test(tx) && /Menor de 0 %/.test(tx) && /20 % o superior/.test(tx) && /De 0 a menos de 5 %/.test(tx));
   mete('Drop jump', 100, 220, null); T('drop jump sin contacto inicial no se guarda', S().clients[0].saltos.length == 4);
   mete('Drop jump', 100, 220, 40, '2026-11-22');
-  T('drop jump con contacto inicial: se guarda con fc y la lista enseña contacto y RSI', S().clients[0].saltos.length == 5 && /RSI/.test(d.getElementById('sjlist').textContent) && /contacto 0,250 s/.test(d.getElementById('sjlist').textContent));
+  T('drop jump con contacto inicial: se guarda con fc y la lista enseña contacto y RSI', S().clients[0].saltos.length == 5 && /RSI/.test(d.getElementById('sjlist').textContent) && /contacto 250 ms/.test(d.getElementById('sjlist').textContent));
   T('los saltos se muestran del más reciente al más antiguo', d.querySelector('#sjlist li').textContent.includes('Drop jump'));
 
   // Eliminar
@@ -117,7 +117,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   T('elegir otra fecha: solo esa fila y su interpretación', d.querySelectorAll('#sjind tbody tr').length == 1 && d.getElementById('sjcmp').value == '2026-11-20' && /Interpretación · .*20/.test(d.getElementById('sjind').textContent) && /Beneficio relevante del contramovimiento/.test(d.getElementById('sjind').textContent));
   set('#sjcmp', 'all'); await flush();
   T('«Todas las fechas»: una fila por día', d.querySelectorAll('#sjind tbody tr').length == 2 && d.getElementById('sjcmp').value == 'all');
-  set('#sjcmp', '2026-11-25'); await flush(); T('día sin Abalakov: la tabla enseña — y el uso de brazos no se interpreta', d.querySelectorAll('#sjind tbody tr').length == 1 && !/Uso de brazos: /.test(d.getElementById('sjind').textContent) && /Índice elástico: /.test(d.getElementById('sjind').textContent));
+  set('#sjcmp', '2026-11-25'); await flush(); T('día sin Abalakov: la tabla enseña — y el uso de brazos no se interpreta', d.querySelectorAll('#sjind tbody tr').length == 1 && !/IUB · Índice de utilización de brazos: /.test(d.getElementById('sjind').textContent) && /IE · Índice de elasticidad: /.test(d.getElementById('sjind').textContent));
   // Quitar vídeo
   clk('[data-a=sjx]'); T('«Quitar vídeo» libera el vídeo y lo deja todo en marcha', !d.getElementById('sjv') && ev('sj.url') == '' && /Elegir vídeo/.test(P()));
   // Cambiar de paciente: el vídeo y las marcas no pasan de uno a otro

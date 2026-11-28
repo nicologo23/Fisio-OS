@@ -341,6 +341,14 @@ function crearNube() {
     T('saltos: el conflicto se identifica como «Salto»', !!cf && cf.rid == 'sjB' && cf.data.note != ganadora);
     const r = DD.w.eval(`Datos.usarConflicto(st,${JSON.stringify(cf.id)})`), sb = C0(DD).saltos.find(s => s.id == 'sjB');
     T('saltos: «Usar esta versión» devuelve la nota perdedora al mismo salto sin tocar sus marcas', r.ok && sb.note == cf.data.note && sb.fd == 100 && sb.fa == 212 && C0(DD).saltos.length == 2);
+    // Campos nuevos (v-23): inicio del contramovimiento (fi) y altura del cajón; viajan dentro del mismo registro y los saltos antiguos no cambian
+    await edit(P, "st.clients[0].saltos.push({id:'sjFi',date:'2026-11-21',tipo:'CMJ',fps:240,fd:300,fa:420,fi:144},{id:'sjCj',date:'2026-11-21',tipo:'Drop jump',fps:240,fc:40,fd:100,fa:220,cajon:40});save()"); await P.flush();
+    await sync(P); await sync(Q); await sync(P);
+    const qc = C0(Q).saltos.find(s => s.id == 'sjFi'), qd = C0(Q).saltos.find(s => s.id == 'sjCj'), qa = C0(Q).saltos.find(s => s.id == 'sjB');
+    T('saltos: «inicio del contramovimiento» y «altura del cajón» llegan a otro dispositivo con su valor', !!qc && qc.fi == 144 && !!qd && qd.cajon === 40 && qd.fc == 40);
+    T('saltos: los saltos antiguos (sin fi ni cajón) siguen igual, sin claves nuevas inventadas', !!qa && !('fi' in qa) && !('cajon' in qa) && qa.fd == 100 && qa.fa == 212);
+    await edit(Q, "st.clients[0].saltos.find(s=>s.id=='sjCj').cajon=50;save()"); await Q.flush(); await sync(Q); await sync(P);
+    T('saltos: cambiar la altura del cajón en un dispositivo se replica al otro y todo queda igual', C0(P).saltos.find(s => s.id == 'sjCj').cajon === 50 && norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());
