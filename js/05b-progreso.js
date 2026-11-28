@@ -4,7 +4,7 @@
 // Principios: nunca se inventa ni se interpola nada; lo que no se puede leer con fiabilidad NO se dibuja (pero tampoco se borra ni se convierte en 0); cada unidad es su propia serie.
 let prg={c:'',t:'lin',les:'',k:'',d:'',xk:'fecha',xd:''};
 const PR_ISO=/^\d{4}-\d{2}-\d{2}$/;
-const PR_T={eva:'Dolor (EVA)',fuerza:'Fuerza',rom:'ROM',carga:'Carga',inten:'Intensidad',rpe:'RPE',rir:'RIR'},PR_D={eva:'Qué dolor',fuerza:'Músculo o movimiento',rom:'Movimiento',carga:'Ejercicio',inten:'Ejercicio',rpe:'Ejercicio',rir:'Ejercicio'};
+const PR_T={eva:'Dolor (EVA)',fuerza:'Fuerza',rom:'ROM',carga:'Carga',inten:'Intensidad',rpe:'RPE',rir:'RIR',salto:'Salto'},PR_D={eva:'Qué dolor',fuerza:'Músculo o movimiento',rom:'Movimiento',carga:'Ejercicio',inten:'Ejercicio',rpe:'Ejercicio',rir:'Ejercicio',salto:'Variable del salto'};
 const PR_COL=['var(--ac)','#f59e0b','#8b5cf6','#ef4444','#10b981','#ec4899','#0ea5e9','#a16207'];
 
 // ---- Interpretación del texto de «Carga» ----
@@ -57,16 +57,18 @@ function prVars(c,les){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==les):
   const k=it.e+'|'+(r.u||'sin'),q=car[k]||(car[k]={e:it.e,u:r.u,p:[]});q.p.push({d,v:r.v,n:o++,raw:r.raw,src,ded:!!dd})};
  (c.plans||[]).forEach(p=>(p.items||[]).forEach(it=>ad(p.date,it,'Rutina «'+p.name+'»')));
  (c.weeks||[]).forEach(w=>{const ini=wkInicio(w);(w.days||[]).forEach((dy,i)=>(dy.items||[]).forEach(it=>ad(wkDia(w,i),it,'Plan «'+w.name+'» · '+(dy.day||D[i])+(dy.name?' ('+dy.name+')':''),ini.ded)))});
+ // Saltos guardados en la pestaña Salto (solo lectura; el periodo de la lesión elegida filtra por fecha, sin afirmar que sean de su tratamiento)
+ if(typeof sjVariables=='function')sjVariables(c,dentro).forEach(z=>L.push({id:z.id,t:'salto',s:z.s,l:PR_T.salto+' · '+z.s,u:z.u,p:z.p,fix:null,sj:1}));
  Object.values(car).forEach(q=>{const e=byId(q.e),t=prTipoDe(q.u);add('c:'+q.e+'|'+(q.u||'sin'),t,e?e.n:'Ejercicio',q.u,q.p.sort(ord),t=='rpe'||t=='rir'?[0,10]:null,{car:1})});
  L.exc=exc;L.ded=L.some(z=>z.p.some(q=>q.ded))?1:0;return L}
 const prTipos=V=>Object.keys(PR_T).filter(k=>V.some(z=>z.t==k));
 // Unidad tal como se muestra (en ejes, desplegables, tabla y leyendas)
-const prUE=z=>z.t=='eva'?'EVA 0–10':z.t=='rpe'?'0–10':z.t=='rir'?'repeticiones en reserva':(z.u||'Sin unidad especificada');
+const prUE=z=>z.t=='eva'?'EVA 0–10':z.t=='rpe'?'0–10':z.t=='rir'?'repeticiones en reserva':z.t=='salto'?(z.u||'sin unidad'):(z.u||'Sin unidad especificada');
 const prOpt=z=>z.s+' ('+prUE(z)+')';
 // Título de eje: «Fuerza — Cuádriceps derecho (N)», «Dolor (EVA 0–10)»
 const prTit=z=>z.t=='eva'&&z.s=='General (anotaciones)'?'Dolor (EVA 0–10)':(z.t=='eva'?'Dolor':PR_T[z.t])+' — '+z.s+' ('+prUE(z)+')';
 // Valor con su unidad: «40 kg», «RPE 7», «6/10», «40 (sin unidad especificada)»
-const prVal=(z,v)=>z.t=='rpe'?'RPE '+prFn(v):z.t=='rir'?'RIR '+prFn(v):z.t=='eva'?prFn(v)+'/10':prFn(v)+(z.u?' '+z.u:' (sin unidad especificada)');
+const prVal=(z,v)=>z.t=='rpe'?'RPE '+prFn(v):z.t=='rir'?'RIR '+prFn(v):z.t=='eva'?prFn(v)+'/10':z.t=='salto'?prFn(v)+(z.u?' '+z.u:''):prFn(v)+(z.u?' '+z.u:' (sin unidad especificada)');
 const prNombre=z=>z.car?'Carga registrada':PR_T[z.t].replace(' (EVA)','');
 // Ajusta la selección a lo que existe y pone valores iniciales razonables
 function prAjustar(c,V){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',k:'',d:'',xk:'fecha',xd:''};
@@ -101,7 +103,7 @@ function prPuntos(V,c,xid,v){const R={pts:[],omit:0,prompt:''};if(!v)return R;le
  base.forEach(q=>q.gi=G.indexOf(q.g));R.G=G;R.pts=base;return R}
 function prNice(lo,hi,n){if(!(hi>lo))hi=lo+1;const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p,a=Math.floor(lo/s+1e-9)*s,b=Math.ceil(hi/s-1e-9)*s,t=[];for(let v=a;v<=b+s/1e6;v+=s)t.push(+v.toFixed(6));return{a,b,t}}
 const prTip=(c,V,q,vy,xid)=>{const vx=V.find(z=>z.id==xid),xt=xid=='fecha'?prFecha(q.x*864e5):xid=='dias'?'día '+prFn(q.x):vx?prVal(vx,q.x):'';
- return`${prNombre(vy)}: ${vy.s}: ${prVal(vy,q.y)} · ${xt}${q.g?' · '+q.g:''}${vy.car&&q.src?' · '+q.src:''}${vy.car&&q.raw!==undefined?' · texto «'+q.raw+'»':''}`};
+ return`${prNombre(vy)}: ${vy.s}: ${prVal(vy,q.y)} · ${xt}${q.g?' · '+q.g:''}${(vy.car||vy.sj)&&q.src?' · '+q.src:''}${vy.car&&q.raw!==undefined?' · texto «'+q.raw+'»':''}`};
 // Marcadores distintos por serie (círculo, cuadrado, triángulo, rombo) para no depender solo del color
 const prMark=(i,x,y,col,tt)=>{const s=i%4,a=`class="prm" fill="${col}" stroke="var(--card)" stroke-width="1.5"`;
  return s==0?`<circle ${a} cx="${x}" cy="${y}" r="4.8"><title>${tt}</title></circle>`:s==1?`<rect ${a} x="${+x-4.2}" y="${+y-4.2}" width="8.4" height="8.4" rx="1.5"><title>${tt}</title></rect>`:s==2?`<path ${a} d="M${x} ${+y-5.6}L${+x+5.2} ${+y+4}H${+x-5.2}Z"><title>${tt}</title></path>`:`<path ${a} d="M${x} ${+y-6}L${+x+5.4} ${y}L${x} ${+y+6}L${+x-5.4} ${y}Z"><title>${tt}</title></path>`};
@@ -130,7 +132,7 @@ function prTabla(c,V,P){const vy=V.find(z=>z.id==prg.d),xid=prIdX(),p=P.pts.slic
 function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',k:'',d:'',xk:'fecha',xd:''};
  const cas=prCasos(c);if(prg.les&&!cas.some(x=>x.id==prg.les))prg.les='';
  const TODO=prVars(c,'');
- if(!TODO.length)return`<div class="card pcd pvac"><div class="pct">${ic('chart',20)}<b>Progreso</b></div><p class="mut pcn">Todavía no hay nada que dibujar. Aparecerán aquí el dolor (EVA), la fuerza y el rango de movimiento que registres en Clínica, y la carga y el RPE de los ejercicios de sus rutinas y planes semanales.</p></div>`;
+ if(!TODO.length)return`<div class="card pcd pvac"><div class="pct">${ic('chart',20)}<b>Progreso</b></div><p class="mut pcn">Todavía no hay nada que dibujar. Aparecerán aquí el dolor (EVA), la fuerza y el rango de movimiento que registres en Clínica, la carga y el RPE de los ejercicios de sus rutinas y planes semanales, y los saltos que guardes en la pestaña Salto.</p></div>`;
  const V=prg.les?prVars(c,prg.les):TODO,sel=prg.les?cas.find(x=>x.id==prg.les):null;
  const lesSel=cas.length?`<label class="lb prles">Lesión de referencia<select id="prles">${prLesOpts(c)}</select></label>`:'';
  const cab=`<div class="card pcd prgc"><div class="pct">${ic('chart',20)}<b>Progreso</b></div>${lesSel}`;
@@ -142,6 +144,7 @@ function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',k:'',d:'',xk:'fec
  const notas=[];
  if(prg.xk=='dias'&&sel)notas.push(`Día 0 = inicio de «${esc(sel.name||'Lesión')}» (${esc(fmtD(sel.opened))}).`);
  if(vy.car){notas.push('«Carga registrada» es la que figura escrita en la rutina o el plan semanal; no indica que se haya realizado.');if(sel)notas.push(`Las cargas son datos generales del paciente: aquí se muestran las registradas durante el periodo de esta lesión (${esc(fmtD(prPeriodo(sel)[0]))} – ${esc(fmtD(prPeriodo(sel)[1]))}), sin afirmar que correspondan a su tratamiento.`);if(V.ded&&vy.p.some(q=>q.ded))notas.push('Algunos planes semanales no tienen fecha de inicio: se ha deducido (lunes de la semana en que se asignaron). Puedes corregirla con «Editar» en Ejercicio.')}
+ if(vy.sj||(vx&&vx.sj)){notas.push('Cada punto de altura o de tiempo es un intento guardado en la pestaña Salto; el índice de elasticidad y el de utilización de brazos son uno por fecha (mejor altura de cada modalidad). Los Drop jumps desde distintas alturas de cajón son variables distintas.');if(sel)notas.push(`Los saltos son datos generales del paciente: aquí se muestran los registrados durante el periodo de esta lesión (${esc(fmtD(prPeriodo(sel)[0]))} – ${esc(fmtD(prPeriodo(sel)[1]))}), sin afirmar que correspondan a su tratamiento.`)}
  if(xid!='fecha'&&xid!='dias')notas.push('Con otra variable en el eje horizontal, solo se emparejan registros de la misma anotación o, si son independientes, de una misma fecha con un único registro de cada variable.'+(P.omit?` Hay ${P.omit} fecha${P.omit>1?'s':''} con varios registros que no se emparejan para no hacer correspondencias arbitrarias.`:''));
  const aviso=P.prompt?`<p class="mut pcn prprompt">${esc(P.prompt)}</p>`:(!svg?`<p class="mut pcn">No hay registros que se puedan emparejar entre las variables elegidas. Prueba con «Fecha» en el eje horizontal o elige otra variable.</p>`:'');
  return cab+`
