@@ -5,14 +5,19 @@
 //            o mostrarla si estaba minimizada (pantalla ancha).
 //  · 'det'   (detalle de una lesión en Fisioterapia): a la derecha = volver a la lista de lesiones (móvil) o mostrarla (pantalla ancha).
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
-// Seguridad (para no cambiar de pantalla por accidente): solo con un dedo, claramente horizontal, rápido y largo; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
+// El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecino: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
+// se desplazan pegadas al dedo. Al soltar se completa (pasado el 40 % del ancho o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
+// Seguridad (para no cambiar de pantalla por accidente): solo con un dedo y claramente horizontal; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
-const GS_MIN=80, GS_BORDE=28, GS_RATIO=2.5, GS_MAX_MS=700, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
+const GS_ARRANQUE=12, GS_RATIO=2, GS_BORDE=28, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
+const GS_FRAC=0.4, GS_VEL=0.45, GS_FRENO=0.2;       // completar al pasar el 40 % del ancho, o con velocidad ≥ 0,45 px/ms; resistencia (20 %) cuando no hay pantalla al otro lado
+const GS_DUR_MIN=220, GS_DUR_EXTRA=480;             // ms para terminar el movimiento: 220 + 480 × (trayecto que falta); más lento = valores mayores
+let GS_T=1;                                         // factor de duración (0 = sin animación; las pruebas y «reducir movimiento» lo anulan)
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
-let GS={x:0,y:0,t:0,ok:false,zona:''}, gsBlur=0;
-// ¿Es un deslizamiento claro? (dx, dy en píxeles; ms de duración)
-const gsEsDeslizar=(dx,dy,ms)=>Math.abs(dx)>=GS_MIN&&Math.abs(dx)>=GS_RATIO*Math.abs(dy)&&ms>=0&&ms<=GS_MAX_MS;
+let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0}, gsBlur=0;
+// ¿Empieza un arrastre horizontal claro? (dx, dy en píxeles)
+const gsEsArrastre=(dx,dy)=>Math.abs(dx)>=GS_ARRANQUE&&Math.abs(dx)>=GS_RATIO*Math.abs(dy);
 const gsCampo=el=>!!(el&&el.closest&&el.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable]'));
 // ¿El dedo empieza en un sitio donde deslizar es seguro?
 function gsOrigenOk(t){
@@ -70,40 +75,130 @@ function gsAccion(dir,zona){
   if(dir>0||!st.fcase)return false;
   return ancho?(fcol?gsClic('[data-a=ftog]'):false):gsClic('[data-a=fback]')}
  return false}
-// Transición. Con «View Transitions» (Safari/iOS recientes, Chrome) el navegador desliza y funde la pantalla saliente y la entrante a la vez (más fluido);
-// si no existen, desplazamiento simple del contenido nuevo (.gsl/.gsr panel derecho, .gml/.gmr pantalla entera). Con «reducir movimiento» no hay animación.
+// ---- Pantalla vecina y movimiento que sigue al dedo ----
 const gsReducido=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-function gsAnim(dir,zona){const a=document.getElementById('app');if(!a||gsReducido())return;
- const k=zona=='main'?'gm':'gs',cl=k+(dir>0?'l':'r');
- a.classList.remove('gsl','gsr','gml','gmr');void a.offsetWidth;a.classList.add(cl);setTimeout(()=>a.classList.remove(cl),300)}
-// Hace la acción del gesto con la mejor transición disponible. Devuelve true si hizo algo.
-function gsEjecutar(dir,zona){
+const gsMs=r=>gsReducido()?0:Math.round((GS_DUR_MIN+GS_DUR_EXTRA*Math.max(0,Math.min(1,r)))*GS_T);
+// Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
+const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,fcol,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
+function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;fcol=s.fcol;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
+// Pinta la pantalla que saldría al hacer la acción `sel` en un «taller» oculto (copia de la estructura de la página) y devuelve una copia lista para colocar
+// al lado de la real. La pantalla real, las variables y la posición de scroll quedan intactas.
+function gsVecinoDOM(sel,k){
+ const sh=document.getElementById('shell'),tb=document.getElementById('tabbar'),ct=document.getElementById('content'),ms=document.getElementById('mas');
+ if(!sh||!tb||!ct)return null;
+ const sb=document.createElement('div');sb.id='gsbx';sb.style.display='none';sb.setAttribute('aria-hidden','true');
+ sb.appendChild(sh.cloneNode(true));sb.appendChild(tb.cloneNode(true));if(ms)sb.appendChild(ms.cloneNode(true));
+ document.body.insertBefore(sb,document.body.firstChild);          // primero en el documento: es lo que encuentran los $('#app'), $('#ttl'), etc. durante el pintado
+ const snap=gsSnap(),sc=window.scrollTo;window.scrollTo=function(){};let n=null;
+ try{
+  const b=sb.querySelector(sel);if(!b)return null;b.click();
+  if(k=='main'){
+   n=ct.cloneNode(true);const a=sb.querySelector('#app'),na=n.querySelector('#app');if(!a||!na)return null;na.innerHTML=a.innerHTML;
+   const h=sb.querySelector('#top'),nh=n.querySelector('#top');if(h&&nh)nh.innerHTML=h.innerHTML}
+  else{const c=sb.querySelector('#ptabc'),rc=document.getElementById('ptabc');if(!c||!rc)return null;n=rc.cloneNode(false);n.innerHTML=c.innerHTML}
+  n.querySelectorAll('.fab,[autofocus]').forEach(e=>e.classList.contains('fab')?e.remove():e.removeAttribute('autofocus'));
+  n.setAttribute('inert','');n.setAttribute('aria-hidden','true');n.classList.add('gsn');return n}
+ catch(e){return null}
+ finally{gsRest(snap);window.scrollTo=sc;sb.remove()}}
+// Mueve valores de 0 a 1 (o al revés) con una curva suave (para las listas, que cambian de ancho)
+function gsAnimar(d,h,ms,fn,fin){
+ if(!ms||typeof requestAnimationFrame!='function'){fn(h);fin();return}
+ const t0=performance.now(),ease=x=>1-Math.pow(1-x,3);
+ (function paso(now){const x=Math.min(1,(now-t0)/ms);fn(d+(h-d)*ease(x));if(x<1)requestAnimationFrame(paso);else fin()})(t0)}
+const gsEn=(fin,ms)=>ms?setTimeout(fin,ms):fin();    // espera ms y termina (sin espera si no hay animación)
+const gsLadoDirecto=(dir,sel)=>({k:'directo',dir,sel,W:1,mover(){},frac:()=>0,reset(){},limpiar(){}});
+const gsSinEstilo=e=>{if(e&&e.getAttribute&&e.getAttribute('style')==='')e.removeAttribute('style')};   // no dejar style="" suelto
+const gsPx=el=>{const r=el&&el.getBoundingClientRect?el.getBoundingClientRect().width:0;return r||0};
+// «Lado» = lo que pasa al arrastrar hacia una dirección. dir: +1 = dedo a la izquierda (siguiente), −1 = a la derecha (anterior / atrás).
+// Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), soltar(completar,ms,fin), reset(), limpiar().
+function gsLadoSlide(dir,L,n,W,sel){
+ const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel};
+ m.mover=a=>{a=Math.max(0,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a))};
+ m.frac=a=>a/W;
+ m.reset=()=>{L.style.transform='';n.style.display='none'};
+ m.soltar=(ok,ms,fin)=>{const tt=ms?'transform '+ms+'ms cubic-bezier(.22,.8,.3,1)':'';L.style.transition=n.style.transition=tt;
+  L.style.transform=tr(ok?-dir*W:0);n.style.transform=tr(ok?0:dir*W);gsEn(fin,ms)};
+ m.limpiar=()=>{L.style.transform=L.style.transition='';gsSinEstilo(L);n.remove()};
+ n.style.display='none';return m}
+function gsLadoFreno(dir,L){      // no hay pantalla de ese lado: el contenido se resiste un poco y vuelve
+ const m={k:'freno',dir,W:1};
+ m.mover=a=>{if(L)L.style.transform='translate3d('+(-dir*Math.min(a*GS_FRENO,48))+'px,0,0)'};
+ m.frac=()=>0;m.reset=()=>{if(L)L.style.transform=''};
+ m.soltar=(ok,ms,fin)=>{if(L){L.style.transition=ms?'transform '+Math.min(ms,260)+'ms cubic-bezier(.22,.8,.3,1)':'';L.style.transform=''}gsEn(fin,Math.min(ms,260))};
+ m.limpiar=()=>{if(L){L.style.transform=L.style.transition='';gsSinEstilo(L)}};return m}
+function gsLadoLista(dir,sp,pl,mostrar){   // lista de pacientes/lesiones en pantalla ancha: su ancho sigue al dedo
+ const m={k:'lista',dir,mostrar},gap=20;
+ if(mostrar)sp.classList.remove('pcol');
+ const W=gsPx(pl)||340;m.W=W;
+ const pon=p=>{m.p=p;sp.style.gridTemplateColumns=(W*p)+'px minmax(0,1fr)';sp.style.columnGap=(gap*p)+'px'};
+ sp.classList.add('gsdr');sp.style.setProperty('--gsw',W+'px');pon(mostrar?0:1);
+ m.mover=a=>pon(mostrar?Math.min(1,a/W):Math.max(0,1-a/W));
+ m.frac=a=>mostrar?Math.min(1,a/W):Math.min(1,a/W);
+ m.reset=()=>pon(mostrar?0:1);
+ m.soltar=(ok,ms,fin)=>gsAnimar(m.p,(ok?mostrar:!mostrar)?1:0,ms,pon,fin);
+ m.limpiar=ok=>{const abierta=ok?mostrar:!mostrar;   // estado final de la lista
+  if(sp.isConnected){sp.classList.toggle('pcol',!abierta);sp.classList.remove('gsdr');sp.style.gridTemplateColumns=sp.style.columnGap='';sp.style.removeProperty('--gsw');gsSinEstilo(sp)}};
+ return m}
+// Prepara lo que ocurre al arrastrar hacia `dir` desde la zona `zona`. null = no hay nada que hacer de ese lado.
+function gsPrepara(dir,zona){
  gsSeco=true;gsUlt='';let ok=false;try{ok=gsAccion(dir,zona)}finally{gsSeco=false}
- if(!ok)return false;                                   // nada que hacer: no se anima
- // Qué se desliza: la pantalla entera (cambio de pantalla o volver a una lista), solo el contenido de la ficha (subpestañas) o nada (mostrar/ocultar la lista)
- const k=/ptab/.test(gsUlt)?'sub':/ptog|ftog/.test(gsUlt)?'':'main',a=document.getElementById('app');
- if(!k||zona=='borde'||!a||gsReducido()){gsAccion(dir,zona);return true}
- if(typeof document.startViewTransition=='function'){
-  const h=document.documentElement,fin=()=>{a.classList.remove('gsvt');h.removeAttribute('data-gs');h.removeAttribute('data-gsz')};
-  a.classList.add('gsvt');h.setAttribute('data-gs',dir>0?'l':'r');h.setAttribute('data-gsz',k);
-  try{const v=document.startViewTransition(()=>{gsAccion(dir,zona)});
-   if(v&&v.finished&&v.finished.then)v.finished.then(fin,fin);else fin()}
-  catch(e){fin();gsAccion(dir,zona);gsAnim(dir,zona)}
-  return true}
- gsAccion(dir,zona);gsAnim(dir,zona);return true}
+ const sel=gsUlt,ct=document.getElementById('content'),rc=document.getElementById('ptabc');
+ const libre=zona=='main'?ct:zona=='sub'?rc:null;
+ if(!ok){if(zona=='borde'||zona=='det'||!libre)return null;document.documentElement.classList.add('gsdrag');return gsLadoFreno(dir,libre)}
+ if(/ptog|ftog/.test(sel)){
+  const sp=document.querySelector('#app .split'),pl=sp&&sp.querySelector('.pane-l');if(!sp||!pl)return gsLadoDirecto(dir,sel);
+  return gsLadoLista(dir,sp,pl,tab=='cli'?pcol:fcol)}
+ const k=/ptab/.test(sel)?'sub':'main',L=k=='main'?ct:rc;
+ if(!L)return gsLadoDirecto(dir,sel);
+ const W=gsPx(L)||window.innerWidth||390,n=gsVecinoDOM(sel,k);
+ if(!n)return gsLadoDirecto(dir,sel);
+ document.documentElement.classList.add('gsdrag');
+ if(k=='main'){const c=L.getBoundingClientRect();n.style.cssText+=';left:'+L.offsetLeft+'px;width:'+(c.width||W)+'px';L.after(n)}
+ else{const pr=L.parentElement;pr.classList.add('gsclip');n.style.cssText+=';left:'+L.offsetLeft+'px;top:'+L.offsetTop+'px;width:'+(L.offsetWidth||W)+'px';L.after(n)}
+ return gsLadoSlide(dir,L,n,W,sel)}
+const gsLado=dir=>GS.lados[dir]!==undefined?GS.lados[dir]:(GS.lados[dir]=gsPrepara(dir,GS.zona));
+// Deja todo como estaba y, si se completó, hace la acción de verdad (los mismos botones de siempre)
+function gsFin(lado,ok,dir){
+ Object.keys(GS.lados).forEach(d=>{const l=GS.lados[d];if(l)try{l.limpiar(l===lado&&ok)}catch(e){}});
+ document.documentElement.classList.remove('gsdrag');
+ document.querySelectorAll('.gsclip').forEach(e=>e.classList.remove('gsclip'));
+ const z=GS.zona;GS.lados={};GS.eng=false;GS.busy=false;GS.ok=false;
+ if(ok)gsAccion(dir,z)}
 document.addEventListener('touchstart',ev=>{
- GS.ok=false;if(!ev.touches||ev.touches.length!=1)return;
+ if(GS.busy)return;
+ GS.ok=false;GS.eng=false;if(!ev.touches||ev.touches.length!=1)return;
  const p=ev.touches[0],w=window.innerWidth||0;
  if(p.clientX<GS_BORDE||p.clientX>w-GS_BORDE)return;
  if(!gsPuede()||!gsOrigenOk(ev.target))return;
  const z=gsZona(ev.target,p.clientX);if(!z)return;
- GS.x=p.clientX;GS.y=p.clientY;GS.t=Date.now();GS.zona=z;GS.ok=true},{passive:true});
-document.addEventListener('touchmove',ev=>{if(ev.touches&&ev.touches.length>1)GS.ok=false},{passive:true});
-document.addEventListener('touchcancel',()=>{GS.ok=false},{passive:true});
-document.addEventListener('touchend',ev=>{
- if(!GS.ok)return;GS.ok=false;
- const p=ev.changedTouches&&ev.changedTouches[0];if(!p)return;
- const dx=p.clientX-GS.x,dy=p.clientY-GS.y,z=GS.zona;
- if(!gsEsDeslizar(dx,dy,Date.now()-GS.t)||!gsPuede())return;
- gsEjecutar(dx<0?1:-1,z)},{passive:true});
+ GS.x=p.clientX;GS.y=p.clientY;GS.zona=z;GS.ok=true;GS.lados={};GS.pts=[{x:p.clientX,t:Date.now()}];GS.dx=0},{passive:true});
+document.addEventListener('touchmove',ev=>{
+ if(!GS.ok||GS.busy)return;
+ if(ev.touches&&ev.touches.length>1){if(GS.eng)gsSoltar(true);else GS.ok=false;return}
+ const p=ev.touches&&ev.touches[0];if(!p)return;
+ const dx=p.clientX-GS.x,dy=p.clientY-GS.y;
+ if(!GS.eng){
+  if(Math.abs(dx)<GS_ARRANQUE&&Math.abs(dy)<GS_ARRANQUE)return;
+  if(!gsEsArrastre(dx,dy)||!gsPuede()){GS.ok=false;return}
+  GS.eng=true}
+ if(ev.cancelable)ev.preventDefault();                 // desde aquí el dedo es nuestro: la página no se desplaza
+ GS.dx=dx;GS.pts.push({x:p.clientX,t:Date.now()});if(GS.pts.length>6)GS.pts.shift();
+ const dir=dx<0?1:-1,l=gsLado(dir);
+ [1,-1].forEach(d=>{const o=GS.lados[d];if(o&&d!==dir)o.reset()});
+ if(l)l.mover(Math.abs(dx))},{passive:false});
+document.addEventListener('touchcancel',()=>{if(GS.eng)gsSoltar(true);else GS.ok=false},{passive:true});
+document.addEventListener('touchend',()=>{if(GS.eng)gsSoltar(false);else GS.ok=false},{passive:true});
+// Suelta el dedo (o se interrumpe): decide si se completa o se vuelve atrás y termina el movimiento
+function gsSoltar(cancelado){
+ const dx=GS.dx,dir=dx<0?1:-1,l=GS.lados[dir]||null,a=Math.abs(dx);GS.busy=true;
+ document.documentElement.classList.add('gsdrag');
+ if(!l){gsFin(null,false,dir);return}
+ if(l.k=='directo'){gsFin(null,a>=80&&!cancelado,dir);return}
+ // velocidad en los últimos ~120 ms (px/ms, positiva = en el sentido del arrastre)
+ const q=GS.pts,u=q[q.length-1];let o=q[0];for(let i=q.length-1;i>=0;i--){if(u.t-q[i].t>=60){o=q[i];break}}
+ const v=u.t>o.t?(u.x-o.x)/(u.t-o.t)*(dx<0?-1:1):0;
+ const f=l.frac(a),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(f>=GS_FRAC||(v>=GS_VEL&&a>=24));
+ const resta=ok?1-f:f;
+ const tok=++GS.tok;l.soltar(ok,gsMs(resta),()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
+ setTimeout(()=>{if(GS.busy&&GS.tok==tok){GS.tok++;gsFin(l,false,dir)}},2000)}   // seguro: si algo impide terminar, se vuelve atrás
 document.addEventListener('focusout',ev=>{if(gsCampo(ev.target))gsBlur=Date.now()});

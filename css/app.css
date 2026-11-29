@@ -338,22 +338,12 @@ button.plink{min-height:0;padding:0;background:transparent;color:var(--ac);font-
 .sjdq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:13px}.sjbad{color:#d33;border-color:#d33}.sjcm{display:block;margin:0 0 10px;max-width:260px}
 .sjcaj{margin:6px 0 8px}.sjcaj .segc{margin:6px 0}.sjtag2{font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:1px 8px;white-space:nowrap}.sjit .sjsub{font-size:12.5px;margin-top:2px}.sjmas{margin:6px 0 0}.sjmas p{margin:4px 0}.sjmas ul{padding-left:20px;margin:4px 0}.sjmas a{overflow-wrap:anywhere}
 
-/* Gestos de deslizar (js/11b-gestos.js): transición al cambiar de pantalla/pestaña */
-@keyframes gsl{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}@keyframes gsr{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
-#app.gsl .pane-r{animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gsr .pane-r{animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
-#app.gml>*:not(.fab){animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gmr>*:not(.fab){animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
-/* View Transitions: como un carrusel. La pantalla que sale y la que entra se desplazan juntas, pegadas, una a cada lado.
-   data-gsz=main → toda la pantalla (#content, con su título); data-gsz=sub → solo el contenido de la ficha (#ptabc). */
-html[data-gsz=main] #content{view-transition-name:gsapp}
-html[data-gsz=sub] #ptabc{view-transition-name:gsapp}
-/* la barra inferior se queda quieta y por encima del contenido que se desliza */
-html[data-gsz] #tabbar{view-transition-name:gstab}
-::view-transition-group(gstab),::view-transition-old(gstab),::view-transition-new(gstab){animation:none;mix-blend-mode:normal}
-::view-transition-old(gstab){display:none}
-::view-transition-group(gsapp){animation:none;overflow:clip}
-::view-transition-old(gsapp),::view-transition-new(gsapp){mix-blend-mode:normal;animation-duration:.38s;animation-timing-function:cubic-bezier(.32,.72,0,1);animation-fill-mode:both}
-html[data-gs=l]::view-transition-old(gsapp){animation-name:gsvo-l}html[data-gs=l]::view-transition-new(gsapp){animation-name:gsvn-l}
-html[data-gs=r]::view-transition-old(gsapp){animation-name:gsvo-r}html[data-gs=r]::view-transition-new(gsapp){animation-name:gsvn-r}
-@keyframes gsvo-l{to{transform:translateX(-100%)}}@keyframes gsvn-l{from{transform:translateX(100%)}}
-@keyframes gsvo-r{to{transform:translateX(100%)}}@keyframes gsvn-r{from{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r,#app.gml>*,#app.gmr>*{animation:none}::view-transition-old(gsapp),::view-transition-new(gsapp){animation:none}}
+/* Gestos de deslizar (js/11b-gestos.js): la pantalla vecina se coloca al lado y las dos siguen al dedo */
+html.gsdrag #shell{position:relative;overflow-x:hidden;overflow-x:clip}
+html.gsdrag #content{will-change:transform}
+html.gsdrag #app .fab{display:none}
+html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
+.gsn{position:absolute!important;top:0;margin:0!important;pointer-events:none}
+.pane-r.gsclip{position:relative;overflow-x:hidden;overflow-x:clip}
+.split.gsdr>.pane-l{display:block;overflow:hidden}
+.split.gsdr>.pane-l>*{width:var(--gsw);box-sizing:border-box}

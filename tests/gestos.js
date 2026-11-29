@@ -4,18 +4,21 @@ const { open } = require('./lib.js');
 const H = open({});
 H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   const ev = c => w.eval(c);
+  ev('GS_T=0');   // sin animación: los gestos terminan al soltar (el movimiento con animación se prueba al final)
+  const rectB = () => ({ left: 0, right: 390, top: 0, bottom: 800, width: 390, height: 800 }); w.Element.prototype.getBoundingClientRect = rectB;   // jsdom no tiene diseño: todo mide 390 px de ancho
   const ancho = n => Object.defineProperty(w, 'innerWidth', { value: n, configurable: true });
-  const tch = (tipo, x, y, objetivo) => { const e = new w.Event(tipo, { bubbles: true, cancelable: true }), t = [{ clientX: x, clientY: y }];
+  let reloj = 1000, auto = true; w.Date.now = () => reloj;
+  const tch = (tipo, x, y, objetivo) => { if (auto) reloj += 200; const e = new w.Event(tipo, { bubbles: true, cancelable: true }), t = [{ clientX: x, clientY: y }];
     Object.defineProperty(e, 'touches', { value: tipo == 'touchend' ? [] : t }); Object.defineProperty(e, 'changedTouches', { value: t }); (objetivo || d.getElementById('app')).dispatchEvent(e) };
   // Un deslizamiento de x0 a x1 (y0 a y1) empezando en el elemento «objetivo» (por defecto, la zona derecha / ficha)
-  const desliza = (x0, x1, o = {}) => { const y0 = o.y0 == null ? 300 : o.y0, y1 = o.y1 == null ? y0 : o.y1, t = o.t || d.querySelector('.pane-r') || d.getElementById('app');
-    tch('touchstart', x0, y0, t); if (o.mover) tch('touchmove', (x0 + x1) / 2, y0, t); tch('touchend', x1, y1, t) };
-  const izq = (o) => desliza(300, 150, o), der = (o) => desliza(150, 300, o);   // izq = el dedo va a la izquierda (siguiente)
+  const desliza = (x0, x1, o = {}) => { const y0 = o.y0 == null ? 300 : o.y0, y1 = o.y1 == null ? y0 : o.y1, t = o.t || d.querySelector('.pane-r') || d.getElementById('app'), n = o.pasos || 4;
+    tch('touchstart', x0, y0, t); for (let i = 1; i <= n; i++) tch('touchmove', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t); tch('touchend', x1, y1, t) };
+  const izq = (o) => desliza(300, 100, o), der = (o) => desliza(100, 300, o);   // izq = el dedo va a la izquierda (siguiente); 200 px = más del 40 % de 390
   const pt = () => ev('ptab'), reset = () => { ev("ptab='res';pedit=false;pnewOn=false;aed=null;pcol=false;pdet=true;masOn=false;gsBlur=0;fe=null;fcol=false;render()"); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); ev('gsBlur=0') };
 
-  // ---- 1. Qué cuenta como deslizamiento ----
-  T('deslizar: 80 px y claramente horizontal sí; 79 px no; muy diagonal no; lento no',
-    ev('gsEsDeslizar(80,0,200)') && !ev('gsEsDeslizar(79,0,200)') && ev('gsEsDeslizar(-120,40,300)') && !ev('gsEsDeslizar(120,80,300)') && !ev('gsEsDeslizar(120,0,900)') && ev('gsEsDeslizar(-80,0,700)') && !ev('gsEsDeslizar(100,0,701)'));
+  // ---- 1. Qué cuenta como arrastre y cuándo se completa ----
+  T('arrastre: 12 px y claramente horizontal sí; 11 px no; muy diagonal no',
+    ev('gsEsArrastre(12,0)') && !ev('gsEsArrastre(11,0)') && ev('gsEsArrastre(-60,20)') && !ev('gsEsArrastre(30,20)') && ev('gsEsArrastre(40,20)'));
 
   // ---- 2. Móvil: pestañas de la ficha ----
   ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
@@ -26,16 +29,14 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   der(); T('deslizar a la derecha: Salto → Progreso', pt() == 'pro'); der(); der(); der(); T('… hasta Resumen', pt() == 'res');
   der(); T('a la derecha en la primera pestaña: vuelve a la lista de pacientes', ev('pdet') === false && !!d.querySelector('#plist'));
   der({ t: d.querySelector('#plist') }); T('con la lista a pantalla completa, deslizar a la derecha lleva a la pantalla principal anterior (Hoy)', ev('tab') == 'hoy');
-  tab('cli');
-  clk('#plist [data-a=selc][data-id=k2]'); reset();
-  T('al animar se pone y se quita la clase de movimiento', (izq(), d.getElementById('app').classList.contains('gsl')) && (await new Promise(r => setTimeout(() => r(!d.getElementById('app').classList.contains('gsl')), 400))));
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
 
   // ---- 3. Protecciones ----
   reset();
   desliza(10, 150, { }); T('borde izquierdo: no se activa (lo usa iOS para volver atrás)', pt() == 'res' && (desliza(20, 200), pt() == 'res'));
   desliza(380, 200); T('borde derecho: no se activa', pt() == 'res');
-  izq({ y1: 400 }); T('muy inclinado (cae 100 px): no se activa', pt() == 'res');
-  desliza(300, 340); T('menos de 80 px: no se activa', pt() == 'res');
+  izq({ y1: 500 }); T('muy inclinado (cae 200 px): no se activa', pt() == 'res');
+  desliza(300, 340); T('un arrastre corto (40 px) no completa el cambio', pt() == 'res');
   const t0 = d.querySelector('.pane-r');
   tch('touchstart', 300, 300, t0); tch('touchmove', 250, 300, t0); ev('GS.ok=false'); tch('touchend', 100, 300, t0); T('un gesto cancelado no cambia nada', pt() == 'res');
   const e2 = new w.Event('touchstart', { bubbles: true }); Object.defineProperty(e2, 'touches', { value: [{ clientX: 300, clientY: 300 }, { clientX: 100, clientY: 300 }] }); t0.dispatchEvent(e2); tch('touchend', 120, 300, t0);
@@ -113,10 +114,10 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   const stub = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
   const borde = (x0, x1) => { const pr = stub(); desliza(x0, x1, { t: d.querySelector('.pane-l') || pr }) };
   T('ancho: la lista está visible', ev('pcol') === false);
-  borde(430, 330); T('borde con la lista visible: a la izquierda → se minimiza', ev('pcol') === true && T_() == 'cli' && pt() == 'res');
-  borde(430, 330); T('borde con la lista minimizada: a la izquierda no hace nada', ev('pcol') === true);
-  borde(400, 520); T('borde con la lista minimizada: a la derecha → se muestra', ev('pcol') === false);
-  borde(400, 520); T('borde con la lista visible: a la derecha no hace nada', ev('pcol') === false);
+  borde(430, 230); T('borde con la lista visible: a la izquierda → se minimiza', ev('pcol') === true && T_() == 'cli' && pt() == 'res');
+  borde(430, 230); T('borde con la lista minimizada: a la izquierda no hace nada', ev('pcol') === true);
+  borde(400, 600); T('borde con la lista minimizada: a la derecha → se muestra', ev('pcol') === false);
+  borde(400, 600); T('borde con la lista visible: a la derecha no hace nada', ev('pcol') === false);
   stub(); const zn = x => ev(`gsZona(document.querySelector('.pane-l'),${x})`);
   T('la franja del borde va de 56 px antes del panel de la ficha a 40 px dentro (364–460)', zn(363) == 'main' && zn(364) == 'borde' && zn(460) == 'borde' && zn(461) == 'main');
   der({ t: d.getElementById('pcab') }); T('ancho: sobre el nombre, a la derecha va directo a Hoy (no hay «volver a la lista»)', T_() == 'hoy'); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('pcol=false;render()');
@@ -140,34 +141,109 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   ev("fe={}"); der(); T('móvil: editando una anotación no se activa', !!ev('st.fcase')); ev('fe=null');
   ancho(1280); ev("fcol=false;render()");
   const stubF = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
-  desliza(430, 330, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista de lesiones visible: a la izquierda → se minimiza', ev('fcol') === true);
-  desliza(400, 520, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista minimizada: a la derecha → se muestra', ev('fcol') === false);
+  desliza(430, 230, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista de lesiones visible: a la izquierda → se minimiza', ev('fcol') === true);
+  desliza(400, 600, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista minimizada: a la derecha → se muestra', ev('fcol') === false);
   ev("fcol=true;render()"); der(); T('ancho: a la derecha sobre la lesión con la lista minimizada también la muestra', ev('fcol') === false);
   izq({ t: d.querySelector('.pane-l') }); T('ancho: a la izquierda sobre la lista de lesiones (fuera de la franja) → Grupos', T_() == 'grp');
 
-  // ---- 7. Transición (View Transitions si existen; si no, desplazamiento simple; sin animación con «reducir movimiento») ----
+  // ---- 7. El movimiento sigue al dedo: pantalla vecina, cancelar a medias, velocidad, frenado, listas ----
+  const html = d.documentElement, nGsn = () => d.querySelectorAll('.gsn').length, app = () => d.getElementById('app');
+  const limpio = () => nGsn() == 0 && !html.classList.contains('gsdrag') && !d.getElementById('gsbx') && !d.querySelector('.gsclip') && !/translate/.test((d.getElementById('content') || {style:{transform:''}}).style.transform) && !/translate/.test((d.getElementById('ptabc') || {style:{transform:''}}).style.transform);
+  const vivo = (x0, xs, o = {}) => { const tt = o.t || d.querySelector('.pane-r') || app(); tch('touchstart', x0, 300, tt); xs.forEach(x => tch('touchmove', x, 300, tt)); return tt };
+  const fin = (x, tt) => tch('touchend', x, 300, tt || d.querySelector('.pane-r') || app());
+
+  // a) subpestaña (iPhone): a medio camino hay una pantalla vecina pegada al dedo
   ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
-  let llamadas = 0, cb = null; let fin; const hecho = new Promise(r => fin = r);
-  d.startViewTransition = f => { llamadas++; cb = f; f(); return { finished: hecho } };
-  izq(); T('con View Transitions: la acción se hace dentro de la transición, con dirección y nombre de la zona animada', llamadas == 1 && pt() == 'cli' && d.documentElement.getAttribute('data-gs') == 'l' && d.getElementById('app').classList.contains('gsvt'));
-  T('al cambiar de subpestaña se desliza solo el contenido de la ficha (data-gsz = sub)', d.documentElement.getAttribute('data-gsz') == 'sub');
-  fin(); await new Promise(r => setTimeout(r, 20));
-  T('al terminar se limpian la marca y la dirección', !d.getElementById('app').classList.contains('gsvt') && !d.documentElement.hasAttribute('data-gs'));
-  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); llamadas = 0; { const f = d.documentElement; der({ t: d.getElementById('pcab') }); }
-  T('volver a la lista o cambiar de pantalla desliza la pantalla entera (data-gsz = main)', llamadas == 1 && d.documentElement.getAttribute('data-gsz') == 'main');
-  fin(); await new Promise(r => setTimeout(r, 20));
-  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev("ptab='sal';render()"); llamadas = 0; izq();
-  T('en la última subpestaña no hay nada que hacer: no se inicia ninguna transición', llamadas == 0 && pt() == 'sal');
-  ev('gsBlur=0'); der(); T('a la derecha sí (y con dirección contraria)', llamadas == 1 && pt() == 'pro' && d.documentElement.getAttribute('data-gs') == 'r');
-  llamadas = 0; ancho(1280); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); desliza(430, 330, { t: d.querySelector('.pane-l') }); }
-  T('la franja del borde (mostrar/minimizar la lista) no usa transición pero sí hace la acción', llamadas == 0 && ev('pcol') === true);
-  ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); llamadas = 0;
-  d.getElementById('app').className = ''; const mm = w.matchMedia; w.matchMedia = () => ({ matches: true }); izq();
-  T('con «reducir movimiento» no hay transición ni animación, pero la acción se hace', llamadas == 0 && pt() == 'cli' && !d.getElementById('app').classList.contains('gsvt') && !/gs[lr]|gm[lr]/.test(d.getElementById('app').className));
-  w.matchMedia = mm; delete d.startViewTransition;
-  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq(); T('sin View Transitions: se hace la acción y se anima con la clase de desplazamiento', pt() == 'cli' && /gsl/.test(d.getElementById('app').className));
-  d.startViewTransition = () => { throw new Error('falla'); }; tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq();
-  T('si la transición falla, la acción se hace igualmente y se limpia', pt() == 'cli' && !d.getElementById('app').classList.contains('gsvt') && !d.documentElement.hasAttribute('data-gs')); delete d.startViewTransition;
+  const antes = app().innerHTML, estado0 = ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,fcol,st.fcase,st.cc,document.body.dataset.tab])');
+  let tt = vivo(300, [270, 230, 190]);
+  T('a medio arrastre: hay una copia vecina, la página se prepara y el contenido sigue al dedo (−110 px)', nGsn() == 1 && html.classList.contains('gsdrag') && d.getElementById('ptabc').style.transform == 'translate3d(-110px,0,0)' && pt() == 'res');
+  const vec0 = d.querySelector('.gsn').innerHTML;
+  T('preparar la vecina no toca la pantalla real ni el estado (misma pantalla, mismas variables, sin taller sobrante)', app().innerHTML.replace(/<div class="gsn"[\s\S]*?<\/div>\s*(?=<\/)/, '') !== '' && ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,fcol,st.fcase,st.cc,document.body.dataset.tab])') == estado0 && !d.getElementById('gsbx'));
+  tch('touchmove', 140, 300, tt); fin(140, tt); T('al soltar pasado el 40 % se completa: cambia a Clínica y no queda nada del movimiento', pt() == 'cli' && limpio());
+  T('la copia vecina era exactamente la pantalla que sale de verdad', d.getElementById('ptabc').innerHTML == vec0);
+
+  // b) cancelar a medias: volver atrás y soltar → no cambia nada
+  reset(); const a0 = app().innerHTML;
+  tt = vivo(300, [250, 200, 150, 200, 260, 290]); fin(290, tt);
+  T('arrastrar y volver casi al sitio antes de soltar: se cancela (misma subpestaña, misma pantalla, sin restos)', pt() == 'res' && limpio() && app().innerHTML == a0);
+  tt = vivo(300, [260, 220]); fin(220, tt); T('soltar antes del 40 % (80 px): se cancela', pt() == 'res' && limpio() && app().innerHTML == a0);
+  tt = vivo(300, [250, 200, 150]); fin(150, tt); T('150 px de 390 (38 %): se cancela', pt() == 'res' && limpio());
+  tt = vivo(300, [250, 200, 140]); fin(140, tt); T('160 px de 390 (41 %): se completa', pt() == 'cli' && limpio()); reset();
+
+  // c) cambiar de opinión de lado a mitad del arrastre
+  tt = vivo(300, [240, 180, 240, 300, 360, 400, 460]);
+  T('si el dedo cruza al otro lado, se prepara el otro lado (primera subpestaña → lista de pacientes) y el contenido anterior se aparta', nGsn() >= 1 && html.classList.contains('gsdrag'));
+  fin(460, tt); T('y al soltar se completa hacia ese lado (vuelve a la lista de pacientes)', ev('pdet') === false && limpio());
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+
+  // d) velocidad: un gesto rápido y corto completa; el mismo recorrido lento, no
+  auto = false;
+  const lento = vivo(300, [], {}); reloj += 600; tch('touchmove', 250, 300, lento); reloj += 600; tch('touchmove', 240, 300, lento); reloj += 600; tch('touchend', 240, 300, lento);
+  T('60 px despacio: se cancela', pt() == 'res' && limpio());
+  reloj += 2000; tch('touchstart', 300, 300, d.querySelector('.pane-r')); reloj += 20; tch('touchmove', 270, 300, d.querySelector('.pane-r')); reloj += 20; tch('touchmove', 240, 300, d.querySelector('.pane-r')); reloj += 5; tch('touchend', 240, 300, d.querySelector('.pane-r'));
+  T('60 px en 45 ms (gesto rápido): se completa por velocidad', pt() == 'cli' && limpio()); reset();
+  reloj += 2000; tch('touchstart', 100, 300, d.querySelector('.pane-r')); reloj += 20; tch('touchmove', 200, 300, d.querySelector('.pane-r')); reloj += 20; tch('touchmove', 260, 300, d.querySelector('.pane-r')); reloj += 20; tch('touchmove', 200, 300, d.querySelector('.pane-r')); reloj += 10; tch('touchmove', 160, 300, d.querySelector('.pane-r')); tch('touchend', 160, 300, d.querySelector('.pane-r'));
+  T('mucho recorrido pero con un tirón fuerte hacia atrás al soltar: se cancela', pt() == 'res' && limpio());
+  auto = true; ev('gsBlur=0');
+
+  // e) pantalla entera (cambio de pantalla principal) y su copia vecina exacta
+  tab('cli'); ev('pdet=false;render()'); const ttl0 = d.getElementById('ttl').textContent, appAntes = app().innerHTML, bt0 = d.body.dataset.tab;
+  tt = vivo(300, [250, 200, 140], { t: d.querySelector('#plist') });
+  T('pantalla principal: hay una copia de la pantalla siguiente (Fisioterapia) con su título, y la real no cambia', nGsn() == 1 && d.querySelector('.gsn #ttl').textContent == 'Fisioterapia' && d.getElementById('ttl').textContent == ttl0 && app().innerHTML.includes('id="plist"') && d.body.dataset.tab == bt0 && T_() == 'cli');
+  T('… sin botón flotante (el «+» de nuevo paciente aparece al completar)', !d.querySelector('.gsn .fab'));
+  const vecM = d.querySelector('.gsn #app').innerHTML;
+  fin(140, tt); T('al completar, la pantalla real es idéntica a la vecina que se veía', T_() == 'fis' && app().innerHTML == vecM && limpio());
+  tab('cli'); ev('pdet=false;render()'); tt = vivo(300, [250, 200, 150], { t: d.querySelector('#plist') }); fin(150, tt);
+  T('cancelar un cambio de pantalla deja Pacientes exactamente igual', T_() == 'cli' && app().innerHTML == appAntes && d.getElementById('ttl').textContent == ttl0 && limpio());
+
+  // f) sin pantalla al otro lado: se resiste un poco (20 %) y vuelve
+  en('hoy'); tt = vivo(100, [150, 250, 400], { t: app() });
+  T('en Hoy hacia la derecha (no hay anterior): el contenido se mueve poco (20 %, máx. 48 px) y no hay copia vecina', nGsn() == 0 && d.getElementById('content').style.transform == 'translate3d(48px,0,0)');
+  fin(400, tt); T('y al soltar vuelve sin cambiar de pantalla', T_() == 'hoy' && limpio());
+
+  // g) dos dedos o cancelación a mitad: se vuelve atrás
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); tt = vivo(300, [250, 190, 140]);
+  const e5 = new w.Event('touchmove', { bubbles: true, cancelable: true }); Object.defineProperty(e5, 'touches', { value: [{ clientX: 100, clientY: 300 }, { clientX: 300, clientY: 300 }] }); tt.dispatchEvent(e5);
+  T('un segundo dedo durante el arrastre lo cancela y deja todo como estaba', pt() == 'res' && limpio());
+  reset(); tt = vivo(300, [250, 190, 140]); tt.dispatchEvent(new w.Event('touchcancel', { bubbles: true }));
+  T('touchcancel a mitad de arrastre (llamada, notificación…) vuelve atrás', pt() == 'res' && limpio());
+  tt = vivo(300, [250, 190, 140]); const prevent = new w.Event('touchmove', { bubbles: true, cancelable: true }); Object.defineProperty(prevent, 'touches', { value: [{ clientX: 130, clientY: 300 }] }); tt.dispatchEvent(prevent);
+  T('mientras se arrastra se evita el desplazamiento vertical de la página (preventDefault)', prevent.defaultPrevented); fin(130, tt); reset();
+  const toqueSuelto = new w.Event('touchmove', { bubbles: true, cancelable: true }); Object.defineProperty(toqueSuelto, 'touches', { value: [{ clientX: 330, clientY: 500 }] });
+  tch('touchstart', 300, 300, d.querySelector('.pane-r')); d.querySelector('.pane-r').dispatchEvent(toqueSuelto);
+  T('un movimiento vertical no se secuestra (la página se desplaza normal)', !toqueSuelto.defaultPrevented && nGsn() == 0); tch('touchend', 330, 500, d.querySelector('.pane-r')); ev('gsBlur=0');
+  tch('touchstart', 300, 300, d.querySelector('.pane-r')); tch('touchmove', 301, 303, d.querySelector('.pane-r')); tch('touchend', 301, 303, d.querySelector('.pane-r'));
+  T('un toque normal (sin arrastrar) no prepara nada', nGsn() == 0 && limpio());
+
+  // h) si la vecina no se puede preparar, se hace el cambio directo como antes
+  const orig = ev('gsVecinoDOM'); ev('window.__v=gsVecinoDOM;gsVecinoDOM=()=>null');
+  reset(); tt = vivo(300, [240, 200, 100]); fin(100, tt); T('sin poder preparar la vecina: cambio directo al soltar (200 px)', pt() == 'cli' && limpio());
+  reset(); tt = vivo(300, [250, 230]); fin(230, tt); T('… y con un arrastre corto (70 px) no cambia', pt() == 'res'); ev('gsVecinoDOM=window.__v');
+
+  // i) animación: con movimiento normal el final dura y la pantalla no acepta otro gesto hasta terminar
+  ev('GS_T=0.05'); reset(); tt = vivo(300, [250, 190, 100]); fin(100, tt);
+  T('terminando con animación: aún no ha cambiado y la app está ocupada', pt() == 'res' && ev('GS.busy') === true && nGsn() == 1);
+  tch('touchstart', 300, 300, d.querySelector('.pane-r')); tch('touchmove', 200, 300, d.querySelector('.pane-r')); T('mientras termina, un gesto nuevo se ignora', pt() == 'res' && Object.keys(ev('GS.lados')).length == 1);
+  await new Promise(r => setTimeout(r, 250)); T('al terminar la animación se completa y se limpia', pt() == 'cli' && ev('GS.busy') === false && limpio());
+  const mm2 = w.matchMedia; w.matchMedia = () => ({ matches: true }); reset(); tt = vivo(300, [250, 190, 100]); fin(100, tt);
+  T('con «reducir movimiento» no hay animación: se completa al soltar (el arrastre sí sigue al dedo)', pt() == 'cli' && limpio()); w.matchMedia = mm2; ev('GS_T=0');
+  ev('GS_T=1'); T('la duración depende del trayecto que falta (más corto si falta poco)', ev('gsMs(0.1)') < ev('gsMs(0.9)') && ev('gsMs(0)') == 220 && ev('gsMs(1)') == 700 && ev('gsMs(2)') == 700); ev('GS_T=0');
+
+  // j) listas en pantalla ancha: el ancho sigue al dedo
+  ancho(1280); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+  const prB = d.querySelector('.pane-r'); prB.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 });
+  const sp = () => d.querySelector('#app .split'), tl = d.querySelector('.pane-l');
+  tt = vivo(430, [400, 330, 260], { t: tl });
+  T('lista visible, arrastrando a la izquierda: la columna se estrecha a la medida del dedo (390 − 170 = 220 px) y no se cambia el estado todavía', sp().classList.contains('gsdr') && /^220px minmax\(0/.test(sp().style.gridTemplateColumns) && ev('pcol') === false);
+  fin(260, tt); T('soltar pasado el 40 %: la lista se minimiza', ev('pcol') === true && !sp().classList.contains('gsdr') && sp().classList.contains('pcol') && sp().style.gridTemplateColumns == '');
+  tt = vivo(400, [430, 500, 540], { t: d.querySelector('.pane-r') }); T('lista minimizada, arrastrando a la derecha: la lista aparece con el ancho del dedo (140 px)', sp().classList.contains('gsdr') && !sp().classList.contains('pcol') && /^140px minmax\(0/.test(sp().style.gridTemplateColumns));
+  fin(540, tt); T('soltar antes del 40 %: vuelve a quedar minimizada', ev('pcol') === true && sp().classList.contains('pcol') && !sp().classList.contains('gsdr'));
+  tt = vivo(400, [430, 500, 600], { t: d.querySelector('.pane-r') }); fin(600, tt); T('pasado el 40 %: se muestra', ev('pcol') === false && !sp().classList.contains('pcol') && !sp().classList.contains('gsdr'));
+  tt = vivo(430, [400, 300], { t: d.querySelector('.pane-l') }); fin(300, tt); T('lista visible: arrastre de 130 px (33 %) → vuelve a quedar visible', ev('pcol') === false && !sp().classList.contains('pcol'));
+  reset(); ev("st.cc=st.clients.find(c=>(c.cases||[]).length).id"); tab('fis'); ev(`fcol=false;st.fcase=${JSON.stringify(idF)};render()`); ev('gsBlur=0'); ancho(1280);
+  const prF = d.querySelector('.pane-r'); prF.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 });
+  tt = vivo(430, [380, 300, 230], { t: d.querySelector('.pane-l') }); fin(230, tt); T('Fisioterapia: la lista de lesiones también se minimiza arrastrando', ev('fcol') === true && !d.querySelector('#app .split').classList.contains('gsdr'));
+  tt = vivo(400, [450, 520, 600], { t: d.querySelector('.pane-r') }); fin(600, tt); T('… y se vuelve a mostrar', ev('fcol') === false);
 
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
