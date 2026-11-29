@@ -25,8 +25,8 @@ else if(a=='fopen'||a=='fgo'){if(fAbre(b.dataset.id)){render();window.scrollTo(0
 else if(a=='fadd'){const f=fcase(),tx=$('#fx').value.trim(),m=grabM(),mm=fdraft.m.slice();if(m)mm.push(m);if(!f||(!tx&&!mm.length)){flash('Escribe la anotación o añade una medida');return}f.entries.push({id:uid('n'),n:Date.now(),date:$('#fd').value||today(),type:$('#ft').value,text:tx,pain:$('#fp').value,meas:mm});fdraft=newDraft();save();render();flash('Anotación guardada')}
 else if(a=='madd'){const m=grabM();if(!m){flash('Indica movimiento, músculo o situación y un valor válido (EVA: de 0 a 10)');return}fdraft.m.push(m);fdraft.mk=m.k;fdraft.ms=m.s;fdraft.mu=m.u;snapDraft();render()}
 else if(a=='mrm'){fdraft.m.splice(i,1);snapDraft();render()}
-else if(a=='fz'){const f=fcase();if(!f)return;f.zones=f.zones||[];const z=b.dataset.z,k=f.zones.indexOf(z);k<0?f.zones.push(z):f.zones.splice(k,1);save();render()}
-else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];save();render()}}
+else if(a=='fz'){const f=fcase();if(!f)return;zonaCiclo(f,b.dataset.z);save();render()}
+else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];delete f.zlv;save();render()}}
 else if(a=='fgen'){const f=fcase();if(!f)return;fsum=buildSum(f,cc());render();flash('Resumen generado')}
 else if(a=='fcopy'){const t=$('#fsumbox');if(!t)return;t.focus();t.select();const ok=()=>flash('Copiado'),ko=()=>{try{document.execCommand('copy')?ok():flash('Selecciona el texto y cópialo')}catch(e){flash('Selecciona el texto y cópialo')}};try{navigator.clipboard.writeText(t.value).then(ok,ko)}catch(e){ko()}}
 else if(a=='feedit'){fe=b.dataset.id;render()}

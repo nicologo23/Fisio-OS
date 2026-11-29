@@ -256,6 +256,12 @@ function crearNube() {
   const X = disp(idbX), Y = disp(idbY), Z = disp(idbZ); await Promise.all([X.ready(), Y.ready(), Z.ready()]);
   await edit(X, "st.clients.push({id:'cx1',name:'Ficticio 1',notes:'',plans:[],weeks:[],cases:[{id:'fx1',name:'Lesión 1',status:'Activa',zones:[],entries:[]}]},{id:'cx2',name:'Ficticio 2',notes:'',plans:[],weeks:[],cases:[]});save()");
   await sync(X); await sync(Y); await sync(Z);
+  // Color de las zonas del mapa corporal (clave opcional zlv de la lesión): viaja entre dispositivos y no rompe las zonas
+  await edit(X, "{const f=st.clients[0].cases[0];f.zones=['rodilla-D','tobillo-D'];f.zlv={'rodilla-D':3};save()}"); await sync(X); await sync(Y);
+  T('colores del mapa corporal: llegan a otro dispositivo junto con las zonas', JSON.stringify(Y.S().clients[0].cases[0].zlv) == '{"rodilla-D":3}' && JSON.stringify(Y.S().clients[0].cases[0].zones) == '["rodilla-D","tobillo-D"]');
+  await edit(Y, "{const f=st.clients[0].cases[0];f.zlv['tobillo-D']=1;save()}"); await sync(Y); await sync(X);
+  T('… y un cambio de color hecho allí vuelve al primero', JSON.stringify(X.S().clients[0].cases[0].zlv) == '{"rodilla-D":3,"tobillo-D":1}');
+  await sync(Z);
   const D3 = [X, Y, Z]; const conf0 = X.S().conflicts.length;
   for (let i = 0; i < 45; i++) {
     const D = D3[rnd(3)], op = rnd(6);
