@@ -14,8 +14,9 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   const desliza = (x0, x1, o = {}) => { const y0 = o.y0 == null ? 300 : o.y0, y1 = o.y1 == null ? y0 : o.y1, t = o.t || d.querySelector('.pane-r') || d.getElementById('app'), n = o.pasos || 4;
     tch('touchstart', x0, y0, t); for (let i = 1; i <= n; i++) tch('touchmove', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, t); tch('touchend', x1, y1, t) };
   const izq = (o) => desliza(300, 100, o), der = (o) => desliza(100, 300, o);   // izq = el dedo va a la izquierda (siguiente); 200 px = más del 40 % de 390
-  const pt = () => ev('ptab'), reset = () => { ev("ptab='res';pedit=false;pnewOn=false;aed=null;pcol=false;pdet=true;masOn=false;gsBlur=0;fe=null;fcol=false;render()"); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); ev('gsBlur=0') };
+  const pt = () => ev('ptab'), reset = () => { ev("ptab='res';pedit=false;pnewOn=false;aed=null;pcol=false;pdet=true;masOn=false;gsBlur=0;fe=null;ples=false;plv=false;pmedQ=null;pnlOn=null;st.fcase=null;render()"); if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); ev('gsBlur=0') };
 
+  const set_ = (id, v) => { const e = d.getElementById(id); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })) };
   // ---- 1. Qué cuenta como arrastre y cuándo se completa ----
   T('arrastre: 7 px y claramente horizontal ya cuenta; 6 px no; muy diagonal no',
     ev('gsEsArrastre(7,0)') && !ev('gsEsArrastre(6,0)') && ev('gsEsArrastre(-60,20)') && !ev('gsEsArrastre(30,25)') && ev('gsEsArrastre(45,30)') && !ev('gsEsArrastre(40,40)'));
@@ -77,32 +78,30 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   tch('touchstart', 300, 300, d.getElementById('zzr')); tch('touchend', 100, 300, d.getElementById('zzr')); T('empezando en el deslizador, el gesto completo no cambia de pestaña', pt() == 'res');
   [eR, eS, eB, eV, eN, eT, eG, eO, eO2].forEach(e => e.remove());
 
-  // ---- 4. Zonas: pantallas principales (Hoy · Pacientes · Fisioterapia · Grupos) ----
+  // ---- 4. Zonas: pantallas principales (Hoy · Pacientes · Grupos) ----
   ancho(390); const T_ = () => ev('tab'), en = (k) => { tab(k); ev('gsBlur=0'); };
   en('hoy'); izq({ t: d.getElementById('app') }); T('Hoy: a la izquierda → Pacientes (lista)', T_() == 'cli' && ev('pdet') === false);
-  izq({ t: d.querySelector('#plist') }); T('Pacientes (lista): a la izquierda → Fisioterapia', T_() == 'fis');
-  izq({ t: d.getElementById('app') }); T('Fisioterapia (lista): a la izquierda → Grupos', T_() == 'grp');
+  izq({ t: d.querySelector('#plist') }); T('Pacientes (lista): a la izquierda → Grupos (ya no hay Fisioterapia entre medias)', T_() == 'grp');
   izq({ t: d.getElementById('app') }); T('Grupos: a la izquierda no hay más pantallas', T_() == 'grp');
-  der({ t: d.getElementById('app') }); T('Grupos: a la derecha → Fisioterapia', T_() == 'fis');
-  der({ t: d.getElementById('app') }); T('Fisioterapia (lista): a la derecha → Pacientes', T_() == 'cli');
+  der({ t: d.getElementById('app') }); T('Grupos: a la derecha → Pacientes', T_() == 'cli');
   der({ t: d.querySelector('#plist') }); T('Pacientes (lista): a la derecha → Hoy', T_() == 'hoy');
   der({ t: d.getElementById('app') }); T('Hoy: a la derecha no hay pantalla anterior', T_() == 'hoy');
   izq({ t: d.getElementById('top') }); T('empezando en el título de la pantalla también cambia de pantalla', T_() == 'cli');
   // Ficha del paciente: la cabecera (nombre) cambia de pantalla principal; las subpestañas y el contenido cambian de subpestaña
   clk('#plist [data-a=selc][data-id=k2]'); reset();
-  izq({ t: d.getElementById('pcab') }); T('ficha: deslizar a la izquierda sobre el nombre del paciente → Fisioterapia (no cambia de subpestaña)', T_() == 'fis');
+  izq({ t: d.getElementById('pcab') }); T('ficha: deslizar a la izquierda sobre el nombre del paciente → Grupos (no cambia de subpestaña)', T_() == 'grp');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
   der({ t: d.getElementById('pcab') }); T('iPhone, ficha: a la derecha sobre el nombre → primero vuelve a la lista de pacientes', T_() == 'cli' && ev('pdet') === false && !!d.querySelector('#plist'));
   der({ t: d.querySelector('#plist') }); T('… y si se repite, va a Hoy', T_() == 'hoy');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); der({ t: d.querySelector('.dh') }); T('ficha: lo mismo sobre la fila de botones superior → lista de pacientes', T_() == 'cli' && ev('pdet') === false);
-  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.getElementById('pcab') }); T('ficha: a la izquierda sobre el nombre sigue yendo directo a Fisioterapia', T_() == 'fis');
-  tab('cli'); T('lista de pacientes sin abrir ninguno (aunque haya uno «último» seleccionado): a la izquierda → Fisioterapia, no abre ese paciente', !!ev('st.cc') && ev('pdet') === false && (izq({ t: d.querySelector('#plist') }), T_() == 'fis'));
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.getElementById('pcab') }); T('ficha: a la izquierda sobre el nombre sigue yendo directo a la pantalla principal siguiente (Grupos)', T_() == 'grp');
+  tab('cli'); T('lista de pacientes sin abrir ninguno (aunque haya uno «último» seleccionado): a la izquierda → Grupos, no abre ese paciente', !!ev('st.cc') && ev('pdet') === false && (izq({ t: d.querySelector('#plist') }), T_() == 'grp'));
   tab('cli'); der({ t: d.querySelector('#plist') }); T('lista de pacientes sin abrir ninguno: a la derecha → Hoy', T_() == 'hoy');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
   izq({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas → siguiente subpestaña', T_() == 'cli' && pt() == 'cli');
   der({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas a la derecha → anterior', T_() == 'cli' && pt() == 'res');
   izq({ t: d.querySelector('.pane-r .card') || d.querySelector('.pane-r') }); T('ficha: sobre el contenido → siguiente subpestaña', T_() == 'cli' && pt() == 'cli');
-  reset(); izq({ t: d.querySelector('.dh') }); T('ficha: sobre la fila de botones superior (‹ Pacientes, Editar datos) → pantalla principal', T_() == 'fis');
+  reset(); izq({ t: d.querySelector('.dh') }); T('ficha: sobre la fila de botones superior (‹ Pacientes, Editar datos) → pantalla principal', T_() == 'grp');
   // Fuera del contenido (barra de navegación) y protecciones en las pantallas principales
   en('hoy'); const nb = d.querySelector('#nav [data-a=tab][data-k=cli]') || d.querySelector('#nav button'); izq({ t: nb }); T('empezando sobre la barra de navegación no hace nada', T_() == 'hoy');
   const cp = d.createElement('input'); cp.type = 'text'; d.getElementById('app').appendChild(cp); cp.focus(); izq({ t: d.getElementById('app') }); T('Hoy: con el cursor en un campo de texto no cambia de pantalla', T_() == 'hoy'); cp.blur(); cp.remove(); ev('gsBlur=0');
@@ -124,28 +123,38 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   der({ t: d.getElementById('pcab') }); T('ancho: sobre el nombre, a la derecha va directo a Hoy (no hay «volver a la lista»)', T_() == 'hoy'); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('pcol=false;render()');
   izq(); T('ancho: fuera de la franja, a la izquierda sobre la ficha → siguiente subpestaña', pt() == 'cli' && ev('pcol') === false);
   der(); der({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista, a la derecha → pantalla principal anterior (Hoy)', T_() == 'hoy');
-  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista (fuera de la franja), a la izquierda → Fisioterapia', T_() == 'fis');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista (fuera de la franja), a la izquierda → Grupos', T_() == 'grp');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('pcol=true;render()'); der(); T('ancho: a la derecha en la primera subpestaña con la lista minimizada también la muestra', ev('pcol') === false && pt() == 'res');
   reset(); izq(); izq(); T('ancho: sigue cambiando de subpestañas con la lista visible', pt() == 'ej');
 
-  // ---- 6. Fisioterapia ----
-  ancho(390); tab('fis'); ev("st.fcase=null;fcol=false;render()"); ev('gsBlur=0');
-  T('Fisioterapia sin lesión abierta: deslizar sobre el detalle vacío no abre nada', (der(), true) && !ev('st.fcase'));
-  ev("st.cc=st.clients.find(c=>(c.cases||[]).length).id;save()"); const idF = ev("cc().cases[0].id");
-  ev(`st.fcase=${JSON.stringify(idF)};render()`);
-  T('móvil: con una lesión abierta', !!ev('st.fcase'));
-  der(); T('móvil: deslizar a la derecha sobre la lesión vuelve a la lista de lesiones', !ev('st.fcase') && T_() == 'fis');
-  ev(`st.fcase=${JSON.stringify(idF)};render()`); izq(); T('móvil: a la izquierda sobre la lesión no hace nada', !!ev('st.fcase') && T_() == 'fis');
-  der({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión, a la derecha → primero vuelve a la lista de lesiones (sigue en Fisioterapia)', T_() == 'fis' && ev('st.fcase') === null && !d.querySelector('.split.hasdet'));
-  der({ t: d.querySelector('#app') }); T('… y si se repite, va a Pacientes', T_() == 'cli'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`); reset();
-  izq({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión, a la izquierda → directo a Grupos', T_() == 'grp'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`);
-  ev("fe={}"); der(); T('móvil: editando una anotación no se activa', !!ev('st.fcase')); ev('fe=null');
-  ancho(1280); ev("fcol=false;render()");
+  // ---- 6. Lesión abierta dentro de la ficha (Pacientes → paciente → Clínica → lesión) ----
+  ancho(390); const idC = ev("st.clients.find(c=>(c.cases||[]).length).id"), idF = ev(`st.clients.find(c=>c.id==${JSON.stringify(idC)}).cases[0].id`);
+  const abreLes = () => { tab('cli'); clk(`#plist [data-a=selc][data-id=${idC}]`); reset(); clk('[data-a=ptab][data-v=cli]'); clk(`#ptabc [data-a=fgo][data-id=${idF}]`); ev('gsBlur=0') };
+  abreLes(); T('móvil: con una lesión abierta dentro de la ficha (Pacientes sigue siendo la pantalla principal)', ev('ples') === true && T_() == 'cli' && ev('st.fcase') === idF && d.body.dataset.tab == 'cli');
+  izq(); T('móvil: a la izquierda sobre la lesión no hace nada', ev('ples') === true && T_() == 'cli');
+  izq({ t: d.getElementById('top') }); T('… tampoco empezando en el título de la pantalla (no salta a Grupos)', ev('ples') === true && T_() == 'cli');
+  izq({ t: d.querySelector('.lesbar') }); T('… ni sobre la barra «Volver a Clínica»', ev('ples') === true && T_() == 'cli');
+  der(); T('móvil: a la derecha sobre la lesión → vuelve a Clínica del mismo paciente', ev('ples') === false && T_() == 'cli' && pt() == 'cli' && ev('st.cc') === idC && ev('pdet') === true && !ev('st.fcase'));
+  der(); T('paso a paso: otra a la derecha → Resumen', pt() == 'res' && ev('pdet') === true);
+  der(); T('… otra → lista de pacientes', ev('pdet') === false && T_() == 'cli');
+  der({ t: d.querySelector('#plist') }); T('… y otra → Hoy', T_() == 'hoy');
+  abreLes(); der({ t: d.querySelector('.lesbar') }); T('sobre la barra «Volver a Clínica», a la derecha → vuelve a Clínica', ev('ples') === false && T_() == 'cli' && pt() == 'cli');
+  abreLes(); der({ t: d.getElementById('top') }); T('empezando en el título de la pantalla, a la derecha → vuelve a Clínica (no salta a Hoy)', ev('ples') === false && T_() == 'cli' && pt() == 'cli');
+  abreLes(); ev("fe={}"); der(); T('móvil: editando una anotación no se activa', ev('ples') === true); ev('fe=null');
+  der(); T('… y al terminar vuelve a funcionar', ev('ples') === false);
+  abreLes(); const area = d.createElement('textarea'); d.getElementById('app').appendChild(area); area.focus(); der(); T('móvil: con el cursor escribiendo en la anotación no se activa', ev('ples') === true); area.blur(); area.remove(); ev('gsBlur=0');
+  // Formulario «Nueva lesión» dentro de Clínica: no cambia de pantalla por accidente
+  tab('cli'); clk(`#plist [data-a=selc][data-id=${idC}]`); reset(); clk('[data-a=ptab][data-v=cli]'); clk('[data-a=pnl]'); ev('gsBlur=0');
+  T('formulario de nueva lesión abierto en Clínica', ev('pnlOn') === idC && !!d.getElementById('fn'));
+  set_('fn', 'Texto a medias'); der(); T('con el formulario abierto y un campo editado: el gesto de subpestaña de Clínica sigue sin perder el borrador', ev(`fnlD[${JSON.stringify(idC)}].n`) == 'Texto a medias');
+  clk('[data-a=fnewx]');
+  ancho(1280); abreLes(); ev("plv=false;render()");
   const stubF = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
-  desliza(430, 230, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista de lesiones visible: a la izquierda → se minimiza', ev('fcol') === true);
-  desliza(400, 600, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista minimizada: a la derecha → se muestra', ev('fcol') === false);
-  ev("fcol=true;render()"); der(); T('ancho: a la derecha sobre la lesión con la lista minimizada también la muestra', ev('fcol') === false);
-  izq({ t: d.querySelector('.pane-l') }); T('ancho: a la izquierda sobre la lista de lesiones (fuera de la franja) → Grupos', T_() == 'grp');
+  T('ancho: con la lesión abierta la lista de pacientes está oculta', ev('pcolEf()') === true && d.querySelector('.split').classList.contains('pcol'));
+  desliza(400, 600, { t: (stubF(), d.querySelector('.pane-r')) }); T('ancho: franja del borde, a la derecha → despliega la lista de pacientes sin cerrar la lesión', ev('plv') === true && ev('ples') === true && !d.querySelector('.split').classList.contains('pcol'));
+  desliza(430, 230, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: franja del borde con la lista desplegada, a la izquierda → la oculta otra vez', ev('plv') === false && ev('ples') === true);
+  der(); T('ancho: a la derecha sobre la lesión → vuelve a Clínica', ev('ples') === false && ev('pcol') === false && T_() == 'cli');
+  ancho(390); reset();
 
   // ---- 7. El movimiento sigue al dedo: pantalla vecina, cancelar a medias, velocidad, frenado, listas ----
   const html = d.documentElement, nGsn = () => d.querySelectorAll('.gsn').length, app = () => d.getElementById('app');
@@ -155,11 +164,11 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
 
   // a) subpestaña (iPhone): a medio camino hay una pantalla vecina pegada al dedo
   ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
-  const antes = app().innerHTML, estado0 = ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,fcol,st.fcase,st.cc,document.body.dataset.tab])');
+  const antes = app().innerHTML, estado0 = ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,ples,plv,st.fcase,st.cc,document.body.dataset.tab])');
   let tt = vivo(300, [270, 230, 190]);
   T('a medio arrastre: hay una copia vecina, la página se prepara y el contenido sigue al dedo (−110 px)', nGsn() == 1 && html.classList.contains('gsdrag') && d.getElementById('ptabc').style.transform == 'translate3d(-110px,0,0)' && pt() == 'res');
   const vec0 = d.querySelector('.gsn').innerHTML;
-  T('preparar la vecina no toca la pantalla real ni el estado (misma pantalla, mismas variables, sin taller sobrante)', app().innerHTML.replace(/<div class="gsn"[\s\S]*?<\/div>\s*(?=<\/)/, '') !== '' && ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,fcol,st.fcase,st.cc,document.body.dataset.tab])') == estado0 && !d.getElementById('gsbx'));
+  T('preparar la vecina no toca la pantalla real ni el estado (misma pantalla, mismas variables, sin taller sobrante)', app().innerHTML.replace(/<div class="gsn"[\s\S]*?<\/div>\s*(?=<\/)/, '') !== '' && ev('JSON.stringify([tab,pdet,pcol,ptab,pedit,ples,plv,st.fcase,st.cc,document.body.dataset.tab])') == estado0 && !d.getElementById('gsbx'));
   tch('touchmove', 140, 300, tt); fin(140, tt); T('al soltar pasado el umbral se completa: cambia a Clínica y no queda nada del movimiento', pt() == 'cli' && limpio());
   T('la copia vecina era exactamente la pantalla que sale de verdad', d.getElementById('ptabc').innerHTML == vec0);
 
@@ -190,10 +199,10 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   // e) pantalla entera (cambio de pantalla principal) y su copia vecina exacta
   tab('cli'); ev('pdet=false;render()'); const ttl0 = d.getElementById('ttl').textContent, appAntes = app().innerHTML, bt0 = d.body.dataset.tab;
   tt = vivo(300, [250, 200, 140], { t: d.querySelector('#plist') });
-  T('pantalla principal: hay una copia de la pantalla siguiente (Fisioterapia) con su título, y la real no cambia', nGsn() == 1 && d.querySelector('.gsn #ttl').textContent == 'Fisioterapia' && d.getElementById('ttl').textContent == ttl0 && app().innerHTML.includes('id="plist"') && d.body.dataset.tab == bt0 && T_() == 'cli');
+  T('pantalla principal: hay una copia de la pantalla siguiente (Grupos) con su título, y la real no cambia', nGsn() == 1 && d.querySelector('.gsn #ttl').textContent == 'Grupos' && d.getElementById('ttl').textContent == ttl0 && app().innerHTML.includes('id="plist"') && d.body.dataset.tab == bt0 && T_() == 'cli');
   T('… sin botón flotante (el «+» de nuevo paciente aparece al completar)', !d.querySelector('.gsn .fab'));
   const vecM = d.querySelector('.gsn #app').innerHTML;
-  fin(140, tt); T('al completar, la pantalla real es idéntica a la vecina que se veía', T_() == 'fis' && app().innerHTML == vecM && limpio());
+  fin(140, tt); T('al completar, la pantalla real es idéntica a la vecina que se veía', T_() == 'grp' && app().innerHTML == vecM && limpio());
   tab('cli'); ev('pdet=false;render()'); tt = vivo(300, [260, 235], { t: d.querySelector('#plist') }); fin(235, tt);
   T('cancelar un cambio de pantalla deja Pacientes exactamente igual', T_() == 'cli' && app().innerHTML == appAntes && d.getElementById('ttl').textContent == ttl0 && limpio());
 
@@ -249,10 +258,11 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   tch('touchmove', 480, 300, d.querySelector('.pane-r')); fin(480, tt); T('soltar antes del umbral (80 px): vuelve a quedar minimizada', ev('pcol') === true && sp().classList.contains('pcol') && !sp().classList.contains('gsdr'));
   tt = vivo(400, [430, 500, 600], { t: d.querySelector('.pane-r') }); fin(600, tt); T('pasado el umbral: se muestra', ev('pcol') === false && !sp().classList.contains('pcol') && !sp().classList.contains('gsdr'));
   tt = vivo(430, [400, 350], { t: d.querySelector('.pane-l') }); fin(350, tt); T('lista visible: arrastre de 80 px → vuelve a quedar visible', ev('pcol') === false && !sp().classList.contains('pcol'));
-  reset(); ev("st.cc=st.clients.find(c=>(c.cases||[]).length).id"); tab('fis'); ev(`fcol=false;st.fcase=${JSON.stringify(idF)};render()`); ev('gsBlur=0'); ancho(1280);
+  reset(); ancho(1280); tab('cli'); clk(`#plist [data-a=selc][data-id=${idC}]`); clk('[data-a=ptab][data-v=cli]'); clk(`#ptabc [data-a=fgo][data-id=${idF}]`); ev('gsBlur=0');
   const prF = d.querySelector('.pane-r'); prF.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 });
-  tt = vivo(430, [380, 300, 230], { t: d.querySelector('.pane-l') }); fin(230, tt); T('Fisioterapia: la lista de lesiones también se minimiza arrastrando', ev('fcol') === true && !d.querySelector('#app .split').classList.contains('gsdr'));
-  tt = vivo(400, [450, 520, 600], { t: d.querySelector('.pane-r') }); fin(600, tt); T('… y se vuelve a mostrar', ev('fcol') === false);
+  tt = vivo(400, [450, 520, 600], { t: d.querySelector('.pane-r') }); fin(600, tt); T('lesión abierta (iPad): la lista de pacientes también se despliega arrastrando desde el borde', ev('plv') === true && ev('ples') === true && !d.querySelector('#app .split').classList.contains('gsdr'));
+  stubF(); tt = vivo(430, [380, 300, 230], { t: d.querySelector('.pane-l') }); fin(230, tt); T('… y se vuelve a ocultar', ev('plv') === false && ev('ples') === true);
+  reset(); ancho(390);
 
   // ---- 6b. El fondo de la pantalla (debajo de las tarjetas) también sirve para deslizar ----
   ancho(820); en('hoy'); const sh = d.getElementById('shell');
@@ -312,7 +322,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   tch('touchstart', 300, 300, d.getElementById('app'));
   T('pantallas principales: tocar en pleno asentado engancha (ya está en Pacientes, la anterior se ve a un lado)', T_() == 'cli' && ev('GS.carry') === true && nGsn() == 1);
   ev('GS_T=0'); [250, 200, 120].forEach(x => tch('touchmove', x, 300, d.getElementById('app'))); tch('touchend', 120, 300, d.getElementById('app'));
-  T('… y un deslizamiento más lleva a Fisioterapia sin esperar', T_() == 'fis' && ev('GS.busy') === false && limpio());
+  T('… y un deslizamiento más lleva a Grupos sin esperar', T_() == 'grp' && ev('GS.busy') === false && limpio());
   // protecciones: tocar en la barra de navegación o en el borde mientras se asienta no engancha
   ev('GS_T=60'); en('hoy'); flick(300, 4, -30, 15, d.getElementById('app')); await esp(40);
   const antesB = T_(); tch('touchstart', 5, 300, d.getElementById('app')); T('un toque en el borde de la pantalla durante el asentado no engancha', ev('GS.busy') === true && T_() === antesB);

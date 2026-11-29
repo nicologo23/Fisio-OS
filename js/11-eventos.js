@@ -1,8 +1,9 @@
 // Pestañas, render() y manejo de eventos (click / input / change)
-const V={hoy,lib,rut,sem,cli,fis,grp,dat};
+const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m'};   // campos del formulario «Nueva lesión» → borrador
+const V={hoy,lib,rut,sem,cli,grp,dat};
 function render(){nav();$('#app').innerHTML=V[tab]();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
-if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';pedit=false}if(tab=='fis')fcol=false;showTxt='';fsum='';delArm=null;render();return}
+if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
 if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
@@ -18,21 +19,21 @@ else if(a=='reset'){delete st.ov[b.dataset.id];save();list()}
 else if(a=='tcat'){const id=b.dataset.id,e=byId(id),k=b.dataset.k,fl=k[0]=='@'?'j':'c',v=k[0]=='@'?k.slice(1):k,S=new Set(e[fl]||[]);S.has(v)?S.delete(v):S.add(v);st.ov[id]=Object.assign({},st.ov[id],{[fl]:[...S]});save();list()}
 else if(a=='tact'){const id=b.dataset.id,e=byId(id),S=new Set(e.a||[]),k=+b.dataset.k;S.has(k)?S.delete(k):S.add(k);st.ov[id]=Object.assign({},st.ov[id],{a:[...S]});save();list()}
 else if(a=='more'){lim+=60;list()}
-else if(a=='fnew'){const n=$('#fn').value.trim();if(!n||!cc())return;const f={id:uid('f'),name:n,area:'',status:'Activa',dx:'',type:$('#fnt').value,act:$('#fna').value,contact:$('#fnk').value,moment:$('#fnm').value,opened:$('#fnd').value||today(),entries:[]};cs_(cc()).push(f);st.fcase=f.id;save();render()}
-else if(a=='fopen'){st.fcase=b.dataset.id;fe=null;fsum='';delArm=null;save();render()}
-else if(a=='fgo'){if(b.dataset.id)st.fcase=b.dataset.id;tab='fis';fsum='';delArm=null;save();render()}
+else if(a=='fnew'){const c=cc(),n=$('#fn')&&$('#fn').value.trim();if(!c||pnlOn!==c.id)return;if(!n){flash('Escribe la lesión o el motivo de consulta');return}const f={id:uid('f'),name:n,area:'',status:'Activa',dx:'',type:$('#fnt').value,act:$('#fna').value,contact:$('#fnk').value,moment:$('#fnm').value,opened:$('#fnd').value||today(),entries:[]};cs_(c).push(f);delete fnlD[c.id];pnlOn=null;fAbre(f.id);render();window.scrollTo(0,0)}   // la lesión se crea en el paciente de la ficha y se abre
+else if(a=='fnewx'){const c=cc();if(c){delete fnlD[c.id];if(pnlOn===c.id)pnlOn=null}render()}
+else if(a=='fopen'||a=='fgo'){if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}
 else if(a=='fadd'){const f=fcase(),tx=$('#fx').value.trim(),m=grabM(),mm=fdraft.m.slice();if(m)mm.push(m);if(!f||(!tx&&!mm.length)){flash('Escribe la anotación o añade una medida');return}f.entries.push({id:uid('n'),n:Date.now(),date:$('#fd').value||today(),type:$('#ft').value,text:tx,pain:$('#fp').value,meas:mm});fdraft=newDraft();save();render();flash('Anotación guardada')}
 else if(a=='madd'){const m=grabM();if(!m){flash('Indica movimiento, músculo o situación y un valor válido (EVA: de 0 a 10)');return}fdraft.m.push(m);fdraft.mk=m.k;fdraft.ms=m.s;fdraft.mu=m.u;snapDraft();render()}
 else if(a=='mrm'){fdraft.m.splice(i,1);snapDraft();render()}
-else if(a=='fz'){const f=fcase();if(!f)return;f.zones=f.zones||[];const z=b.dataset.z,k=f.zones.indexOf(z);k<0?f.zones.push(z):f.zones.splice(k,1);save();render()}
-else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];save();render()}}
+else if(a=='fz'){const f=fcase();if(!f)return;zonaCiclo(f,b.dataset.z);save();render()}
+else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];delete f.zlv;save();render()}}
 else if(a=='fgen'){const f=fcase();if(!f)return;fsum=buildSum(f,cc());render();flash('Resumen generado')}
 else if(a=='fcopy'){const t=$('#fsumbox');if(!t)return;t.focus();t.select();const ok=()=>flash('Copiado'),ko=()=>{try{document.execCommand('copy')?ok():flash('Selecciona el texto y cópialo')}catch(e){flash('Selecciona el texto y cópialo')}};try{navigator.clipboard.writeText(t.value).then(ok,ko)}catch(e){ko()}}
 else if(a=='feedit'){fe=b.dataset.id;render()}
 else if(a=='fecancel'){fe=null;render()}
 else if(a=='fesave'){const f=fcase(),e=f.entries.find(x=>x.id==b.dataset.id);e.text=$('#fetxt').value;e.date=$('#fedate').value||e.date;fe=null;save();render()}
 else if(a=='fedel'){const f=fcase(),id=b.dataset.id;if(delArm!='e'+id){delArm='e'+id;render();return}f.entries=f.entries.filter(x=>x.id!=id);delArm=null;save();render()}
-else if(a=='fcdel'){const f=fcase();if(!f)return;if(delArm!='fc'+f.id){delArm='fc'+f.id;render();return}const L=cs_(cc());L.splice(L.indexOf(f),1);delArm=null;st.fcase=null;save();render()}
+else if(a=='fcdel'){const f=fcase();if(!f)return;if(delArm!='fc'+f.id){delArm='fc'+f.id;render();return}const L=cs_(cc());L.splice(L.indexOf(f),1);delArm=null;st.fcase=null;ples=false;plv=false;delete fdMap[f.id];if(fdId===f.id){fdId=null;fdraft=newDraft()}save();render();window.scrollTo(0,0)}
 else if(a=='ppdf'){const c=cc(),p=c.plans[i];pdfSave(specPlan(c,p),pdfName(c,p.name))}
 else if(a=='wpdf'){const c=cc(),w=cw(c)[i];pdfSave(specWeek(c,w),pdfName(c,w.name))}
 else if(a=='falta'){const f=fcase();if(!f)return;f.status='Alta';f.closed=$('#fcl').value||today();fsum='';save();render();flash('Lesión dada de alta')}
@@ -43,28 +44,31 @@ else if(a=='gpdf'){const g=curG();if(!g||!g.members.length){flash('Añade pacien
 else if(a=='fpan'){fpan=!fpan;const p=$('#fpanel');if(p)p.classList.toggle('open',fpan)}
 else if(a=='ui'){const u=b.dataset.u,v=b.dataset.v;ui[u]=(u=='fs'||u=='dens')?+v:v;saveUI();applyUI();render()}
 else if(a=='uit'){ui[b.dataset.u]=b.checked?1:0;saveUI();render()}
-else if(a=='qa'){const k=b.dataset.k;if(k=='nr'){const r={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(r);st.active=r.id;save();tab='rut';render()}else{tab=k;if(k=='cli'){pdet=false;pnewOn=true}render();setTimeout(()=>{const i=$(k=='cli'?'#cn':'#fn');if(i)i.focus()},60)}}
-else if(a=='fichac'){st.cc=b.dataset.id;pdet=true;save();tab='cli';render()}
-else if(a=='fgo2'){st.cc=b.dataset.c;st.fcase=b.dataset.id;save();tab='fis';render()}
-else if(a=='selc'){st.cc=b.dataset.id;pdet=true;ptab='res';pedit=false;save();render();window.scrollTo(0,0)}
-else if(a=='pback'){pdet=false;render();window.scrollTo(0,0)}
+else if(a=='qa'){const k=b.dataset.k;if(k=='nl'){if(!st.clients.length){flash('Primero crea un paciente');return}if(st.clients.length==1){st.cc=st.clients[0].id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=st.cc;masOn=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60);return}hoyPick=true;render();return}if(k=='nr'){const r={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(r);st.active=r.id;save();tab='rut';render()}else{tab=k;if(k=='cli'){pdet=false;pnewOn=true}render();setTimeout(()=>{const i=$(k=='cli'?'#cn':'#fn');if(i)i.focus()},60)}}
+else if(a=='fichac'){st.cc=b.dataset.id;pdet=true;ples=false;plv=false;st.fcase=null;pmedQ=null;save();tab='cli';render()}
+else if(a=='hpick'){const c=st.clients.find(x=>x.id==b.dataset.id);if(!c)return;st.cc=c.id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=c.id;hoyPick=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60)}
+else if(a=='hpickx'){hoyPick=false;render()}
+else if(a=='fgo2'){const c=st.clients.find(x=>x.id==b.dataset.c);if(!c||!cs_(c).some(x=>x.id===b.dataset.id))return;st.cc=c.id;tab='cli';masOn=false;pcol=false;pnewOn=false;hoyPick=false;if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}   // Hoy → Pacientes → paciente → Clínica → lesión
+else if(a=='selc'){st.cc=b.dataset.id;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
+else if(a=='pback'){pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
 else if(a=='psx'){const c=cc();if(c){const v=b.dataset.v;if(v=='f'||v=='m')c.sex=v;else delete c.sex;save();render()}}
 else if(a=='spt'){const l=$('#csl');if(l&&!l.hidden)cbxCerrar();else cbxAbrir('')}
 else if(a=='spp'){const c=cc(),i=$('#csport');if(c&&i){c.sport=b.dataset.v;i.value=b.dataset.v;save();paFichaPintar();cbxCerrar()}}
-else if(a=='ptog'){pcol=!pcol;render()}
-else if(a=='ftog'){fcol=!fcol;render()}
-else if(a=='ptab'){ptab=b.dataset.v;render()}
+else if(a=='ptog'){if(ples)plv=!plv;else pcol=!pcol;render()}
+else if(a=='ptab'){ptab=b.dataset.v;pmedQ=null;render()}
 else if(a=='prt'){prg.t=b.dataset.v;prPintar()}
 else if(a=='prpt'){const r=$('#prread');if(r){r.textContent=b.dataset.t;r.classList.add('on')}}
 else if(a=='pedit'){pedit=b.dataset.v=='1'?true:!pedit;render();if(pedit){const e=$('.pdat');if(e)try{e.scrollIntoView({block:'nearest'})}catch(x){}}}
 else if(a=='pver'){const c=cc(),w=b.dataset.v=='w',id=b.dataset.id;if(!c)return;ptab='ej';render();const e=document.getElementById((w?'pw-':'pp-')+id);if(e){const d=e.querySelector('details');if(d)d.open=true;let t=e;if(w&&b.dataset.d){const dd=document.getElementById('pwd-'+id+'-'+b.dataset.d);if(dd){t=dd;dd.classList.add('hl')}}try{t.scrollIntoView({block:'start'})}catch(er){}}}
-else if(a=='pnl'){if(!cc())return;st.fcase=null;tab='fis';fsum='';delArm=null;save();render();const d=document.querySelector('.fisl .pane-l details');if(d){d.open=true;try{d.scrollIntoView({block:'center'})}catch(x){}}}
-else if(a=='pmed'){const c=cc();if(!c)return;const f=paActivas(c)[0]||cs_(c)[0];if(!f){flash('Primero registra una lesión para añadir mediciones');return}st.fcase=f.id;tab='fis';fsum='';delArm=null;save();render();const x=$('#fx');if(x)try{x.scrollIntoView({block:'center'})}catch(e){}}
+else if(a=='pnl'){const c=cc();if(!c)return;pnlOn=c.id;ples=false;plv=false;st.fcase=null;ptab='cli';pdet=true;pedit=false;pmedQ=null;fsum='';delArm=null;save();render();const i=$('#fn');if(i)try{i.focus({preventScroll:true});i.scrollIntoView({block:'center'})}catch(x){}}   // formulario dentro de Clínica, ya en este paciente
+else if(a=='pmed'){const c=cc();if(!c)return;const A=paActivas(c),L=A.length?A:cs_(c);if(!L.length){flash('Primero registra una lesión para añadir mediciones');return}if(L.length>1){pmedQ=c.id;render();return}pmedQ=null;if(fAbre(L[0].id)){render();const x=$('#fx');if(x)try{x.scrollIntoView({block:'center'})}catch(e){}}}   // con 2 o más lesiones se pregunta cuál: nunca se elige sola
+else if(a=='pmedx'){const c=cc();if(!c||pmedQ!==c.id)return;pmedQ=null;if(fAbre(b.dataset.id)){render();const x=$('#fx');if(x)try{x.scrollIntoView({block:'center'})}catch(e){}}}
+else if(a=='pmedn'){pmedQ=null;render()}
 else if(a=='pfl'){pfl=b.dataset.v=='treat'?'treat':'all';render()}
 else if(a=='pnew'){const p=$('#pnewp');if(p){pnewOn=p.hidden;p.hidden=!pnewOn;if(pnewOn){try{p.scrollIntoView({block:'center'})}catch(e){}const i=$('#cn');if(i)i.focus()}}}
 else if(a=='selr'){st.active=b.dataset.id;save();render()}
 else if(a=='fsec'){fsec[b.dataset.k]=!secOn(b.dataset.k);render()}
-else if(a=='fback'){st.fcase=null;fe=null;fsum='';save();render()}
+else if(a=='fback'){ples=false;plv=false;st.fcase=null;fe=null;fsum='';delArm=null;save();render();window.scrollTo(0,0)}   // vuelve a Clínica del mismo paciente (el borrador de la anotación se conserva)
 else if(a=='expf'){if(confirm(CONF_EXP))expFile()}
 else if(a=='gobk'){tab='dat';render()}
 else if(a=='pdfshare'){pdfGo()}
@@ -103,6 +107,7 @@ else if(t.id=='cheight'){const c=cc();if(c){const n=paCm(t.value);if(n==null)del
 else if(t.id=='cgoal'){const c=cc();if(c){const v=t.value.trim();if(v)c.goal=v;else delete c.goal;save();paFichaPintar()}}
 else if(t.id=='cname'){const c=cc();if(c){const v=t.value.trim();if(v){c.name=v;save();paFichaPintar()}}}   // un nombre vacío no se guarda (se conserva el anterior)
 else if(t.id=='fd'||t.id=='ft'||t.id=='fp'||t.id=='fx'){snapDraft()}
+else if(FNL[t.id]&&cc()&&pnlOn===cc().id){(fnlD[cc().id]||(fnlD[cc().id]={n:'',d:today(),t:'',a:'',k:'',m:''}))[FNL[t.id]]=t.value}
 else if(t.id=='fsr'){fsrec=t.value}
 else if(t.id=='gnm'){curG().name=t.value;save()}
 else if(t.id=='fcn'){fcase().name=t.value;save()}
@@ -143,7 +148,6 @@ else if(t.id=='mk'){const u=$('#mu');if(u){if(t.value=='EVA')u.value='/10';else 
 else if(t.id=='fcs'){const f=fcase();f.status=t.value;if(t.value=='Alta'){f.closed=f.closed||today()}else{delete f.closed}save();render()}
 else if(t.id=='fcl'){const f=fcase();if(f&&f.status=='Alta'){f.closed=t.value||f.closed;save();render()}}
 else if(t.id=='fcn'||t.id=='gnm'){render()}
-else if(t.id=='cs'){st.cc=t.value;showTxt='';fsum='';save();render()}
 else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift({id:uid('p'),date:today(),name:r.name,note:'',items:JSON.parse(JSON.stringify(r.items))});save();flash('Asignada a '+c.name)}render()}
 else if(t.id=='rs'){st.active=t.value;save();render()}
 else if(t.dataset.a=='wk'){st.week[t.dataset.d]=t.value;delArm=null;save();render()}});

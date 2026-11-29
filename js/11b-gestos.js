@@ -1,9 +1,9 @@
 // Gestos de deslizar con el dedo (iPhone/iPad). Solo lee el estado y pulsa los mismos botones de siempre (no cambia datos).
 // El gesto depende de DÓNDE empieza el dedo (zonas, ver gsZona):
-//  · 'main'  (cabecera con el nombre, título de la pantalla, listas, Hoy, Grupos): cambia de pantalla principal en el orden de la barra inferior: Hoy · Pacientes · Fisioterapia · Grupos.
+//  · 'main'  (cabecera con el nombre, título de la pantalla, listas, Hoy, Grupos): cambia de pantalla principal en el orden de la barra inferior: Hoy · Pacientes · Grupos.
 //  · 'sub'   (subpestañas y contenido de la ficha del paciente): cambia de subpestaña (Resumen · Clínica · Ejercicio · Progreso · Salto); a la derecha en la primera = volver a la lista (móvil)
 //            o mostrarla si estaba minimizada (pantalla ancha).
-//  · 'det'   (detalle de una lesión en Fisioterapia): a la derecha = volver a la lista de lesiones (móvil) o mostrarla (pantalla ancha).
+//  · 'det'   (lesión abierta dentro de la ficha, Pacientes → paciente → Clínica → lesión): a la derecha = volver a Clínica; a la izquierda no hace nada.
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
 // El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecinoDOM: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
 // se desplazan pegadas al dedo. Al soltar se completa (pasado el 25 % del ancho, máx. 100 px, o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
@@ -15,7 +15,7 @@ const GS_ARRANQUE=7, GS_RATIO=1.5, GS_VERT=10, GS_BORDE=28, GS_ESPERA=900, GS_AN
 const GS_FRAC=0.25, GS_PX=100, GS_VEL=0.3, GS_FRENO=0.2;   // completar al pasar el 25 % del ancho (máximo 100 px), o con velocidad ≥ 0,3 px/ms (y ≥16 px); resistencia (20 %) cuando no hay pantalla al otro lado
 const GS_OMEGA=7;                                   // rigidez del muelle con que se asienta la pantalla al soltar (1/s): menor = más lento y suave (7 ≈ 0,6 s la mayor parte del recorrido, ~1 s hasta quedar quieta); mayor = más rápido
 let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación, solo las pruebas; «reducir movimiento» de iOS NO lo anula a propósito)
-const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
+const GS_TABS=['hoy','cli','grp'];   // pantallas principales (orden de la barra inferior)
 let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0,x0:0,dc:0,carry:false,set:null,cur:0}, gsBlur=0;
 // ¿Empieza un arrastre horizontal claro? (dx, dy en píxeles)
 const gsEsArrastre=(dx,dy)=>Math.abs(dx)>=GS_ARRANQUE&&Math.abs(dx)>=GS_RATIO*Math.abs(dy);
@@ -36,11 +36,12 @@ function gsZona(t,x){
   if(t.closest('#nav,#tabbar,#mas,[data-noswipe]'))return '';
   return t===document.getElementById('shell')||t===document.body||t===document.documentElement?'main':''}
  const split=document.querySelector('#app .split'),pr=split&&split.querySelector('.pane-r');
- if((tab=='cli'||tab=='fis')&&pr&&(window.innerWidth||0)>=GS_ANCHO){
+ if(tab=='cli'&&pr&&(window.innerWidth||0)>=GS_ANCHO){
   const r=pr.getBoundingClientRect();
   if(x>=r.left-GS_BANDA&&x<=r.left+GS_BANDA_IN)return 'borde'}
+ if(tab=='cli'&&ples&&pr&&t.closest('.pane-r'))return 'det';   // lesión abierta dentro de la ficha (incluida su barra «Volver a Clínica»)
  if(t.closest('#top,#pcab,.dh'))return 'main';
- if(pr&&t.closest('.pane-r')){if(tab=='cli'&&cc())return 'sub';if(tab=='fis')return 'det'}
+ if(pr&&t.closest('.pane-r')&&tab=='cli'&&cc())return 'sub'
  return 'main'}
 // ¿Está la app en un estado en el que se puede deslizar?
 function gsPuede(){
@@ -48,8 +49,7 @@ function gsPuede(){
  if(masOn||document.body.classList.contains('arrastrando-ya'))return false;
  if(gsCampo(document.activeElement)||Date.now()-gsBlur<GS_ESPERA)return false;
  try{if(String(window.getSelection())!='')return false}catch(e){}
- if(tab=='cli'&&(pedit||pnewOn||aed))return false;
- if(tab=='fis'&&fe)return false;
+ if(tab=='cli'&&(pedit||pnewOn||aed||(ples&&fe)))return false;
  return true}
 let gsSeco=false,gsUlt='';   // true = solo comprobar si la acción se podría hacer, sin hacerla
 const gsClic=sel=>{const b=document.querySelector(sel);if(!b)return false;gsUlt=sel;if(!gsSeco)b.click();return true};
@@ -60,29 +60,30 @@ function gsMain(dir){const i=GS_TABS.indexOf(tab),j=i+(dir>0?1:-1);
 function gsAccion(dir,zona){
  const ancho=(window.innerWidth||0)>=GS_ANCHO;
  if(zona=='main'){
+  // con una lesión abierta dentro de la ficha: a la izquierda no hace nada (no se salta a otra pantalla principal) y a la derecha vuelve a Clínica (en cualquier ancho)
+  if(dir>0&&tab=='cli'&&ples)return false;
+  if(dir<0&&tab=='cli'&&ples&&cc())return gsClic('[data-a=fback]');
   // iPhone/iPad vertical con la ficha de un paciente abierta: a la derecha primero vuelve a la lista de pacientes; si se repite, va a la pantalla anterior (Hoy)
   if(dir<0&&tab=='cli'&&!ancho&&pdet&&cc())return gsClic('[data-a=pback]');
-  // igual en Fisioterapia: con una lesión abierta (móvil/iPad vertical), a la derecha primero vuelve a la lista de lesiones
-  if(dir<0&&tab=='fis'&&!ancho&&fcase())return gsClic('[data-a=fback]');
   return gsMain(dir)}
  if(zona=='borde'){
-  const col=tab=='cli'?pcol:fcol,b=tab=='cli'?'[data-a=ptog]':'[data-a=ftog]';
-  return (dir<0&&col)||(dir>0&&!col)?gsClic(b):false}
+  const col=pcolEf();   // con una lesión abierta la lista de pacientes está oculta; la franja del borde la despliega y la vuelve a ocultar
+  return (dir<0&&col)||(dir>0&&!col)?gsClic('[data-a=ptog]'):false}
  if(zona=='sub'){
-  if(!cc())return false;
+  if(!cc()||ples)return false;
   if(!ancho&&!pdet)return false;
   const i=PTABS.findIndex(x=>x[0]==ptab);
   if(dir>0)return i>=0&&i<PTABS.length-1?gsClic('[data-a=ptab][data-v="'+PTABS[i+1][0]+'"]'):false;
   if(i>0)return gsClic('[data-a=ptab][data-v="'+PTABS[i-1][0]+'"]');
   return ancho?(pcol?gsClic('[data-a=ptog]'):false):gsClic('[data-a=pback]')}
  if(zona=='det'){
-  if(dir>0||!st.fcase)return false;
-  return ancho?(fcol?gsClic('[data-a=ftog]'):false):gsClic('[data-a=fback]')}
+  if(dir>0||!ples)return false;
+  return gsClic('[data-a=fback]')}   // dentro de una lesión: a la derecha = volver a Clínica
  return false}
 // ---- Pantalla vecina y movimiento que sigue al dedo ----
 // Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
-const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,fcol,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
-function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;fcol=s.fcol;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
+const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,ples,plv,pmedQ,hoyPick,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
+function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;ples=s.ples;plv=s.plv;pmedQ=s.pmedQ;hoyPick=s.hoyPick;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
 // Pinta la pantalla que saldría al hacer la acción `sel` en un «taller» oculto (copia de la estructura de la página) y devuelve una copia lista para colocar
 // al lado de la real. La pantalla real, las variables y la posición de scroll quedan intactas.
 function gsVecinoDOM(sel,k){
@@ -175,9 +176,9 @@ function gsPrepara(dir,zona){
  const sel=gsUlt,ct=document.getElementById('content'),rc=document.getElementById('ptabc');
  const libre=zona=='main'?ct:zona=='sub'?rc:null;
  if(!ok){if(zona=='borde'||zona=='det'||!libre)return null;document.documentElement.classList.add('gsdrag');return gsLadoFreno(dir,libre)}
- if(/ptog|ftog/.test(sel)){
+ if(/ptog/.test(sel)){
   const sp=document.querySelector('#app .split'),pl=sp&&sp.querySelector('.pane-l');if(!sp||!pl)return gsLadoDirecto(dir,sel);
-  return gsLadoLista(dir,sp,pl,tab=='cli'?pcol:fcol)}
+  return gsLadoLista(dir,sp,pl,pcolEf())}
  const k=/ptab/.test(sel)?'sub':'main',L=k=='main'?ct:rc;
  if(!L)return gsLadoDirecto(dir,sel);
  const W=gsPx(L)||window.innerWidth||390,n=gsVecinoDOM(sel,k);
