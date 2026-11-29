@@ -4,11 +4,11 @@
 //  · 'sub'   (subpestañas y contenido de la ficha del paciente): cambia de subpestaña (Resumen · Clínica · Ejercicio · Progreso · Salto); a la derecha en la primera = volver a la lista (móvil)
 //            o mostrarla si estaba minimizada (pantalla ancha).
 //  · 'det'   (detalle de una lesión en Fisioterapia): a la derecha = volver a la lista de lesiones (móvil) o mostrarla (pantalla ancha).
-//  · 'borde' (pantalla ancha, franja entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
+//  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
 // Seguridad (para no cambiar de pantalla por accidente): solo con un dedo, claramente horizontal, rápido y largo; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
-const GS_MIN=80, GS_BORDE=28, GS_RATIO=2.5, GS_MAX_MS=700, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=40, GS_BANDA_IN=28;
+const GS_MIN=80, GS_BORDE=28, GS_RATIO=2.5, GS_MAX_MS=700, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
 let GS={x:0,y:0,t:0,ok:false,zona:''}, gsBlur=0;
 // ¿Es un deslizamiento claro? (dx, dy en píxeles; ms de duración)
@@ -42,14 +42,18 @@ function gsPuede(){
  if(tab=='cli'&&(pedit||pnewOn||aed))return false;
  if(tab=='fis'&&fe)return false;
  return true}
-const gsClic=sel=>{const b=document.querySelector(sel);if(!b)return false;b.click();return true};
+let gsSeco=false;   // true = solo comprobar si la acción se podría hacer, sin hacerla
+const gsClic=sel=>{const b=document.querySelector(sel);if(!b)return false;if(!gsSeco)b.click();return true};
 // Pantalla principal anterior/siguiente (dir +1 = el dedo va hacia la izquierda = siguiente)
 function gsMain(dir){const i=GS_TABS.indexOf(tab),j=i+(dir>0?1:-1);
  return i<0||j<0||j>=GS_TABS.length?false:gsClic('[data-a=tab][data-k="'+GS_TABS[j]+'"]')}
 // dir: +1 = el dedo va hacia la izquierda (siguiente), -1 = hacia la derecha (anterior / atrás). Devuelve true si hizo algo.
 function gsAccion(dir,zona){
  const ancho=(window.innerWidth||0)>=GS_ANCHO;
- if(zona=='main')return gsMain(dir);
+ if(zona=='main'){
+  // iPhone/iPad vertical con la ficha de un paciente abierta: a la derecha primero vuelve a la lista de pacientes; si se repite, va a la pantalla anterior (Hoy)
+  if(dir<0&&tab=='cli'&&!ancho&&pdet&&cc())return gsClic('[data-a=pback]');
+  return gsMain(dir)}
  if(zona=='borde'){
   const col=tab=='cli'?pcol:fcol,b=tab=='cli'?'[data-a=ptog]':'[data-a=ftog]';
   return (dir<0&&col)||(dir>0&&!col)?gsClic(b):false}
@@ -64,10 +68,26 @@ function gsAccion(dir,zona){
   if(dir>0||!st.fcase)return false;
   return ancho?(fcol?gsClic('[data-a=ftog]'):false):gsClic('[data-a=fback]')}
  return false}
-// Pequeño desplazamiento al cambiar (se desactiva con «reducir movimiento» del sistema). main = toda la pantalla; sub = panel de la derecha.
-function gsAnim(dir,zona){const a=document.getElementById('app');if(!a||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+// Transición. Con «View Transitions» (Safari/iOS recientes, Chrome) el navegador desliza y funde la pantalla saliente y la entrante a la vez (más fluido);
+// si no existen, desplazamiento simple del contenido nuevo (.gsl/.gsr panel derecho, .gml/.gmr pantalla entera). Con «reducir movimiento» no hay animación.
+const gsReducido=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function gsAnim(dir,zona){const a=document.getElementById('app');if(!a||gsReducido())return;
  const k=zona=='main'?'gm':'gs',cl=k+(dir>0?'l':'r');
- a.classList.remove('gsl','gsr','gml','gmr');void a.offsetWidth;a.classList.add(cl);setTimeout(()=>a.classList.remove(cl),260)}
+ a.classList.remove('gsl','gsr','gml','gmr');void a.offsetWidth;a.classList.add(cl);setTimeout(()=>a.classList.remove(cl),300)}
+// Hace la acción del gesto con la mejor transición disponible. Devuelve true si hizo algo.
+function gsEjecutar(dir,zona){
+ gsSeco=true;let ok=false;try{ok=gsAccion(dir,zona)}finally{gsSeco=false}
+ if(!ok)return false;                                   // nada que hacer: no se anima
+ const a=document.getElementById('app');
+ if(zona=='borde'||!a||gsReducido()){gsAccion(dir,zona);return true}
+ if(typeof document.startViewTransition=='function'){
+  const h=document.documentElement,fin=()=>{a.classList.remove('gsvt');h.removeAttribute('data-gs')};
+  a.classList.add('gsvt');h.setAttribute('data-gs',dir>0?'l':'r');
+  try{const v=document.startViewTransition(()=>{gsAccion(dir,zona)});
+   if(v&&v.finished&&v.finished.then)v.finished.then(fin,fin);else fin()}
+  catch(e){fin();gsAccion(dir,zona);gsAnim(dir,zona)}
+  return true}
+ gsAccion(dir,zona);gsAnim(dir,zona);return true}
 document.addEventListener('touchstart',ev=>{
  GS.ok=false;if(!ev.touches||ev.touches.length!=1)return;
  const p=ev.touches[0],w=window.innerWidth||0;
@@ -82,5 +102,5 @@ document.addEventListener('touchend',ev=>{
  const p=ev.changedTouches&&ev.changedTouches[0];if(!p)return;
  const dx=p.clientX-GS.x,dy=p.clientY-GS.y,z=GS.zona;
  if(!gsEsDeslizar(dx,dy,Date.now()-GS.t)||!gsPuede())return;
- if(gsAccion(dx<0?1:-1,z)&&z!='borde')gsAnim(dx<0?1:-1,z)},{passive:true});
+ gsEjecutar(dx<0?1:-1,z)},{passive:true});
 document.addEventListener('focusout',ev=>{if(gsCampo(ev.target))gsBlur=Date.now()});

@@ -338,6 +338,16 @@ button.plink{min-height:0;padding:0;background:transparent;color:var(--ac);font-
 .sjdq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:13px}.sjbad{color:#d33;border-color:#d33}.sjcm{display:block;margin:0 0 10px;max-width:260px}
 .sjcaj{margin:6px 0 8px}.sjcaj .segc{margin:6px 0}.sjtag2{font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:1px 8px;white-space:nowrap}.sjit .sjsub{font-size:12.5px;margin-top:2px}.sjmas{margin:6px 0 0}.sjmas p{margin:4px 0}.sjmas ul{padding-left:20px;margin:4px 0}.sjmas a{overflow-wrap:anywhere}
 
-/* Gestos de deslizar (js/11b-gestos.js): pequeño desplazamiento del panel al cambiar de pestaña */
-@keyframes gsl{from{opacity:.5;transform:translateX(22px)}to{opacity:1;transform:none}}@keyframes gsr{from{opacity:.5;transform:translateX(-22px)}to{opacity:1;transform:none}}
-#app.gsl .pane-r{animation:gsl .22s ease-out}#app.gsr .pane-r{animation:gsr .22s ease-out}#app.gml>*:not(.fab){animation:gsl .22s ease-out}#app.gmr>*:not(.fab){animation:gsr .22s ease-out}@media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r,#app.gml>*,#app.gmr>*{animation:none}}
+/* Gestos de deslizar (js/11b-gestos.js): transición al cambiar de pantalla/pestaña */
+@keyframes gsl{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}@keyframes gsr{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
+#app.gsl .pane-r{animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gsr .pane-r{animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
+#app.gml>*:not(.fab){animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gmr>*:not(.fab){animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
+/* View Transitions: la pantalla que sale se desliza y funde mientras entra la nueva */
+#app.gsvt{view-transition-name:gsapp}
+::view-transition-group(gsapp){animation:none}
+::view-transition-old(gsapp),::view-transition-new(gsapp){mix-blend-mode:normal;animation-duration:.28s;animation-timing-function:cubic-bezier(.22,.8,.3,1);animation-fill-mode:both}
+html[data-gs=l]::view-transition-old(gsapp){animation-name:gsvo-l}html[data-gs=l]::view-transition-new(gsapp){animation-name:gsvn-l}
+html[data-gs=r]::view-transition-old(gsapp){animation-name:gsvo-r}html[data-gs=r]::view-transition-new(gsapp){animation-name:gsvn-r}
+@keyframes gsvo-l{to{opacity:0;transform:translateX(-12%)}}@keyframes gsvn-l{from{opacity:0;transform:translateX(12%)}}
+@keyframes gsvo-r{to{opacity:0;transform:translateX(12%)}}@keyframes gsvn-r{from{opacity:0;transform:translateX(-12%)}}
+@media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r,#app.gml>*,#app.gmr>*{animation:none}::view-transition-old(gsapp),::view-transition-new(gsapp){animation:none}}

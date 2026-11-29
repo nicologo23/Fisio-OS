@@ -90,7 +90,12 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   clk('#plist [data-a=selc][data-id=k2]'); reset();
   izq({ t: d.getElementById('pcab') }); T('ficha: deslizar a la izquierda sobre el nombre del paciente → Fisioterapia (no cambia de subpestaña)', T_() == 'fis');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
-  der({ t: d.getElementById('pcab') }); T('ficha: a la derecha sobre el nombre → Hoy', T_() == 'hoy');
+  der({ t: d.getElementById('pcab') }); T('iPhone, ficha: a la derecha sobre el nombre → primero vuelve a la lista de pacientes', T_() == 'cli' && ev('pdet') === false && !!d.querySelector('#plist'));
+  der({ t: d.querySelector('#plist') }); T('… y si se repite, va a Hoy', T_() == 'hoy');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); der({ t: d.querySelector('.dh') }); T('ficha: lo mismo sobre la fila de botones superior → lista de pacientes', T_() == 'cli' && ev('pdet') === false);
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.getElementById('pcab') }); T('ficha: a la izquierda sobre el nombre sigue yendo directo a Fisioterapia', T_() == 'fis');
+  tab('cli'); T('lista de pacientes sin abrir ninguno (aunque haya uno «último» seleccionado): a la izquierda → Fisioterapia, no abre ese paciente', !!ev('st.cc') && ev('pdet') === false && (izq({ t: d.querySelector('#plist') }), T_() == 'fis'));
+  tab('cli'); der({ t: d.querySelector('#plist') }); T('lista de pacientes sin abrir ninguno: a la derecha → Hoy', T_() == 'hoy');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
   izq({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas → siguiente subpestaña', T_() == 'cli' && pt() == 'cli');
   der({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas a la derecha → anterior', T_() == 'cli' && pt() == 'res');
@@ -113,7 +118,8 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   borde(400, 520); T('borde con la lista minimizada: a la derecha → se muestra', ev('pcol') === false);
   borde(400, 520); T('borde con la lista visible: a la derecha no hace nada', ev('pcol') === false);
   stub(); const zn = x => ev(`gsZona(document.querySelector('.pane-l'),${x})`);
-  T('la franja del borde va de 40 px antes del panel de la ficha a 28 px dentro (380–448)', zn(379) == 'main' && zn(380) == 'borde' && zn(448) == 'borde' && zn(449) == 'main');
+  T('la franja del borde va de 56 px antes del panel de la ficha a 40 px dentro (364–460)', zn(363) == 'main' && zn(364) == 'borde' && zn(460) == 'borde' && zn(461) == 'main');
+  der({ t: d.getElementById('pcab') }); T('ancho: sobre el nombre, a la derecha va directo a Hoy (no hay «volver a la lista»)', T_() == 'hoy'); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('pcol=false;render()');
   izq(); T('ancho: fuera de la franja, a la izquierda sobre la ficha → siguiente subpestaña', pt() == 'cli' && ev('pcol') === false);
   der(); der({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista, a la derecha → pantalla principal anterior (Hoy)', T_() == 'hoy');
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista (fuera de la franja), a la izquierda → Fisioterapia', T_() == 'fis');
@@ -136,6 +142,26 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   desliza(400, 520, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista minimizada: a la derecha → se muestra', ev('fcol') === false);
   ev("fcol=true;render()"); der(); T('ancho: a la derecha sobre la lesión con la lista minimizada también la muestra', ev('fcol') === false);
   izq({ t: d.querySelector('.pane-l') }); T('ancho: a la izquierda sobre la lista de lesiones (fuera de la franja) → Grupos', T_() == 'grp');
+
+  // ---- 7. Transición (View Transitions si existen; si no, desplazamiento simple; sin animación con «reducir movimiento») ----
+  ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+  let llamadas = 0, cb = null; let fin; const hecho = new Promise(r => fin = r);
+  d.startViewTransition = f => { llamadas++; cb = f; f(); return { finished: hecho } };
+  izq(); T('con View Transitions: la acción se hace dentro de la transición, con dirección y nombre de la zona animada', llamadas == 1 && pt() == 'cli' && d.documentElement.getAttribute('data-gs') == 'l' && d.getElementById('app').classList.contains('gsvt'));
+  fin(); await new Promise(r => setTimeout(r, 20));
+  T('al terminar se limpian la marca y la dirección', !d.getElementById('app').classList.contains('gsvt') && !d.documentElement.hasAttribute('data-gs'));
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev("ptab='sal';render()"); llamadas = 0; izq();
+  T('en la última subpestaña no hay nada que hacer: no se inicia ninguna transición', llamadas == 0 && pt() == 'sal');
+  ev('gsBlur=0'); der(); T('a la derecha sí (y con dirección contraria)', llamadas == 1 && pt() == 'pro' && d.documentElement.getAttribute('data-gs') == 'r');
+  llamadas = 0; ancho(1280); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); desliza(430, 330, { t: d.querySelector('.pane-l') }); }
+  T('la franja del borde (mostrar/minimizar la lista) no usa transición pero sí hace la acción', llamadas == 0 && ev('pcol') === true);
+  ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); llamadas = 0;
+  d.getElementById('app').className = ''; const mm = w.matchMedia; w.matchMedia = () => ({ matches: true }); izq();
+  T('con «reducir movimiento» no hay transición ni animación, pero la acción se hace', llamadas == 0 && pt() == 'cli' && !d.getElementById('app').classList.contains('gsvt') && !/gs[lr]|gm[lr]/.test(d.getElementById('app').className));
+  w.matchMedia = mm; delete d.startViewTransition;
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq(); T('sin View Transitions: se hace la acción y se anima con la clase de desplazamiento', pt() == 'cli' && /gsl/.test(d.getElementById('app').className));
+  d.startViewTransition = () => { throw new Error('falla'); }; tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq();
+  T('si la transición falla, la acción se hace igualmente y se limpia', pt() == 'cli' && !d.getElementById('app').classList.contains('gsvt') && !d.documentElement.hasAttribute('data-gs')); delete d.startViewTransition;
 
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
