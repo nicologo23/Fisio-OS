@@ -6,12 +6,12 @@
 //  · 'det'   (detalle de una lesión en Fisioterapia): a la derecha = volver a la lista de lesiones (móvil) o mostrarla (pantalla ancha).
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
 // El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecino: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
-// se desplazan pegadas al dedo. Al soltar se completa (pasado el 40 % del ancho o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
+// se desplazan pegadas al dedo. Al soltar se completa (pasado el 25 % del ancho, máx. 100 px, o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
 // Seguridad (para no cambiar de pantalla por accidente): solo con un dedo y claramente horizontal; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
-const GS_ARRANQUE=12, GS_RATIO=2, GS_BORDE=28, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
-const GS_FRAC=0.4, GS_VEL=0.45, GS_FRENO=0.2;       // completar al pasar el 40 % del ancho, o con velocidad ≥ 0,45 px/ms; resistencia (20 %) cuando no hay pantalla al otro lado
+const GS_ARRANQUE=7, GS_RATIO=1.5, GS_VERT=10, GS_BORDE=28, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
+const GS_FRAC=0.25, GS_PX=100, GS_VEL=0.3, GS_FRENO=0.2;   // completar al pasar el 25 % del ancho (máximo 100 px), o con velocidad ≥ 0,3 px/ms (y ≥16 px); resistencia (20 %) cuando no hay pantalla al otro lado
 const GS_OMEGA=7;                                   // rigidez del muelle con que se asienta la pantalla al soltar (1/s): menor = más lento y suave (7 ≈ 0,6 s la mayor parte del recorrido, ~1 s hasta quedar quieta); mayor = más rápido
 let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación; las pruebas y «reducir movimiento» lo anulan)
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
@@ -30,7 +30,10 @@ function gsOrigenOk(t){
  return true}
 // Zona donde empieza el dedo ('' = ninguna: fuera del contenido, p. ej. sobre la barra de navegación)
 function gsZona(t,x){
- if(!t||!t.closest||!t.closest('#content'))return '';
+ if(!t||!t.closest)return '';
+ if(!t.closest('#content')){   // fuera del contenido: el fondo de la pantalla (debajo de las tarjetas) sirve para deslizar; la barra de navegación y los paneles no
+  if(t.closest('#nav,#tabbar,#mas,[data-noswipe]'))return '';
+  return t===document.getElementById('shell')||t===document.body||t===document.documentElement?'main':''}
  const split=document.querySelector('#app .split'),pr=split&&split.querySelector('.pane-r');
  if((tab=='cli'||tab=='fis')&&pr&&(window.innerWidth||0)>=GS_ANCHO){
   const r=pr.getBoundingClientRect();
@@ -76,7 +79,6 @@ function gsAccion(dir,zona){
   return ancho?(fcol?gsClic('[data-a=ftog]'):false):gsClic('[data-a=fback]')}
  return false}
 // ---- Pantalla vecina y movimiento que sigue al dedo ----
-const gsReducido=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
 const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,fcol,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
 function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;fcol=s.fcol;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
@@ -107,7 +109,7 @@ function gsMuelle(a0,a1,v0,t,w){w=w||GS_OMEGA;const A=a0-a1,s=A<0?1:-1,m=Math.ab
  return a1+(A+(v0+w*A)*t)*Math.exp(-w*t)}
 const gsFrame=f=>typeof requestAnimationFrame=='function'?requestAnimationFrame(f):setTimeout(()=>f(performance.now()),16);
 function gsAsentar(m,a0,a1,v0,fin){
- if(a0===a1||!(GS_T>0)||gsReducido()){m.mover(a1);fin();return}
+ if(a0===a1||!(GS_T>0)){m.mover(a1);fin();return}   // (a propósito NO se desactiva con «reducir movimiento» del sistema: es la continuación del gesto del dedo, y el usuario quiere suavidad)
  const w=GS_OMEGA/GS_T,t0=performance.now();
  (function paso(now){const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
   if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
@@ -180,9 +182,10 @@ document.addEventListener('touchmove',ev=>{
  const p=ev.touches&&ev.touches[0];if(!p)return;
  const dx=p.clientX-GS.x,dy=p.clientY-GS.y;
  if(!GS.eng){
-  if(Math.abs(dx)<GS_ARRANQUE&&Math.abs(dy)<GS_ARRANQUE)return;
-  if(!gsEsArrastre(dx,dy)||!gsPuede()){GS.ok=false;return}
-  GS.eng=true}
+  const ax=Math.abs(dx),ay=Math.abs(dy);
+  if(gsEsArrastre(dx,dy)){if(!gsPuede()){GS.ok=false;return}GS.eng=true}      // claramente horizontal: es nuestro desde ya (7 px)
+  else if(ay>=GS_VERT&&ay>ax){GS.ok=false;return}                              // claramente vertical: es un desplazamiento normal de la página
+  else return}                                                                 // todavía ambiguo: se espera a ver hacia dónde va
  if(ev.cancelable)ev.preventDefault();                 // desde aquí el dedo es nuestro: la página no se desplaza
  GS.dx=dx;GS.pts.push({x:p.clientX,t:Date.now()});if(GS.pts.length>6)GS.pts.shift();
  const dir=dx<0?1:-1,l=gsLado(dir);
@@ -199,7 +202,7 @@ function gsSoltar(cancelado){
  // velocidad en los últimos ~120 ms (px/ms, positiva = en el sentido del arrastre)
  const q=GS.pts,u=q[q.length-1];let o=q[0];for(let i=q.length-1;i>=0;i--){if(u.t-q[i].t>=60){o=q[i];break}}
  const v=u.t>o.t?(u.x-o.x)/(u.t-o.t)*(dx<0?-1:1):0;
- const f=l.frac(a),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(f>=GS_FRAC||(v>=GS_VEL&&a>=24));
+ const umbral=Math.min(GS_FRAC*l.W,GS_PX),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(a>=umbral||(v>=GS_VEL&&a>=16));
  // se asienta desde donde está el dedo y con su velocidad (px/s en el sentido del arrastre; solo si va hacia el destino)
  const a0=l.k=='freno'?Math.min(a,48/GS_FRENO):a,a1=ok?l.W:0,v0=l.k=='freno'?0:(ok?Math.max(v,0):Math.min(v,0))*1000;
  const tok=++GS.tok;gsAsentar(l,a0,a1,v0,()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
