@@ -7,7 +7,7 @@
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
 // El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecinoDOM: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
 // se desplazan pegadas al dedo. Al soltar se completa (pasado el 25 % del ancho, máx. 100 px, o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
-// Si se toca otra vez mientras se asienta, el gesto nuevo engancha desde donde se veía la pantalla (gsCoger / x0): se puede pasar rápido por varias pestañas. El indicador blanco de las subpestañas es una píldora (gsPildora) que también sigue al dedo.
+// Si se toca otra vez mientras se asienta, el gesto nuevo engancha desde donde se veía la pantalla (gsCoger / x0): se puede pasar rápido por varias pestañas. El indicador blanco de las subpestañas y el sombreado de la barra inferior son una píldora (gsPildora) que también sigue al dedo.
 // Seguridad (para no cambiar de pantalla por accidente): solo con un dedo y claramente horizontal; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
@@ -116,26 +116,33 @@ function gsAsentar(m,a0,a1,v0,fin){
   const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
   if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
   GS.cur=x;m.mover(x);gsFrame(paso)})(t0)}
-// Indicador blanco de la barra de subpestañas (.segc.ptabs): una píldora propia que se desliza entre la pestaña actual y la vecina siguiendo al dedo.
-// t = fracción del recorrido hacia la pestaña `dir` (0 = en su sitio, 1 = en la vecina; negativa = hacia el otro lado). Mientras se ve, la pestaña activa pierde su fondo (.gspl).
-function gsPildora(dir){
- const bar=document.querySelector('#app .segc.ptabs');if(!bar)return null;
- const bs=[].slice.call(bar.querySelectorAll('button')),i=bs.findIndex(b=>b.classList.contains('on'));
+// Indicador que acompaña al dedo en una barra de pestañas: una píldora propia que se desliza entre la pestaña actual y la vecina.
+//  · subpestañas de la ficha (.segc.ptabs): barra blanca;  · barra inferior (#tabbar, iPhone/iPad vertical): sombreado de la pestaña activa, y los colores de las dos pestañas se mezclan.
+// t = fracción del recorrido hacia la pestaña `dir` (0 = en su sitio, 1 = en la vecina; negativa = hacia el otro lado). Mientras se ve, la pestaña activa pierde su fondo (clase .gspl en la barra).
+function gsPildora(dir,inf){
+ inf=inf||{bar:'#app .segc.ptabs',bs:'button',tb:false};
+ const bar=document.querySelector(inf.bar);if(!bar)return null;
+ try{if(getComputedStyle(bar).display=='none')return null}catch(e){}
+ const bs=[].slice.call(bar.querySelectorAll(inf.bs)),i=bs.findIndex(b=>b.classList.contains('on'));
  if(i<0||bs.length<2||i+dir<0||i+dir>=bs.length)return null;
- const el=document.createElement('i');el.className='gspill';el.style.display='none';bar.insertBefore(el,bar.firstChild);
+ if(inf.key&&(bs[i+dir].dataset.k!==inf.key))return null;           // la pestaña vecina de la barra tiene que ser la que se va a abrir
+ const el=document.createElement('i');el.className='gspill'+(inf.tb?' tb':'');el.style.display='none';bar.insertBefore(el,bar.firstChild);
+ const pinta=p=>{if(inf.tb)[i-dir,i,i+dir].forEach(k=>{if(bs[k])bs[k].style.color='color-mix(in srgb,var(--ac) '+Math.round(100*Math.max(0,1-Math.abs(p-k)))+'%,var(--mut))'})},
+  quita=()=>{if(inf.tb)bs.forEach(b=>{b.style.color='';gsSinEstilo(b)})};
  return{
   mover(t){const p=Math.max(0,Math.min(bs.length-1,i+dir*t)),k=Math.min(Math.floor(p),bs.length-2),f=p-k,b0=bs[k],b1=bs[k+1];
    el.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';el.style.transform='translate3d('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px,0,0)';
-   el.style.display='';bar.classList.add('gspl')},
-  ocultar(){el.style.display='none';bar.classList.remove('gspl')},
-  quitar(){el.remove();bar.classList.remove('gspl')}}}
+   if(inf.tb){el.style.top=b0.offsetTop+'px';el.style.height=b0.offsetHeight+'px'}
+   el.style.display='';bar.classList.add('gspl');pinta(p)},
+  ocultar(){el.style.display='none';bar.classList.remove('gspl');quita()},
+  quitar(){el.remove();bar.classList.remove('gspl');quita()}}}
 const gsLadoDirecto=(dir,sel)=>({k:'directo',dir,sel,W:1,mover(){},frac:()=>0,reset(){},limpiar(){}});
 const gsSinEstilo=e=>{if(e&&e.getAttribute&&e.getAttribute('style')==='')e.removeAttribute('style')};   // no dejar style="" suelto
 const gsPx=el=>{const r=el&&el.getBoundingClientRect?el.getBoundingClientRect().width:0;return r||0};
 // «Lado» = lo que pasa al arrastrar hacia una dirección. dir: +1 = dedo a la izquierda (siguiente), −1 = a la derecha (anterior / atrás).
 // Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), reset(), limpiar(ok). El asentado final lo hace gsAsentar (muelle) llamando a mover(a).
 function gsLadoSlide(dir,L,n,W,sel){
- const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel},pl=/ptab/.test(sel||'')?gsPildora(dir):null;
+ const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel},pl=/ptab/.test(sel||'')?gsPildora(dir):(/data-a=tab/.test(sel||'')?gsPildora(dir,{bar:'#tabbar',bs:'button[data-a=tab]',tb:true,key:(/data-k="?(\w+)/.exec(sel)||[])[1]}):null);
  m.mover=a=>{a=Math.max(-W,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a));if(pl)pl.mover(a/W)};   // a < 0: la pantalla aún no ha vuelto a su sitio (gesto enganchado a mitad de otro)
  m.frac=a=>a/W;
  m.reset=()=>{L.style.transform='';n.style.display='none';if(pl)pl.ocultar()};

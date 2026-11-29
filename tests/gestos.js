@@ -317,7 +317,24 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   ev('GS_T=60'); en('hoy'); flick(300, 4, -30, 15, d.getElementById('app')); await esp(40);
   const antesB = T_(); tch('touchstart', 5, 300, d.getElementById('app')); T('un toque en el borde de la pantalla durante el asentado no engancha', ev('GS.busy') === true && T_() === antesB);
   tch('touchstart', 200, 780, d.getElementById('tabbar') || d.getElementById('app')); T('ni sobre la barra inferior', ev('GS.busy') === true && T_() === antesB);
-  ev('GS_T=0'); ev('GS.tok++'); ev('GS.busy=false;GS.set=null;html=0'.replace(';html=0', '')); en('hoy'); ancho(390); reset();
+  ev('GS_T=0'); ev('GS.tok++; if(GS.set)gsFin(GS.set.l,false,GS.set.dir)'); en('hoy'); ancho(390); reset();
+
+  // ---- 6e. Barra inferior (iPhone): el sombreado de la pestaña activa sigue al dedo ----
+  const bsT = () => [...d.querySelectorAll('#tabbar button[data-a=tab]')];
+  const oL = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetLeft'), oW = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetWidth');
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetLeft', { get() { return this.parentElement && this.parentElement.id == 'tabbar' ? [...this.parentElement.children].filter(e => e.tagName == 'BUTTON').indexOf(this) * 70 + 2 : oL.get.call(this) }, configurable: true });
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', { get() { return this.parentElement && this.parentElement.id == 'tabbar' ? 66 : oW.get.call(this) }, configurable: true });
+  ancho(390); ev('GS_T=0'); en('hoy'); const pT = () => { const e = d.querySelector('#tabbar .gspill'); return e ? parseFloat((/translate3d\(([-\d.]+)px/.exec(e.style.transform) || [])[1]) : NaN };
+  tt = vivo(300, [270, 230, 190], { t: d.getElementById('app') });
+  T('barra inferior: al arrastrar en Hoy aparece el sombreado propio y va entre Hoy y Pacientes (110/390 del camino)', !!d.querySelector('#tabbar .gspill.tb') && d.getElementById('tabbar').classList.contains('gspl') && Math.abs(pT() - (2 + 70 * 110 / 390)) < 1);
+  tch('touchmove', 120, 300, tt); T('… y sigue al dedo', Math.abs(pT() - (2 + 70 * 180 / 390)) < 1);
+  tch('touchmove', 300, 300, tt); fin(300, tt); T('al cancelar (volviendo el dedo al sitio) no queda sombreado propio ni colores en línea', T_() == 'hoy' && limpio() && bsT().every(b => !b.getAttribute('style')));
+  tt = vivo(300, [250, 190, 100], { t: d.getElementById('app') }); fin(100, tt); T('al completar: Pacientes activa, sin restos', T_() == 'cli' && limpio() && bsT().every(b => !b.getAttribute('style')));
+  tt = vivo(100, [150, 250], { t: d.getElementById('app') }); T('en Pacientes hacia la derecha (con la lista a pantalla completa → Hoy) hay sombreado hacia la izquierda', !!d.querySelector('#tabbar .gspill')); fin(250, tt); en('hoy');
+  tt = vivo(100, [150, 250], { t: d.getElementById('app') }); T('en Hoy hacia la derecha (no hay anterior) no hay sombreado', !d.querySelector('#tabbar .gspill')); fin(250, tt);
+  ev('GS_T=60'); en('hoy'); flick(300, 4, -30, 15, d.getElementById('app')); await esp(50); tch('touchstart', 300, 300, d.getElementById('app'));
+  T('enganchado a mitad de asentarse, el sombreado sigue donde estaba (entre Hoy y Pacientes, ya en Pacientes)', T_() == 'cli' && !!d.querySelector('#tabbar .gspill') && pT() < 2 + 70 * 1 + 1 && pT() > 2);
+  ev('GS_T=0'); tch('touchend', 300, 300, d.getElementById('app')); en('hoy');
 
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
