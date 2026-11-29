@@ -5,7 +5,7 @@
 //            o mostrarla si estaba minimizada (pantalla ancha).
 //  · 'det'   (detalle de una lesión en Fisioterapia): a la derecha = volver a la lista de lesiones (móvil) o mostrarla (pantalla ancha).
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
-// El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecino: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
+// El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecinoDOM: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
 // se desplazan pegadas al dedo. Al soltar se completa (pasado el 25 % del ancho, máx. 100 px, o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
 // Seguridad (para no cambiar de pantalla por accidente): solo con un dedo y claramente horizontal; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
@@ -13,7 +13,7 @@
 const GS_ARRANQUE=7, GS_RATIO=1.5, GS_VERT=10, GS_BORDE=28, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
 const GS_FRAC=0.25, GS_PX=100, GS_VEL=0.3, GS_FRENO=0.2;   // completar al pasar el 25 % del ancho (máximo 100 px), o con velocidad ≥ 0,3 px/ms (y ≥16 px); resistencia (20 %) cuando no hay pantalla al otro lado
 const GS_OMEGA=7;                                   // rigidez del muelle con que se asienta la pantalla al soltar (1/s): menor = más lento y suave (7 ≈ 0,6 s la mayor parte del recorrido, ~1 s hasta quedar quieta); mayor = más rápido
-let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación; las pruebas y «reducir movimiento» lo anulan)
+let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación, solo las pruebas; «reducir movimiento» de iOS NO lo anula a propósito)
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
 let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0}, gsBlur=0;
 // ¿Empieza un arrastre horizontal claro? (dx, dy en píxeles)
@@ -109,7 +109,7 @@ function gsMuelle(a0,a1,v0,t,w){w=w||GS_OMEGA;const A=a0-a1,s=A<0?1:-1,m=Math.ab
  return a1+(A+(v0+w*A)*t)*Math.exp(-w*t)}
 const gsFrame=f=>typeof requestAnimationFrame=='function'?requestAnimationFrame(f):setTimeout(()=>f(performance.now()),16);
 function gsAsentar(m,a0,a1,v0,fin){
- if(a0===a1||!(GS_T>0)){m.mover(a1);fin();return}   // (a propósito NO se desactiva con «reducir movimiento» del sistema: es la continuación del gesto del dedo, y el usuario quiere suavidad)
+ if(a0===a1||!(GS_T>0)){m.mover(a1);fin();return}   
  const w=GS_OMEGA/GS_T,t0=performance.now();
  (function paso(now){const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
   if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
