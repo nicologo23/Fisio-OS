@@ -41,6 +41,25 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('medición clínica (fuerza) se guarda', c1.entries.some(e => (e.meas || []).some(m => m.v == '30' && m.u == 'kg')));
   clk('[data-a=fz][data-z=rodilla-D]'); T('mapa corporal: marcar zona', casos('k4').find(f => f.id == 'c1').zones.includes('rodilla-D'));
   clk('[data-a=fzclr]'); T('mapa corporal: quitar zonas', casos('k4').find(f => f.id == 'c1').zones.length == 0);
+  // Mapa corporal: cada toque cambia el color de la zona (marcada → verde → amarillo → rojo → sin marcar); es solo referencia visual
+  { const L1 = () => casos('k4').find(f => f.id == 'c1'), el = id => d.querySelector(`[data-a=fz][data-z=${id}]`), col = id => (el(id).getAttribute('style') || '');
+    const z1 = 'rodilla-D', z2 = ev("ZN.find(z=>z.v=='f'&&z.id!='rodilla-D').id"), otras = JSON.stringify(casos('k4').filter(f => f.id != 'c1'));
+    T('mapa: sin leyenda de días en tratamiento; leyenda de dolor (marcada, poco, algo, mucho)', !/Severa|Moderada|Ligera/.test(d.querySelector('.sevleg').textContent) && /Duele poco/.test(d.querySelector('.sevleg').textContent) && /Duele algo/.test(d.querySelector('.sevleg').textContent) && /Duele mucho/.test(d.querySelector('.sevleg').textContent) && d.querySelectorAll('.sevleg span').length == 4);
+    clk(`[data-a=fz][data-z=${z1}]`); T('1.er toque: zona marcada, color neutro (sin nivel guardado)', L1().zones.includes(z1) && !L1().zlv && !/--zc/.test(col(z1)) && el(z1).classList.contains('on'));
+    clk(`[data-a=fz][data-z=${z1}]`); T('2.º toque: verde', L1().zlv[z1] == 1 && /#34c759/.test(col(z1)));
+    clk(`[data-a=fz][data-z=${z1}]`); T('3.er toque: amarillo', L1().zlv[z1] == 2 && /#f2c200/.test(col(z1)));
+    clk(`[data-a=fz][data-z=${z1}]`); T('4.º toque: rojo', L1().zlv[z1] == 3 && /#ff3b30/.test(col(z1)));
+    clk(`[data-a=fz][data-z=${z2}]`); T('cada zona lleva su propio color', L1().zlv[z1] == 3 && !L1().zlv[z2] && /#ff3b30/.test(col(z1)) && !/--zc/.test(col(z2)));
+    clk(`[data-a=fz][data-z=${z1}]`); T('5.º toque: se quita la zona y su color (sin dejar rastro en los datos)', !L1().zones.includes(z1) && !(L1().zlv || {})[z1] && !el(z1).classList.contains('on') && L1().zones.includes(z2));
+    clk(`[data-a=fz][data-z=${z2}]`); clk(`[data-a=fz][data-z=${z2}]`); clk(`[data-a=fz][data-z=${z2}]`); clk(`[data-a=fz][data-z=${z2}]`);
+    T('al quitar la última zona con color, desaparece la clave zlv', L1().zones.length == 0 && !('zlv' in L1()));
+    // lesión antigua: zonas sin zlv (como las que ya existen) siguen funcionando
+    ev(`cc().cases.find(f=>f.id=='c1').zones=['${z1}','${z2}'];render()`); T('lesión antigua (zonas sin nivel): se ve marcada en neutro y el siguiente toque la pasa a verde', !/--zc/.test(col(z1)) && (clk(`[data-a=fz][data-z=${z1}]`), L1().zlv[z1] == 1) && L1().zones.length == 2);
+    T('las etiquetas de zona llevan el punto de color y el nombre indica el nivel', !!d.querySelector('.bodies .tag .zdot') && /duele poco/i.test(el(z1).querySelector('title').textContent));
+    T('tocar zonas no cambia otras lesiones ni otros pacientes', JSON.stringify(casos('k4').filter(f => f.id != 'c1')) == otras);
+    clk(`[data-a=fz][data-z=${z1}]`); clk('[data-a=fzclr]'); T('«Quitar todas» borra zonas y colores', L1().zones.length == 0 && !('zlv' in L1()));
+    clk(`[data-a=fz][data-z=${z1}]`); clk(`[data-a=fz][data-z=${z1}]`); clk(`[data-a=fz][data-z=${z1}]`);   // queda en amarillo para comprobar que se conserva al reabrir
+    T('antes de seguir: rodilla en amarillo', L1().zlv[z1] == 2); }
   const idE = casos('k4').find(f => f.id == 'c1').entries.find(e => e.text == 'Nota clínica nueva').id;
   clk(`[data-a=feedit][data-id=${idE}]`); set('#fetxt', 'Nota corregida'); clk(`[data-a=fesave][data-id=${idE}]`);
   T('editar anotación', casos('k4').find(f => f.id == 'c1').entries.find(e => e.id == idE).text == 'Nota corregida');
@@ -125,6 +144,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const H2 = open({ idb, seed: false, wait: 900 });
   await H2.ready();
     T('al cerrar y abrir, las lesiones, anotaciones y mediciones siguen igual (misma base de datos)', canon(H2.S().clients) == antes && JSON.stringify(Object.keys(H2.S()).filter(k => !['fcase', 'cc', 'gsel', 'active'].includes(k)).sort()) == claves);
+  T('el color de cada zona del mapa se conserva al cerrar y abrir (y las zonas siguen siendo una lista de ids)', JSON.stringify(H2.S().clients.find(c => c.id == 'k4').cases.find(f => f.id == 'c1').zlv) == '{"rodilla-D":2}' && Array.isArray(H2.S().clients.find(c => c.id == 'k4').cases.find(f => f.id == 'c1').zones));
   T('el estado de pantalla (lesión abierta, formularios) no se guarda en los datos', !/ples|plv|pnlOn|pmedQ|hoyPick|fnlD/.test(JSON.stringify(H2.S())) && H2.w.eval('ples') === false);
   T('sin errores', errs.length == 0 && H2.errs.length == 0);
   H2.close();
