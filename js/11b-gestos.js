@@ -7,6 +7,7 @@
 //  · 'borde' (pantalla ancha, franja (56 px por fuera y 40 px por dentro del panel de la ficha) entre la barra lateral/lista y la ficha): a la derecha con la lista minimizada = mostrarla; a la izquierda con la lista visible = minimizarla.
 // El movimiento SIGUE AL DEDO: al empezar a arrastrar se prepara la pantalla vecina aparte (gsVecinoDOM: se pinta en un «taller» oculto, sin tocar la pantalla real ni el estado) y las dos
 // se desplazan pegadas al dedo. Al soltar se completa (pasado el 25 % del ancho, máx. 100 px, o con un gesto rápido) o se vuelve atrás sin haber cambiado nada. Las listas de iPad se despliegan igual.
+// Si se toca otra vez mientras se asienta, el gesto nuevo engancha desde donde se veía la pantalla (gsCoger / x0): se puede pasar rápido por varias pestañas. El indicador blanco de las subpestañas es una píldora (gsPildora) que también sigue al dedo.
 // Seguridad (para no cambiar de pantalla por accidente): solo con un dedo y claramente horizontal; no empieza a menos de 28 px de los bordes de la pantalla (lo usa iOS);
 // no se activa si se está escribiendo (campo con el cursor, o menos de 0,9 s después de cerrarlo), con texto seleccionado, con paneles de edición abiertos,
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
@@ -15,7 +16,7 @@ const GS_FRAC=0.25, GS_PX=100, GS_VEL=0.3, GS_FRENO=0.2;   // completar al pasar
 const GS_OMEGA=7;                                   // rigidez del muelle con que se asienta la pantalla al soltar (1/s): menor = más lento y suave (7 ≈ 0,6 s la mayor parte del recorrido, ~1 s hasta quedar quieta); mayor = más rápido
 let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación, solo las pruebas; «reducir movimiento» de iOS NO lo anula a propósito)
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
-let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0}, gsBlur=0;
+let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0,x0:0,dc:0,carry:false,set:null,cur:0}, gsBlur=0;
 // ¿Empieza un arrastre horizontal claro? (dx, dy en píxeles)
 const gsEsArrastre=(dx,dy)=>Math.abs(dx)>=GS_ARRANQUE&&Math.abs(dx)>=GS_RATIO*Math.abs(dy);
 const gsCampo=el=>!!(el&&el.closest&&el.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable]'));
@@ -110,25 +111,39 @@ function gsMuelle(a0,a1,v0,t,w){w=w||GS_OMEGA;const A=a0-a1,s=A<0?1:-1,m=Math.ab
 const gsFrame=f=>typeof requestAnimationFrame=='function'?requestAnimationFrame(f):setTimeout(()=>f(performance.now()),16);
 function gsAsentar(m,a0,a1,v0,fin){
  if(a0===a1||!(GS_T>0)){m.mover(a1);fin();return}   
- const w=GS_OMEGA/GS_T,t0=performance.now();
- (function paso(now){const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
+ const w=GS_OMEGA/GS_T,t0=performance.now(),tk=GS.tok;
+ (function paso(now){if(GS.tok!==tk)return;                   // un gesto nuevo ha cogido la pantalla: este asentado se para
+  const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
   if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
-  m.mover(x);gsFrame(paso)})(t0)}
+  GS.cur=x;m.mover(x);gsFrame(paso)})(t0)}
+// Indicador blanco de la barra de subpestañas (.segc.ptabs): una píldora propia que se desliza entre la pestaña actual y la vecina siguiendo al dedo.
+// t = fracción del recorrido hacia la pestaña `dir` (0 = en su sitio, 1 = en la vecina; negativa = hacia el otro lado). Mientras se ve, la pestaña activa pierde su fondo (.gspl).
+function gsPildora(dir){
+ const bar=document.querySelector('#app .segc.ptabs');if(!bar)return null;
+ const bs=[].slice.call(bar.querySelectorAll('button')),i=bs.findIndex(b=>b.classList.contains('on'));
+ if(i<0||bs.length<2||i+dir<0||i+dir>=bs.length)return null;
+ const el=document.createElement('i');el.className='gspill';el.style.display='none';bar.insertBefore(el,bar.firstChild);
+ return{
+  mover(t){const p=Math.max(0,Math.min(bs.length-1,i+dir*t)),k=Math.min(Math.floor(p),bs.length-2),f=p-k,b0=bs[k],b1=bs[k+1];
+   el.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';el.style.transform='translate3d('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px,0,0)';
+   el.style.display='';bar.classList.add('gspl')},
+  ocultar(){el.style.display='none';bar.classList.remove('gspl')},
+  quitar(){el.remove();bar.classList.remove('gspl')}}}
 const gsLadoDirecto=(dir,sel)=>({k:'directo',dir,sel,W:1,mover(){},frac:()=>0,reset(){},limpiar(){}});
 const gsSinEstilo=e=>{if(e&&e.getAttribute&&e.getAttribute('style')==='')e.removeAttribute('style')};   // no dejar style="" suelto
 const gsPx=el=>{const r=el&&el.getBoundingClientRect?el.getBoundingClientRect().width:0;return r||0};
 // «Lado» = lo que pasa al arrastrar hacia una dirección. dir: +1 = dedo a la izquierda (siguiente), −1 = a la derecha (anterior / atrás).
 // Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), reset(), limpiar(ok). El asentado final lo hace gsAsentar (muelle) llamando a mover(a).
 function gsLadoSlide(dir,L,n,W,sel){
- const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel};
- m.mover=a=>{a=Math.max(0,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a))};
+ const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel},pl=/ptab/.test(sel||'')?gsPildora(dir):null;
+ m.mover=a=>{a=Math.max(-W,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a));if(pl)pl.mover(a/W)};   // a < 0: la pantalla aún no ha vuelto a su sitio (gesto enganchado a mitad de otro)
  m.frac=a=>a/W;
- m.reset=()=>{L.style.transform='';n.style.display='none'};
- m.limpiar=()=>{L.style.transform='';gsSinEstilo(L);n.remove()};
+ m.reset=()=>{L.style.transform='';n.style.display='none';if(pl)pl.ocultar()};
+ m.limpiar=()=>{L.style.transform='';gsSinEstilo(L);n.remove();if(pl)pl.quitar()};
  n.style.display='none';return m}
 function gsLadoFreno(dir,L){      // no hay pantalla de ese lado: el contenido se resiste un poco y vuelve
  const m={k:'freno',dir,W:1};
- m.mover=a=>{if(L)L.style.transform='translate3d('+(-dir*Math.min(a*GS_FRENO,48))+'px,0,0)'};
+ m.mover=a=>{if(L)L.style.transform='translate3d('+(-dir*(a<0?a:Math.min(a*GS_FRENO,48)))+'px,0,0)'};
  m.frac=()=>0;m.reset=()=>{if(L)L.style.transform=''};
  m.limpiar=()=>{if(L){L.style.transform='';gsSinEstilo(L)}};return m}
 function gsLadoLista(dir,sp,pl,mostrar){   // lista de pacientes/lesiones en pantalla ancha: su ancho sigue al dedo
@@ -166,17 +181,34 @@ function gsFin(lado,ok,dir){
  Object.keys(GS.lados).forEach(d=>{const l=GS.lados[d];if(l)try{l.limpiar(l===lado&&ok)}catch(e){}});
  document.documentElement.classList.remove('gsdrag');
  document.querySelectorAll('.gsclip').forEach(e=>e.classList.remove('gsclip'));
- const z=GS.zona;GS.lados={};GS.eng=false;GS.busy=false;GS.ok=false;
+ const z=GS.zona;GS.lados={};GS.eng=false;GS.busy=false;GS.ok=false;GS.set=null;GS.carry=false;GS.x0=0;
  if(ok)gsAccion(dir,z)}
+// Un dedo nuevo mientras la pantalla aún se está asentando: se para el asentado, se termina de golpe (se hace el cambio si iba a completarse) y el gesto nuevo
+// ENGANCHA desde donde se veía la pantalla (x0 = desplazamiento visible respecto a su sitio), sin saltos: así se puede pasar rápido por varias pestañas.
+function gsCoger(){
+ const s=GS.set,l=s.l;GS.tok++;let x0=0;                 // GS.tok: para el asentado y su seguro
+ if(l.k=='slide'){const W=l.W,c=Math.max(-W,Math.min(W,GS.cur));x0=s.ok?s.dir*(W-c):-s.dir*c;x0=Math.max(-W,Math.min(W,x0))}
+ gsFin(l,s.ok,s.dir);
+ return{zona:s.zona,x0:Math.abs(x0)<1?0:x0}}
 document.addEventListener('touchstart',ev=>{
- if(GS.busy)return;
+ let s=null;
+ if(GS.busy){
+  if(!GS.set||!ev.touches||ev.touches.length!=1)return;
+  const q=ev.touches[0],t=ev.target,w0=window.innerWidth||0;
+  if(q.clientX<GS_BORDE||q.clientX>w0-GS_BORDE||!t||!t.closest||t.closest('#nav,#tabbar,#mas')||!gsOrigenOk(t))return;
+  s=gsCoger()}
  GS.ok=false;GS.eng=false;if(!ev.touches||ev.touches.length!=1)return;
  const p=ev.touches[0],w=window.innerWidth||0;
  if(p.clientX<GS_BORDE||p.clientX>w-GS_BORDE)return;
  if(!gsPuede()||!gsOrigenOk(ev.target))return;
- const z=gsZona(ev.target,p.clientX);if(!z)return;
- GS.x=p.clientX;GS.y=p.clientY;GS.zona=z;GS.ok=true;GS.lados={};GS.pts=[{x:p.clientX,t:Date.now()}];GS.dx=0},{passive:true});
-document.addEventListener('touchmove',ev=>{
+ const z=s?s.zona:gsZona(ev.target,p.clientX);if(!z)return;
+ GS.x=p.clientX;GS.y=p.clientY;GS.zona=z;GS.ok=true;GS.lados={};GS.pts=[{x:p.clientX,t:Date.now()}];GS.dx=0;GS.x0=0;GS.carry=false;GS.dc=0;
+ if(s&&s.x0){                                           // la pantalla ya va desplazada: se prepara el lado que se veía y se sigue desde ahí
+  const dc=s.x0>0?-1:1,l=gsLado(dc);GS.dc=dc;
+  if(l&&l.k=='slide'){GS.x0=s.x0;GS.carry=true;GS.eng=true;l.mover(Math.abs(s.x0))}
+  else gsFin(null,false,dc)}
+ if(s&&GS.ok&&ev.target&&ev.target.isConnected===false)gsSeguir(ev.target)},{passive:true});
+function gsToqueMover(ev){
  if(!GS.ok||GS.busy)return;
  if(ev.touches&&ev.touches.length>1){if(GS.eng)gsSoltar(true);else GS.ok=false;return}
  const p=ev.touches&&ev.touches[0];if(!p)return;
@@ -188,23 +220,32 @@ document.addEventListener('touchmove',ev=>{
   else return}                                                                 // todavía ambiguo: se espera a ver hacia dónde va
  if(ev.cancelable)ev.preventDefault();                 // desde aquí el dedo es nuestro: la página no se desplaza
  GS.dx=dx;GS.pts.push({x:p.clientX,t:Date.now()});if(GS.pts.length>6)GS.pts.shift();
- const dir=dx<0?1:-1,l=gsLado(dir);
+ const dir=GS.carry&&Math.abs(dx)<4?GS.dc:(dx<0?1:-1),l=gsLado(dir);          // enganchado: hasta 4 px el lado es el que ya se veía
  [1,-1].forEach(d=>{const o=GS.lados[d];if(o&&d!==dir)o.reset()});
- if(l)l.mover(Math.abs(dx))},{passive:false});
-document.addEventListener('touchcancel',()=>{if(GS.eng)gsSoltar(true);else GS.ok=false},{passive:true});
-document.addEventListener('touchend',()=>{if(GS.eng)gsSoltar(false);else GS.ok=false},{passive:true});
+ if(l)l.mover(-dir*(GS.x0+dx))}                                           // a = lo que la pantalla se ha movido hacia `dir` (con x0 = lo que ya traía)
+document.addEventListener('touchmove',gsToqueMover,{passive:false});
+const gsToqueCancel=()=>{if(GS.eng)gsSoltar(true);else GS.ok=false},gsToqueFin=()=>{if(GS.eng)gsSoltar(false);else GS.ok=false};
+document.addEventListener('touchcancel',gsToqueCancel,{passive:true});
+document.addEventListener('touchend',gsToqueFin,{passive:true});
+// Al enganchar, la pantalla se vuelve a pintar dentro del propio touchstart y el elemento tocado puede desaparecer: el navegador sigue mandando los
+// eventos del dedo a ESE elemento (ya fuera de la página, sin llegar al documento), así que se le escucha directamente hasta que termine el toque.
+function gsSeguir(tg){
+ const q=()=>{tg.removeEventListener('touchmove',gsToqueMover);tg.removeEventListener('touchend',f);tg.removeEventListener('touchcancel',c)},
+  f=e=>{q();gsToqueFin(e)},c=e=>{q();gsToqueCancel(e)};
+ tg.addEventListener('touchmove',gsToqueMover,{passive:false});tg.addEventListener('touchend',f,{passive:true});tg.addEventListener('touchcancel',c,{passive:true})}
 // Suelta el dedo (o se interrumpe): decide si se completa o se vuelve atrás y termina el movimiento
 function gsSoltar(cancelado){
- const dx=GS.dx,dir=dx<0?1:-1,l=GS.lados[dir]||null,a=Math.abs(dx);GS.busy=true;
+ const dx=GS.dx,mov=!GS.carry||Math.abs(dx)>=4,dir=!mov?GS.dc:(dx<0?1:-1),l=GS.lados[dir]||null,a=-dir*(GS.x0+dx);GS.busy=true;
+ if(!mov)cancelado=true;                                // enganchó y soltó sin mover el dedo: la pantalla vuelve a su sitio
  document.documentElement.classList.add('gsdrag');
  if(!l){gsFin(null,false,dir);return}
  if(l.k=='directo'){gsFin(null,a>=80&&!cancelado,dir);return}
  // velocidad en los últimos ~120 ms (px/ms, positiva = en el sentido del arrastre)
  const q=GS.pts,u=q[q.length-1];let o=q[0];for(let i=q.length-1;i>=0;i--){if(u.t-q[i].t>=60){o=q[i];break}}
- const v=u.t>o.t?(u.x-o.x)/(u.t-o.t)*(dx<0?-1:1):0;
- const umbral=Math.min(GS_FRAC*l.W,GS_PX),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(a>=umbral||(v>=GS_VEL&&a>=16));
+ const v=u.t>o.t?(u.x-o.x)/(u.t-o.t)*(-dir):0;
+ const umbral=Math.min(GS_FRAC*l.W,GS_PX),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(-dir*dx>=umbral||(v>=GS_VEL&&Math.abs(dx)>=16));   // el recorrido del DEDO cuenta como en un gesto nuevo (aunque la pantalla aún traiga desplazamiento)
  // se asienta desde donde está el dedo y con su velocidad (px/s en el sentido del arrastre; solo si va hacia el destino)
  const a0=l.k=='freno'?Math.min(a,48/GS_FRENO):a,a1=ok?l.W:0,v0=l.k=='freno'?0:(ok?Math.max(v,0):Math.min(v,0))*1000;
- const tok=++GS.tok;gsAsentar(l,a0,a1,v0,()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
+ const tok=++GS.tok;GS.set={l,ok,dir,zona:GS.zona};GS.cur=a0;gsAsentar(l,a0,a1,v0,()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
  setTimeout(()=>{if(GS.busy&&GS.tok==tok){GS.tok++;gsFin(l,false,dir)}},3000)}   // seguro: si algo impide terminar, se vuelve atrás
 document.addEventListener('focusout',ev=>{if(gsCampo(ev.target))gsBlur=Date.now()});

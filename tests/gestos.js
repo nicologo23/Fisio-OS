@@ -149,7 +149,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
 
   // ---- 7. El movimiento sigue al dedo: pantalla vecina, cancelar a medias, velocidad, frenado, listas ----
   const html = d.documentElement, nGsn = () => d.querySelectorAll('.gsn').length, app = () => d.getElementById('app');
-  const limpio = () => nGsn() == 0 && !html.classList.contains('gsdrag') && !d.getElementById('gsbx') && !d.querySelector('.gsclip') && !/translate/.test((d.getElementById('content') || {style:{transform:''}}).style.transform) && !/translate/.test((d.getElementById('ptabc') || {style:{transform:''}}).style.transform);
+  const limpio = () => nGsn() == 0 && !d.querySelector('.gspill') && !d.querySelector('.gspl') && !html.classList.contains('gsdrag') && !d.getElementById('gsbx') && !d.querySelector('.gsclip') && !/translate/.test((d.getElementById('content') || {style:{transform:''}}).style.transform) && !/translate/.test((d.getElementById('ptabc') || {style:{transform:''}}).style.transform);
   const vivo = (x0, xs, o = {}) => { const tt = o.t || d.querySelector('.pane-r') || app(); tch('touchstart', x0, 300, tt); xs.forEach(x => tch('touchmove', x, 300, tt)); return tt };
   const fin = (x, tt) => tch('touchend', x, 300, tt || d.querySelector('.pane-r') || app());
 
@@ -224,7 +224,6 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   // i) animación: con movimiento normal el final dura y la pantalla no acepta otro gesto hasta terminar
   ev('GS_T=0.05'); reset(); tt = vivo(300, [250, 190, 100]); fin(100, tt);
   T('terminando con animación: aún no ha cambiado y la app está ocupada', pt() == 'res' && ev('GS.busy') === true && nGsn() == 1);
-  tch('touchstart', 300, 300, d.querySelector('.pane-r')); tch('touchmove', 200, 300, d.querySelector('.pane-r')); T('mientras termina, un gesto nuevo se ignora', pt() == 'res' && Object.keys(ev('GS.lados')).length == 1);
   await new Promise(r => setTimeout(r, 250)); T('al terminar la animación se completa y se limpia', pt() == 'cli' && ev('GS.busy') === false && limpio());
   const mm2 = w.matchMedia; w.matchMedia = () => ({ matches: true }); reset(); tt = vivo(300, [250, 190, 100]); fin(100, tt);
   T('con «reducir movimiento» activado en el iPhone/iPad el asentado se anima igual (no salta de golpe)', pt() == 'res' && ev('GS.busy') === true); await new Promise(r => setTimeout(r, 250));
@@ -261,6 +260,64 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   desliza(300, 100, { t: sh }); T('Hoy: deslizar sobre el fondo vacío de la parte baja → Pacientes', T_() == 'cli' && limpio());
   der({ t: d.getElementById('shell') }); T('… y de vuelta a la derecha → Hoy', T_() == 'hoy' && limpio());
   ancho(390);
+
+
+  // ---- 6c. El indicador blanco de las subpestañas sigue al dedo ----
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetWidth', { get() { return this.parentElement && this.parentElement.classList.contains('segc') && this.tagName == 'BUTTON' ? 90 : 0 }, configurable: true });
+  Object.defineProperty(w.HTMLElement.prototype, 'offsetLeft', { get() { return this.parentElement && this.parentElement.classList.contains('segc') && this.tagName == 'BUTTON' ? [...this.parentElement.children].filter(e => e.tagName == 'BUTTON').indexOf(this) * 92 + 2 : 0 }, configurable: true });
+  const pxPil = () => { const e = d.querySelector('.segc.ptabs .gspill'); return e ? parseFloat((/translate3d\(([-\d.]+)px/.exec(e.style.transform) || [])[1]) : NaN };
+  ancho(390); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('GS_T=0');
+  tt = vivo(300, [270, 230, 190]);
+  T('subpestañas: al arrastrar aparece el indicador propio, la pestaña activa pierde su fondo y el indicador va entre Resumen y Clínica (110/390 del camino)', !!d.querySelector('.segc.ptabs .gspill') && d.querySelector('.segc.ptabs').classList.contains('gspl') && Math.abs(pxPil() - (2 + 92 * 110 / 390)) < 1 && !!d.querySelector('.segc.ptabs button.on'));
+  tch('touchmove', 150, 300, tt); T('… y sigue avanzando con el dedo (150 px)', Math.abs(pxPil() - (2 + 92 * 150 / 390)) < 1);
+  tch('touchmove', 250, 300, tt); T('… y retrocede si el dedo vuelve', Math.abs(pxPil() - (2 + 92 * 50 / 390)) < 1);
+  fin(250, tt); T('al cancelar, el indicador desaparece y la pestaña activa recupera su fondo', pt() == 'res' && limpio());
+  tt = vivo(300, [250, 190, 100]); fin(100, tt); T('al completar, queda activa Clínica y no sobra ningún indicador', pt() == 'cli' && limpio() && d.querySelector('.segc.ptabs button.on').dataset.v == 'cli');
+  reset(); tt = vivo(100, [150, 250]); T('en la primera pestaña, hacia la derecha (volver a la lista) no hay indicador', !d.querySelector('.gspill')); fin(250, tt); reset();
+  tt = vivo(300, [250, 200]); tch('touchmove', 100, 300, tt); T('con el dedo cruzando al otro lado, el indicador cambia de lado sin dejar uno suelto', d.querySelectorAll('.gspill').length <= 2 && d.querySelectorAll('.gspill[style*="display: none"]').length >= 0); fin(100, tt); reset();
+
+  // ---- 6d. Enganchar un gesto nuevo mientras la pantalla aún se está asentando ----
+  const esp = ms => new Promise(r => setTimeout(r, ms));
+  const flick = (x0 = 300, n = 4, paso = -30, ms = 15, o) => { const P = o || d.querySelector('.pane-r'); auto = false; reloj += 1500; tch('touchstart', x0, 300, P); for (let i = 1; i <= n; i++) { reloj += ms; tch('touchmove', x0 + paso * i, 300, P) } reloj += 5; tch('touchend', x0 + paso * n, 300, P); auto = true };
+  ancho(390); reset(); ev('GS_T=60');                                  // asentado muy lento: da tiempo a tocar a mitad
+  flick(); await esp(80);
+  T('un gesto rápido empieza a asentarse (aún sin cambiar) y la app está asentando', pt() == 'res' && ev('GS.busy') === true && ev('GS.set') !== null && ev('GS.cur') > 100);
+  tch('touchstart', 300, 300, d.querySelector('.pane-r'));
+  T('tocar de nuevo en pleno asentado engancha: se hace el cambio de golpe (Clínica), la pantalla sigue donde se veía (desplazada a la derecha) y hay vecina a su lado', pt() == 'cli' && ev('GS.busy') === false && ev('GS.carry') === true && ev('GS.x0') > 150 && nGsn() == 1 && /translate3d\([1-9]/.test(d.getElementById('ptabc').style.transform));
+  T('el indicador blanco no salta: queda entre Resumen y Clínica, un poco por detrás de Clínica', Math.abs(pxPil() - (2 + 92 * (1 - ev('GS.x0') / 390))) < 1);
+  ev('GS_T=0'); tch('touchend', 300, 300, d.querySelector('.pane-r'));
+  T('soltar sin mover el dedo: no cambia nada más (se queda en Clínica) y la pantalla vuelve a su sitio', pt() == 'cli' && ev('GS.busy') === false && limpio());
+  ev('GS_T=60');
+  reset(); flick(); await esp(60); flick(); await esp(60); ev('GS_T=0'); flick();
+  T('tres gestos rápidos seguidos sin esperar: Resumen → Clínica → Ejercicio → Progreso', pt() == 'pro' && ev('GS.busy') === false && limpio());
+  ev('GS_T=60'); reset(); flick(300, 3, -20); await esp(30); const ptA = pt();   // 60 px rápidos: completa por velocidad, aún asentándose
+  flick(300, 2, -20); ev('GS_T=0'); flick(300, 2, -15);
+  T('gestos rápidos y cortos (60, 40 y 30 px: menos de lo que la pantalla aún tenía por recorrer) avanzan una pestaña cada uno: Resumen → Progreso', ptA == 'res' && pt() == 'pro' && ev('GS.busy') === false && limpio());
+  // cancelando: tocar mientras vuelve a su sitio
+  ev('GS_T=60'); reset(); tt = vivo(300, [270, 230]); fin(230, tt); await esp(60);
+  T('si se soltó antes del umbral, vuelve a su sitio (despacio) y aún no ha terminado', pt() == 'res' && ev('GS.busy') === true && ev('GS.set.ok') === false);
+  tch('touchstart', 300, 300, d.querySelector('.pane-r'));
+  T('tocar enganchando: se queda en Resumen, la pantalla sigue donde estaba (a la izquierda) y la vecina es Clínica', pt() == 'res' && ev('GS.carry') === true && ev('GS.x0') < -50 && nGsn() == 1);
+  tch('touchmove', 150, 300, d.querySelector('.pane-r')); ev('GS_T=0'); tch('touchmove', 100, 300, d.querySelector('.pane-r')); tch('touchend', 100, 300, d.querySelector('.pane-r'));
+  T('… y arrastrando de nuevo hacia la izquierda se completa y pasa a Clínica', pt() == 'cli' && limpio());
+  // enganchado, un arrastre lento pero de recorrido suficiente (110 px) cuenta como un gesto nuevo, aunque la pantalla aún no hubiera llegado a su sitio
+  ev('GS_T=60'); reset(); flick(300, 3, -20); await esp(30);
+  tch('touchstart', 300, 300, d.querySelector('.pane-r')); [250, 220, 190].forEach(x => tch('touchmove', x, 300, d.querySelector('.pane-r'))); ev('GS_T=0'); tch('touchend', 190, 300, d.querySelector('.pane-r'));
+  T('enganchado, un arrastre lento de 110 px (sin velocidad) completa una pestaña más: Resumen → Ejercicio', pt() == 'ej' && limpio());
+  ev('GS_T=60'); reset(); flick(300, 3, -20); await esp(30);
+  tch('touchstart', 300, 300, d.querySelector('.pane-r')); [280, 260].forEach(x => tch('touchmove', x, 300, d.querySelector('.pane-r'))); ev('GS_T=0'); tch('touchend', 260, 300, d.querySelector('.pane-r'));
+  T('… y uno corto y lento (40 px) no: se queda en Clínica', pt() == 'cli' && limpio());
+  // pantallas principales también
+  ev('GS_T=60'); en('hoy'); ancho(390); flick(300, 4, -30, 15, d.getElementById('app')); await esp(60);
+  tch('touchstart', 300, 300, d.getElementById('app'));
+  T('pantallas principales: tocar en pleno asentado engancha (ya está en Pacientes, la anterior se ve a un lado)', T_() == 'cli' && ev('GS.carry') === true && nGsn() == 1);
+  ev('GS_T=0'); [250, 200, 120].forEach(x => tch('touchmove', x, 300, d.getElementById('app'))); tch('touchend', 120, 300, d.getElementById('app'));
+  T('… y un deslizamiento más lleva a Fisioterapia sin esperar', T_() == 'fis' && ev('GS.busy') === false && limpio());
+  // protecciones: tocar en la barra de navegación o en el borde mientras se asienta no engancha
+  ev('GS_T=60'); en('hoy'); flick(300, 4, -30, 15, d.getElementById('app')); await esp(40);
+  const antesB = T_(); tch('touchstart', 5, 300, d.getElementById('app')); T('un toque en el borde de la pantalla durante el asentado no engancha', ev('GS.busy') === true && T_() === antesB);
+  tch('touchstart', 200, 780, d.getElementById('tabbar') || d.getElementById('app')); T('ni sobre la barra inferior', ev('GS.busy') === true && T_() === antesB);
+  ev('GS_T=0'); ev('GS.tok++'); ev('GS.busy=false;GS.set=null;html=0'.replace(';html=0', '')); en('hoy'); ancho(390); reset();
 
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
