@@ -353,3 +353,8 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .gspill.tb{background:var(--fill);border-radius:12px;box-shadow:none;top:0;bottom:auto}
 #tabbar.gspl button.on,#nav.gspl .nv-main button.on{background:transparent}
 #nav .nv-main button{position:relative}
+/* Lesión como pantalla interna de la ficha (Clínica): barra compacta + título */
+.lesbar{margin-bottom:6px}.lesvol{font-weight:600}.lesvol svg{transform:rotate(180deg)}
+.lestit{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:6px 4px 12px}.lestit b{font-size:20px;line-height:1.25}.lestit .mut{font-size:14px}
+.pmq{margin:0 0 12px}
+.zdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:baseline}

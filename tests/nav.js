@@ -7,18 +7,18 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
   const lado = () => txt('#nav .nv-main button');
   const on = sel => [...d.querySelectorAll(sel + ' button.on')].map(e => e.dataset.k || e.dataset.a);
   tab('hoy');
-  T('barra inferior: Hoy · Pacientes · Fisioterapia · Grupos · Más', JSON.stringify(barra()) == JSON.stringify(['Hoy', 'Pacientes', 'Fisioterapia', 'Grupos', 'Más']));
-  T('menú lateral: apartados principales en orden', JSON.stringify(lado()) == JSON.stringify(['Hoy', 'Pacientes', 'Fisioterapia', 'Grupos']));
+  T('barra inferior: Hoy · Pacientes · Grupos · Más (sin Fisioterapia)', JSON.stringify(barra()) == JSON.stringify(['Hoy', 'Pacientes', 'Grupos', 'Más']));
+  T('menú lateral: apartados principales en orden', JSON.stringify(lado()) == JSON.stringify(['Hoy', 'Pacientes', 'Grupos']));
   T('menú lateral: separador con encabezado «Herramientas»', !!d.querySelector('#nav .nv-sep') && /Herramientas/.test(d.querySelector('#nav .nv-sep').textContent));
   T('menú lateral: Biblioteca, Rutinas, Semana', JSON.stringify(txt('#nav .nv-tools button')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Semana']));
   T('menú lateral: Ajustes abajo del todo', txt('#nav .nv-foot button')[0] == 'Ajustes');
   T('sin selectores internos (Rutinas|Semana, Lesiones|Grupos)', d.querySelector('#seg').innerHTML == '' && !d.querySelector('.segc'));
 
   // Selección y título de cada pantalla
-  const titulos = { hoy: 'Hoy', cli: 'Pacientes', fis: 'Fisioterapia', grp: 'Grupos', lib: 'Biblioteca', rut: 'Rutinas', sem: 'Semana', dat: 'Ajustes' };
+  const titulos = { hoy: 'Hoy', cli: 'Pacientes', grp: 'Grupos', lib: 'Biblioteca', rut: 'Rutinas', sem: 'Semana', dat: 'Ajustes' };
   for (const k of Object.keys(titulos)) {
     tab(k);
-    const principal = ['hoy', 'cli', 'fis', 'grp'].includes(k);
+    const principal = ['hoy', 'cli', 'grp'].includes(k);
     T(k + ': título «' + titulos[k] + '»', d.querySelector('#ttl').textContent == titulos[k]);
     T(k + ': marcado en el menú lateral', JSON.stringify(on('#nav')) == JSON.stringify([k]));
     T(k + (principal ? ': marcado en la barra y «Más» no' : ': «Más» marcado y ningún otro en la barra'),
@@ -52,8 +52,10 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
 
   // Hoy no cambia: accesos rápidos
   tab('hoy');
-  T('Hoy: accesos rápidos intactos', /Accesos rápidos/.test(app()) && !!d.querySelector('#app [data-a=qa][data-k=nr]') && !!d.querySelector('#app [data-a=qa][data-k=cli]') && !!d.querySelector('#app [data-a=qa][data-k=fis]'));
-  T('los atajos de Hoy siguen funcionando', (clk('#app [data-a=qa][data-k=fis]'), true) && errs.length == 0);
+  T('Hoy: accesos rápidos intactos', /Accesos rápidos/.test(app()) && !!d.querySelector('#app [data-a=qa][data-k=nr]') && !!d.querySelector('#app [data-a=qa][data-k=cli]') && !!d.querySelector('#app [data-a=qa][data-k=nl]'));
+  T('«Nueva lesión» de Hoy con varios pacientes pregunta primero el paciente (no abre ningún formulario solo)', (clk('#app [data-a=qa][data-k=nl]'), true) && !!d.querySelector('#app [data-a=hpick]') && w.eval('pnlOn') === null && errs.length == 0);
+  clk('#app [data-a=hpick][data-id=k2]'); T('al elegir paciente se abre su Clínica con el formulario de nueva lesión', w.eval('tab') == 'cli' && w.eval('st.cc') == 'k2' && !!d.querySelector('#fn') && w.eval('pnlOn') == 'k2' && /Luis/.test(app()));
+  tab('hoy');
 
   // Área de estado: sincronización y aviso de copia
   const ver = (k, ico, texto, aten) => { w.eval(`Sync.indicador=()=>({k:'${k}',icono:'${ico}',texto:'${texto}',aten:${!!aten}});render()`); };
