@@ -228,7 +228,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   T('Resumen: siempre 4 tarjetas (Lesión · Objetivo · Antecedentes · Notas)', d.querySelectorAll('#pres .prs').length == 4 && JSON.stringify([...d.querySelectorAll('#pres .prl')].map(e => e.textContent)) == '["Lesiones","Objetivo","Antecedentes","Notas"]');
   T('con dos lesiones activas: una sola tarjeta con «2 lesiones activas», cuáles son y los días', d.querySelectorAll('#pres .prs.act').length == 1 && /2 lesiones activas/.test(rs().textContent) && /Tendinopatía rotuliana · 40 días/.test(rs().textContent) && /Sobrecarga lumbar · 12 días/.test(rs().textContent) && /lesión activa/.test(cab()));
   clk('#pres .prs.act'); T('tocar esa tarjeta lleva al apartado de lesiones (pestaña Clínica) del paciente', w.eval('ptab') == 'cli' && w.eval('tab') == 'cli' && d.querySelectorAll('#ptabc .prs').length == 2);
-  clk('#ptabc [data-a=fgo][data-id=c1]'); T('y desde ahí se entra en la lesión que se quiera', w.eval('tab') == 'fis' && S().fcase == 'c1');
+  clk('#ptabc [data-a=fgo][data-id=c1]'); T('y desde ahí se entra en la lesión que se quiera (dentro de la ficha, sigue en Pacientes)', w.eval('tab') == 'cli' && w.eval('ples') === true && S().fcase == 'c1' && S().cc == 'k4');
   tab('cli'); clk('#plist [data-a=selc][data-id=k1]');
   T('con una sola lesión activa: la tarjeta lleva directa a esa lesión', d.querySelectorAll('#pres .prs.act').length == 1 && /Lesión/.test(rs().textContent) && d.querySelector('#pres .prs.act').dataset.a == 'fgo');
   tab('cli'); clk('#plist [data-a=selc][data-id=k6]');
@@ -263,10 +263,13 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   // Atajos
   clk('[data-a=ptab][data-v=res]');
   T('atajos: Nueva lesión · Nueva rutina · Nuevo plan semanal · Añadir medición', JSON.stringify([...d.querySelectorAll('.pqa button')].map(b => b.textContent.trim())) == '["Nueva lesión","Nueva rutina","Nuevo plan semanal","Añadir medición"]');
-  clk('.pqa [data-a=pnl]'); T('«Nueva lesión» lleva al formulario de lesión de este paciente', w.eval('tab') == 'fis' && S().cc == 'k4' && S().fcase == null && d.querySelector('.fisl .pane-l details').open);
+  clk('.pqa [data-a=pnl]'); T('«Nueva lesión» abre el formulario dentro de Clínica, ya en este paciente (sin lista ni selector de paciente)', w.eval('tab') == 'cli' && w.eval('ptab') == 'cli' && S().cc == 'k4' && S().fcase == null && w.eval('pnlOn') == 'k4' && !!d.getElementById('fn') && !d.getElementById('cs') && /Luis|Mario|Carlos|Ana|[A-Z]/.test(d.querySelector('.pmq,.pcd').textContent));
+  clk('[data-a=fnewx]'); T('cancelar el formulario vuelve a la lista de Clínica', w.eval('pnlOn') === null && d.querySelectorAll('#ptabc .prs').length == 2 && !d.getElementById('fn'));
   tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=tab][data-k=rut]'); T('«Nueva rutina» lleva a Rutinas', w.eval('tab') == 'rut');
   tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=tab][data-k=sem]'); T('«Nuevo plan semanal» lleva a Semana', w.eval('tab') == 'sem');
-  tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=pmed]'); T('«Añadir medición» abre el seguimiento de su lesión activa', w.eval('tab') == 'fis' && S().fcase == 'c1');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=pmed]'); T('«Añadir medición» con 2 lesiones activas: pregunta cuál (no elige sola, no abre ninguna)', !!d.querySelector('[data-a=pmedx]') && d.querySelectorAll('[data-a=pmedx]').length == 2 && w.eval('ples') === false && w.eval('tab') == 'cli');
+  clk('[data-a=pmedx][data-id=c1]'); T('al elegir, abre esa lesión dentro de la ficha, lista para anotar', w.eval('ples') === true && S().fcase == 'c1' && !!d.getElementById('fx'));
+  tab('cli'); clk('#plist [data-a=selc][data-id=k1]'); clk('.pqa [data-a=pmed]'); T('con una sola lesión activa, «Añadir medición» la abre directamente', w.eval('ples') === true && !d.querySelector('[data-a=pmedx]') && !!d.getElementById('fx'));
   tab('cli'); clk('#plist [data-a=selc][data-id=k6]'); clk('.pqa [data-a=pmed]'); T('sin lesión, «Añadir medición» avisa y no cambia de pantalla', w.eval('tab') == 'cli' && /Primero registra una lesión/.test(d.getElementById('msg').textContent));
   // Actividad reciente
   ev(`(()=>{const c=st.clients.find(x=>x.id=='k4');c.cases[0].entries=[{id:'n1',n:1,date:'${dia(1)}',type:'Evaluación',text:'Mejora del dolor al subir escaleras',pain:'3',meas:[]},{id:'n2',n:2,date:'${dia(20)}',type:'Tratamiento',text:'',pain:'',meas:[{k:'x',l:'Fuerza',s:'',v:'30',u:'kg'}]}];save();render()})()`);
@@ -290,19 +293,19 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   T('disposición adaptable por CSS (columnas automáticas, cabecera 2×2 o 4 en fila según el ancho, últimas tarjetas igualadas por abajo)', /\.pgrid\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,360px\),1fr\)\)/.test(css) && /@container \(min-width:460px\)\{\.pcab-d\{grid-template-columns:repeat\(4,1fr\)/.test(css) && /\.pgres \.pgfill\{flex:1/.test(css));
   ev("pdet=false;ptab='res';pedit=false;render()");
 
-  // Fisioterapia: lista de lesiones minimizable en pantalla ancha y borde de la lesión seleccionada
-  ev("st.cc='k4';st.fcase='c1';tab='fis';fcol=false;render()");
-  const sp = () => d.querySelector('.split.fisl');
-  T('lesión abierta: botón para ocultar la lista de lesiones (solo pantalla ancha) y lista visible', !!d.querySelector('.dh .ptog[data-a=ftog]') && !sp().classList.contains('pcol') && d.querySelector('.ptog').getAttribute('aria-expanded') == 'true');
-  clk('[data-a=ftog]');
-  T('minimizar: la lista de lesiones se oculta (clase pcol) y el botón pasa a «Lesiones»', sp().classList.contains('pcol') && /Lesiones/.test(d.querySelector('.ptog').textContent) && d.querySelector('.ptog').getAttribute('aria-expanded') == 'false');
-  T('minimizada: la ficha de la lesión sigue pintada', !!d.getElementById('fcn'));
-  clk('[data-a=ftog]'); T('volver a desplegar la lista', !sp().classList.contains('pcol'));
-  clk('[data-a=ftog]'); clk('[data-a=fback]'); T('sin lesión abierta no hay lista minimizada', !sp().classList.contains('pcol'));
-  ev("st.fcase='c1';render()"); T('al volver a abrir una lesión sigue el estado elegido (minimizada)', sp().classList.contains('pcol'));
-  ev("tab='cli';render()"); clk('.nav [data-k=fis], [data-a=tab][data-k=fis]'); T('al entrar de nuevo en Fisioterapia la lista vuelve desplegada', !w.eval('fcol'));
-  T('el borde de la lesión seleccionada se dibuja hacia dentro (no lo recorta el panel)', /\.li-card\.sel\{box-shadow:inset/.test(css));
-  ev("fcol=false;pdet=false;ptab='res';pedit=false;tab='cli';render()");
+  // Lesión abierta dentro de la ficha: la lista de pacientes se oculta y se puede desplegar (pantalla ancha); el borde de la lesión seleccionada se dibuja hacia dentro
+  ev("tab='cli';st.cc='k4';pdet=true;ptab='cli';render()"); clk('#ptabc [data-a=fgo][data-id=c1]');
+  const sp = () => d.querySelector('.split');
+  T('lesión abierta: sin pestaña Fisioterapia, sigue en Pacientes y la lista de pacientes está oculta (clase pcol)', w.eval('tab') == 'cli' && w.eval('ples') === true && sp().classList.contains('pcol') && w.eval('pcolEf()') === true);
+  T('lesión abierta: barra compacta con «Volver a Clínica», paciente y lesión; sin cabecera grande ni subpestañas', !!d.querySelector('.lesvol') && /Volver a Clínica/.test(d.querySelector('.lesvol').textContent) && /Tendinopatía rotuliana/.test(d.querySelector('.lestit').textContent) && /Mario|Marta|Carlos|Ana|Luis|Óscar|[A-Z]/.test(d.querySelector('.lestit .mut').textContent) && !d.getElementById('pcab') && !d.querySelector('.ptabs'));
+  T('lesión abierta: no hay selector de paciente ni lista lateral de otras lesiones', !d.getElementById('cs') && !d.querySelector('.li-card') && !d.querySelector('#fislist'));
+  T('el botón de la lista de pacientes dice «Pacientes» y despliega la lista mientras se ve la lesión', /Pacientes/.test(d.querySelector('.ptog').textContent) && d.querySelector('.ptog').getAttribute('aria-expanded') == 'false');
+  clk('[data-a=ptog]'); T('desplegar la lista de pacientes con la lesión abierta (lista y lesión a la vez)', !sp().classList.contains('pcol') && w.eval('plv') === true && !!d.getElementById('plist') && !!d.getElementById('fcn'));
+  clk('[data-a=ptog]'); T('volver a ocultarla', sp().classList.contains('pcol') && w.eval('plv') === false);
+  clk('[data-a=ptog]'); clk('[data-a=fback]'); T('«Volver a Clínica»: pestaña Clínica del mismo paciente, lista según lo que había (pcol del paciente)', w.eval('ples') === false && w.eval('plv') === false && w.eval('ptab') == 'cli' && S().cc == 'k4' && !!d.getElementById('pcab') && d.querySelectorAll('#ptabc .prs').length == 2);
+  clk('#ptabc [data-a=fgo][data-id=c1]'); T('al abrir otra vez la lesión, la lista de pacientes vuelve oculta', sp().classList.contains('pcol'));
+  T('el borde de la lesión seleccionada se dibuja hacia dentro (no lo recorta el panel)', /\.prs\.act|\.prs\b/.test(css));
+  ev("pdet=false;ptab='res';pedit=false;ples=false;plv=false;tab='cli';render()");
 
   // Resumen: títulos e iconos más grandes
   T('Resumen: títulos de fila (Lesión, Objetivo, Antecedentes, Notas) a 16 px y filas centradas', /\.prl\{[^}]*font-size:16px/.test(css) && /\.prs\{display:flex;align-items:center/.test(css));
