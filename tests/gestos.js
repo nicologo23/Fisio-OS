@@ -336,6 +336,19 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   T('enganchado a mitad de asentarse, el sombreado sigue donde estaba (entre Hoy y Pacientes, ya en Pacientes)', T_() == 'cli' && !!d.querySelector('#tabbar .gspill') && pT() < 2 + 70 * 1 + 1 && pT() > 2);
   ev('GS_T=0'); tch('touchend', 300, 300, d.getElementById('app')); en('hoy');
 
+  // ---- 6f. Menú lateral (iPad, ≥820 px): el sombreado se mueve en vertical siguiendo al dedo ----
+  { const dT = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetTop'), oL2 = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetLeft'), oW2 = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetWidth'), oH = Object.getOwnPropertyDescriptor(w.HTMLElement.prototype, 'offsetHeight');
+    const enNav = b => b.closest && b.closest('#nav .nv-main'), idx = b => [...b.parentElement.children].indexOf(b);
+    const def = (n, orig, f) => Object.defineProperty(w.HTMLElement.prototype, n, { get() { return enNav(this) && this.tagName == 'BUTTON' ? f(this) : (orig && orig.get ? orig.get.call(this) : 0) }, configurable: true });
+    def('offsetTop', dT, b => 20 + idx(b) * 62); def('offsetLeft', oL2, () => 8); def('offsetWidth', oW2, () => 76); def('offsetHeight', oH, () => 58);
+    ancho(820); en('hoy'); d.getElementById('tabbar').style.display = 'none'; d.getElementById('nav').style.display = 'flex';
+    const yN = () => { const e = d.querySelector('#nav .gspill'); return e ? parseFloat((/translate3d\([-\d.]+px,\s*([-\d.]+)px/.exec(e.style.transform) || [])[1]) : NaN };
+    tt = vivo(500, [470, 430, 390], { t: d.getElementById('shell') });
+    T('menú lateral: aparece el sombreado propio y baja de Hoy hacia Pacientes (110/390 del camino: el ancho simulado es 390)', !!d.querySelector('#nav .gspill.tb') && d.getElementById('nav').classList.contains('gspl') && !d.querySelector('#tabbar .gspill') && Math.abs(yN() - (20 + 62 * 110 / 390)) < 1);
+    tch('touchmove', 500, 300, tt); fin(500, tt); T('al cancelar no queda nada', T_() == 'hoy' && limpio() && !d.querySelector('#nav .gspill'));
+    tt = vivo(500, [450, 350, 250], { t: d.getElementById('shell') }); fin(250, tt); T('al completar: Pacientes activa y sin restos', T_() == 'cli' && limpio());
+    d.getElementById('tabbar').style.display = ''; d.getElementById('nav').style.display = ''; ancho(390); en('hoy'); }
+
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
   tab('cli'); ancho(1024);

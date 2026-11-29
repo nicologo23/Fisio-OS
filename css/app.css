@@ -350,5 +350,6 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .segc.ptabs{position:relative}.segc.ptabs button{position:relative;z-index:1}
 .gspill{position:absolute;top:2px;bottom:2px;left:0;border-radius:8px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none;will-change:transform}
 .segc.ptabs.gspl button.on{background:transparent;box-shadow:none}
-.gspill.tb{background:var(--fill);border-radius:12px;box-shadow:none;top:4px;bottom:auto}
-#tabbar.gspl button.on{background:transparent}
+.gspill.tb{background:var(--fill);border-radius:12px;box-shadow:none;top:0;bottom:auto}
+#tabbar.gspl button.on,#nav.gspl .nv-main button.on{background:transparent}
+#nav .nv-main button{position:relative}

@@ -117,7 +117,7 @@ function gsAsentar(m,a0,a1,v0,fin){
   if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
   GS.cur=x;m.mover(x);gsFrame(paso)})(t0)}
 // Indicador que acompaña al dedo en una barra de pestañas: una píldora propia que se desliza entre la pestaña actual y la vecina.
-//  · subpestañas de la ficha (.segc.ptabs): barra blanca;  · barra inferior (#tabbar, iPhone/iPad vertical): sombreado de la pestaña activa, y los colores de las dos pestañas se mezclan.
+//  · subpestañas de la ficha (.segc.ptabs): barra blanca;  · barra inferior (#tabbar, iPhone/iPad vertical) y menú lateral (#nav, ≥820 px; se mueve en vertical): sombreado de la pestaña activa, y los colores de las dos pestañas se mezclan.
 // t = fracción del recorrido hacia la pestaña `dir` (0 = en su sitio, 1 = en la vecina; negativa = hacia el otro lado). Mientras se ve, la pestaña activa pierde su fondo (clase .gspl en la barra).
 function gsPildora(dir,inf){
  inf=inf||{bar:'#app .segc.ptabs',bs:'button',tb:false};
@@ -131,18 +131,22 @@ function gsPildora(dir,inf){
   quita=()=>{if(inf.tb)bs.forEach(b=>{b.style.color='';gsSinEstilo(b)})};
  return{
   mover(t){const p=Math.max(0,Math.min(bs.length-1,i+dir*t)),k=Math.min(Math.floor(p),bs.length-2),f=p-k,b0=bs[k],b1=bs[k+1];
-   el.style.width=(b0.offsetWidth+(b1.offsetWidth-b0.offsetWidth)*f)+'px';el.style.transform='translate3d('+(b0.offsetLeft+(b1.offsetLeft-b0.offsetLeft)*f)+'px,0,0)';
-   if(inf.tb){el.style.top=b0.offsetTop+'px';el.style.height=b0.offsetHeight+'px'}
+   const li=(a,b)=>a+(b-a)*f;el.style.width=li(b0.offsetWidth,b1.offsetWidth)+'px';
+   el.style.transform='translate3d('+li(b0.offsetLeft,b1.offsetLeft)+'px,'+(inf.tb?li(b0.offsetTop,b1.offsetTop):0)+'px,0)';
+   if(inf.tb)el.style.height=li(b0.offsetHeight,b1.offsetHeight)+'px'
    el.style.display='';bar.classList.add('gspl');pinta(p)},
   ocultar(){el.style.display='none';bar.classList.remove('gspl');quita()},
   quitar(){el.remove();bar.classList.remove('gspl');quita()}}}
+// Barra de pestañas principales que se vea: la inferior (<820 px) o el menú lateral (≥820 px)
+function gsPildoraBarra(dir,sel){const key=(/data-k="?(\w+)/.exec(sel)||[])[1];
+ return gsPildora(dir,{bar:'#tabbar',bs:'button[data-a=tab]',tb:true,key})||gsPildora(dir,{bar:'#nav',bs:'.nv-main button[data-a=tab]',tb:true,key})}
 const gsLadoDirecto=(dir,sel)=>({k:'directo',dir,sel,W:1,mover(){},frac:()=>0,reset(){},limpiar(){}});
 const gsSinEstilo=e=>{if(e&&e.getAttribute&&e.getAttribute('style')==='')e.removeAttribute('style')};   // no dejar style="" suelto
 const gsPx=el=>{const r=el&&el.getBoundingClientRect?el.getBoundingClientRect().width:0;return r||0};
 // «Lado» = lo que pasa al arrastrar hacia una dirección. dir: +1 = dedo a la izquierda (siguiente), −1 = a la derecha (anterior / atrás).
 // Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), reset(), limpiar(ok). El asentado final lo hace gsAsentar (muelle) llamando a mover(a).
 function gsLadoSlide(dir,L,n,W,sel){
- const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel},pl=/ptab/.test(sel||'')?gsPildora(dir):(/data-a=tab/.test(sel||'')?gsPildora(dir,{bar:'#tabbar',bs:'button[data-a=tab]',tb:true,key:(/data-k="?(\w+)/.exec(sel)||[])[1]}):null);
+ const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel},pl=/ptab/.test(sel||'')?gsPildora(dir):(/data-a=tab/.test(sel||'')?gsPildoraBarra(dir,sel):null);
  m.mover=a=>{a=Math.max(-W,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a));if(pl)pl.mover(a/W)};   // a < 0: la pantalla aún no ha vuelto a su sitio (gesto enganchado a mitad de otro)
  m.frac=a=>a/W;
  m.reset=()=>{L.style.transform='';n.style.display='none';if(pl)pl.ocultar()};
