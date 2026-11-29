@@ -42,8 +42,8 @@ function gsPuede(){
  if(tab=='cli'&&(pedit||pnewOn||aed))return false;
  if(tab=='fis'&&fe)return false;
  return true}
-let gsSeco=false;   // true = solo comprobar si la acción se podría hacer, sin hacerla
-const gsClic=sel=>{const b=document.querySelector(sel);if(!b)return false;if(!gsSeco)b.click();return true};
+let gsSeco=false,gsUlt='';   // true = solo comprobar si la acción se podría hacer, sin hacerla
+const gsClic=sel=>{const b=document.querySelector(sel);if(!b)return false;gsUlt=sel;if(!gsSeco)b.click();return true};
 // Pantalla principal anterior/siguiente (dir +1 = el dedo va hacia la izquierda = siguiente)
 function gsMain(dir){const i=GS_TABS.indexOf(tab),j=i+(dir>0?1:-1);
  return i<0||j<0||j>=GS_TABS.length?false:gsClic('[data-a=tab][data-k="'+GS_TABS[j]+'"]')}
@@ -53,6 +53,8 @@ function gsAccion(dir,zona){
  if(zona=='main'){
   // iPhone/iPad vertical con la ficha de un paciente abierta: a la derecha primero vuelve a la lista de pacientes; si se repite, va a la pantalla anterior (Hoy)
   if(dir<0&&tab=='cli'&&!ancho&&pdet&&cc())return gsClic('[data-a=pback]');
+  // igual en Fisioterapia: con una lesión abierta (móvil/iPad vertical), a la derecha primero vuelve a la lista de lesiones
+  if(dir<0&&tab=='fis'&&!ancho&&fcase())return gsClic('[data-a=fback]');
   return gsMain(dir)}
  if(zona=='borde'){
   const col=tab=='cli'?pcol:fcol,b=tab=='cli'?'[data-a=ptog]':'[data-a=ftog]';
@@ -76,13 +78,14 @@ function gsAnim(dir,zona){const a=document.getElementById('app');if(!a||gsReduci
  a.classList.remove('gsl','gsr','gml','gmr');void a.offsetWidth;a.classList.add(cl);setTimeout(()=>a.classList.remove(cl),300)}
 // Hace la acción del gesto con la mejor transición disponible. Devuelve true si hizo algo.
 function gsEjecutar(dir,zona){
- gsSeco=true;let ok=false;try{ok=gsAccion(dir,zona)}finally{gsSeco=false}
+ gsSeco=true;gsUlt='';let ok=false;try{ok=gsAccion(dir,zona)}finally{gsSeco=false}
  if(!ok)return false;                                   // nada que hacer: no se anima
- const a=document.getElementById('app');
- if(zona=='borde'||!a||gsReducido()){gsAccion(dir,zona);return true}
+ // Qué se desliza: la pantalla entera (cambio de pantalla o volver a una lista), solo el contenido de la ficha (subpestañas) o nada (mostrar/ocultar la lista)
+ const k=/ptab/.test(gsUlt)?'sub':/ptog|ftog/.test(gsUlt)?'':'main',a=document.getElementById('app');
+ if(!k||zona=='borde'||!a||gsReducido()){gsAccion(dir,zona);return true}
  if(typeof document.startViewTransition=='function'){
-  const h=document.documentElement,fin=()=>{a.classList.remove('gsvt');h.removeAttribute('data-gs')};
-  a.classList.add('gsvt');h.setAttribute('data-gs',dir>0?'l':'r');
+  const h=document.documentElement,fin=()=>{a.classList.remove('gsvt');h.removeAttribute('data-gs');h.removeAttribute('data-gsz')};
+  a.classList.add('gsvt');h.setAttribute('data-gs',dir>0?'l':'r');h.setAttribute('data-gsz',k);
   try{const v=document.startViewTransition(()=>{gsAccion(dir,zona)});
    if(v&&v.finished&&v.finished.then)v.finished.then(fin,fin);else fin()}
   catch(e){fin();gsAccion(dir,zona);gsAnim(dir,zona)}

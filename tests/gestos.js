@@ -134,7 +134,9 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   T('móvil: con una lesión abierta', !!ev('st.fcase'));
   der(); T('móvil: deslizar a la derecha sobre la lesión vuelve a la lista de lesiones', !ev('st.fcase') && T_() == 'fis');
   ev(`st.fcase=${JSON.stringify(idF)};render()`); izq(); T('móvil: a la izquierda sobre la lesión no hace nada', !!ev('st.fcase') && T_() == 'fis');
-  der({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión → pantalla principal anterior (Pacientes)', T_() == 'cli'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`);
+  der({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión, a la derecha → primero vuelve a la lista de lesiones (sigue en Fisioterapia)', T_() == 'fis' && ev('st.fcase') === null && !d.querySelector('.split.hasdet'));
+  der({ t: d.querySelector('#app') }); T('… y si se repite, va a Pacientes', T_() == 'cli'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`); reset();
+  izq({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión, a la izquierda → directo a Grupos', T_() == 'grp'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`);
   ev("fe={}"); der(); T('móvil: editando una anotación no se activa', !!ev('st.fcase')); ev('fe=null');
   ancho(1280); ev("fcol=false;render()");
   const stubF = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
@@ -148,8 +150,12 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   let llamadas = 0, cb = null; let fin; const hecho = new Promise(r => fin = r);
   d.startViewTransition = f => { llamadas++; cb = f; f(); return { finished: hecho } };
   izq(); T('con View Transitions: la acción se hace dentro de la transición, con dirección y nombre de la zona animada', llamadas == 1 && pt() == 'cli' && d.documentElement.getAttribute('data-gs') == 'l' && d.getElementById('app').classList.contains('gsvt'));
+  T('al cambiar de subpestaña se desliza solo el contenido de la ficha (data-gsz = sub)', d.documentElement.getAttribute('data-gsz') == 'sub');
   fin(); await new Promise(r => setTimeout(r, 20));
   T('al terminar se limpian la marca y la dirección', !d.getElementById('app').classList.contains('gsvt') && !d.documentElement.hasAttribute('data-gs'));
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); llamadas = 0; { const f = d.documentElement; der({ t: d.getElementById('pcab') }); }
+  T('volver a la lista o cambiar de pantalla desliza la pantalla entera (data-gsz = main)', llamadas == 1 && d.documentElement.getAttribute('data-gsz') == 'main');
+  fin(); await new Promise(r => setTimeout(r, 20));
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev("ptab='sal';render()"); llamadas = 0; izq();
   T('en la última subpestaña no hay nada que hacer: no se inicia ninguna transición', llamadas == 0 && pt() == 'sal');
   ev('gsBlur=0'); der(); T('a la derecha sí (y con dirección contraria)', llamadas == 1 && pt() == 'pro' && d.documentElement.getAttribute('data-gs') == 'r');

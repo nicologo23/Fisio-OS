@@ -342,12 +342,18 @@ button.plink{min-height:0;padding:0;background:transparent;color:var(--ac);font-
 @keyframes gsl{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}@keyframes gsr{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
 #app.gsl .pane-r{animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gsr .pane-r{animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
 #app.gml>*:not(.fab){animation:gsl .28s cubic-bezier(.22,.8,.3,1)}#app.gmr>*:not(.fab){animation:gsr .28s cubic-bezier(.22,.8,.3,1)}
-/* View Transitions: la pantalla que sale se desliza y funde mientras entra la nueva */
-#app.gsvt{view-transition-name:gsapp}
-::view-transition-group(gsapp){animation:none}
-::view-transition-old(gsapp),::view-transition-new(gsapp){mix-blend-mode:normal;animation-duration:.28s;animation-timing-function:cubic-bezier(.22,.8,.3,1);animation-fill-mode:both}
+/* View Transitions: como un carrusel. La pantalla que sale y la que entra se desplazan juntas, pegadas, una a cada lado.
+   data-gsz=main → toda la pantalla (#content, con su título); data-gsz=sub → solo el contenido de la ficha (#ptabc). */
+html[data-gsz=main] #content{view-transition-name:gsapp}
+html[data-gsz=sub] #ptabc{view-transition-name:gsapp}
+/* la barra inferior se queda quieta y por encima del contenido que se desliza */
+html[data-gsz] #tabbar{view-transition-name:gstab}
+::view-transition-group(gstab),::view-transition-old(gstab),::view-transition-new(gstab){animation:none;mix-blend-mode:normal}
+::view-transition-old(gstab){display:none}
+::view-transition-group(gsapp){animation:none;overflow:clip}
+::view-transition-old(gsapp),::view-transition-new(gsapp){mix-blend-mode:normal;animation-duration:.38s;animation-timing-function:cubic-bezier(.32,.72,0,1);animation-fill-mode:both}
 html[data-gs=l]::view-transition-old(gsapp){animation-name:gsvo-l}html[data-gs=l]::view-transition-new(gsapp){animation-name:gsvn-l}
 html[data-gs=r]::view-transition-old(gsapp){animation-name:gsvo-r}html[data-gs=r]::view-transition-new(gsapp){animation-name:gsvn-r}
-@keyframes gsvo-l{to{opacity:0;transform:translateX(-12%)}}@keyframes gsvn-l{from{opacity:0;transform:translateX(12%)}}
-@keyframes gsvo-r{to{opacity:0;transform:translateX(12%)}}@keyframes gsvn-r{from{opacity:0;transform:translateX(-12%)}}
+@keyframes gsvo-l{to{transform:translateX(-100%)}}@keyframes gsvn-l{from{transform:translateX(100%)}}
+@keyframes gsvo-r{to{transform:translateX(100%)}}@keyframes gsvn-r{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r,#app.gml>*,#app.gmr>*{animation:none}::view-transition-old(gsapp),::view-transition-new(gsapp){animation:none}}
