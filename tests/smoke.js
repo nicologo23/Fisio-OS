@@ -3,7 +3,7 @@ const { open } = require('./lib.js');
 const H = open();
 H.run(({ w, d, clk, tab, app, S, T, K, errs, html }) => {
   T('sin errores al cargar', errs.length == 0);
-  for (const t of ['hoy', 'lib', 'rut', 'sem', 'cli', 'fis', 'grp', 'dat']) {
+  for (const t of ['hoy', 'lib', 'rut', 'sem', 'cli', 'grp', 'dat']) {
     T('pestaña ' + t + ' existe', tab(t));
     const a = app();
     T('pestaña ' + t + ' sin NaN/undefined', !/NaN|undefined|\[object/.test(a));
@@ -17,8 +17,9 @@ H.run(({ w, d, clk, tab, app, S, T, K, errs, html }) => {
     T('estilo ' + s + ' aplicado', d.documentElement.dataset.style === s);
   }
   T('datos persistidos', S().clients.length == 3);
-  // Fisioterapia
-  tab('fis'); T('lista de lesiones', /Esguince tobillo/.test(app()));
+  // Fisioterapia (dentro de la ficha del paciente: Pacientes → paciente → Clínica → lesión)
+  T('ya no hay pestaña Fisioterapia en la navegación', !d.querySelector('[data-a=tab][data-k=fis]') && w.eval('typeof V.fis') == 'undefined');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k1]'); clk('[data-a=ptab][data-v=cli]'); T('lista de lesiones (Clínica)', /Esguince tobillo/.test(app()));
   clk('[data-a=fopen][data-id=f1]');
   T('detalle de lesión abre', /Datos de la lesión/.test(app()) && /Zona afectada/.test(app()));
   T('mapa corporal con silueta', d.querySelectorAll('svg .sil').length >= 6);

@@ -10,7 +10,8 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   tab('sem'); T('Nueva semana no falla', clk('[data-a=newweek]'));
   tab('rut'); T('rutinas con contenido', app().length > 50);
   // Fisio: crear, anotar, resumen, alta, reabrir
-  tab('fis'); set('#cs', 'k2'); set('#fn', 'Test rodilla'); clk('[data-a=fnew]'); s = S();
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=cli]'); clk('[data-a=pnl]'); set('#fn', 'Test rodilla'); clk('[data-a=fnew]'); s = S();
+  T('al guardar se abre la ficha de la lesión nueva dentro del paciente', w.eval('tab') == 'cli' && w.eval('ples') === true && s.cc == 'k2' && /Test rodilla/.test(d.querySelector('.lestit').textContent));
   T('lesión creada', s.clients.find(c => c.id == 'k2').cases.some(f => f.name == 'Test rodilla'));
   set('#fx', 'Nota de prueba'); set('#fp', '4'); clk('[data-a=fadd]'); s = S();
   const f = s.clients.find(c => c.id == 'k2').cases.find(f => f.name == 'Test rodilla');
