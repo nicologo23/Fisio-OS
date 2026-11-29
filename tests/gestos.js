@@ -227,7 +227,15 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   await new Promise(r => setTimeout(r, 250)); T('al terminar la animación se completa y se limpia', pt() == 'cli' && ev('GS.busy') === false && limpio());
   const mm2 = w.matchMedia; w.matchMedia = () => ({ matches: true }); reset(); tt = vivo(300, [250, 190, 100]); fin(100, tt);
   T('con «reducir movimiento» no hay animación: se completa al soltar (el arrastre sí sigue al dedo)', pt() == 'cli' && limpio()); w.matchMedia = mm2; ev('GS_T=0');
-  ev('GS_T=1'); T('la duración depende del trayecto que falta (más corto si falta poco)', ev('gsMs(0.1)') < ev('gsMs(0.9)') && ev('gsMs(0)') == 220 && ev('gsMs(1)') == 700 && ev('gsMs(2)') == 700); ev('GS_T=0');
+  // el asentado es un muelle amortiguado: parte del punto y la velocidad del dedo, no se pasa del destino y llega suave
+  const mu = (a0, a1, v0, s) => ev(`gsMuelle(${a0},${a1},${v0},${s},6.5)`), mm0 = [];
+  for (let s = 0; s <= 2.4; s += 0.02) mm0.push(mu(190, 390, 300, s));
+  T('muelle: empieza donde se soltó el dedo y llega al destino', Math.abs(mm0[0] - 190) < 1e-9 && Math.abs(mm0[mm0.length - 1] - 390) < 0.05);
+  T('muelle: siempre avanza hacia el destino, sin pasarse ni rebotar', mm0.every((v, i) => i == 0 || v >= mm0[i - 1] - 1e-9) && Math.max(...mm0) <= 390 + 1e-9);
+  T('muelle: sin tirón al soltar — la velocidad inicial es la del dedo (300 px/s) y no hay salto de posición', Math.abs((mu(190, 390, 300, 0.001) - 190) / 0.001 - 300) < 15);
+  T('muelle: con un tirón muy fuerte no se pasa del destino (la velocidad se limita)', Math.max(...[0, 0.01, 0.05, 0.1, 0.2, 0.4, 1].map(s => mu(190, 390, 99999, s))) <= 390 + 1e-9);
+  T('muelle: al cancelar vuelve a 0 sin cruzarlo, aunque el dedo se aleje', [0.05, 0.2, 0.5, 1, 2].every(s => mu(120, 0, -400, s) >= -1e-9 && mu(120, 0, 3000, s) >= -1e-9) && Math.abs(mu(120, 0, -400, 3)) < 0.1);
+  T('muelle: más suave que antes — a los 0,15 s aún falta más de la mitad del trayecto desde parado', mu(0, 300, 0, 0.15) < 150 && mu(0, 300, 0, 0.8) > 270);
 
   // j) listas en pantalla ancha: el ancho sigue al dedo
   ancho(1280); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();

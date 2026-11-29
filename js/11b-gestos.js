@@ -12,8 +12,8 @@
 // arrastrando ejercicios, ni si el dedo empieza sobre un deslizador, vídeo, gráfico, dibujo del cuerpo, tabla con scroll lateral o elemento con data-noswipe.
 const GS_ARRANQUE=12, GS_RATIO=2, GS_BORDE=28, GS_ESPERA=900, GS_ANCHO=1000, GS_BANDA=56, GS_BANDA_IN=40;
 const GS_FRAC=0.4, GS_VEL=0.45, GS_FRENO=0.2;       // completar al pasar el 40 % del ancho, o con velocidad ≥ 0,45 px/ms; resistencia (20 %) cuando no hay pantalla al otro lado
-const GS_DUR_MIN=220, GS_DUR_EXTRA=480;             // ms para terminar el movimiento: 220 + 480 × (trayecto que falta); más lento = valores mayores
-let GS_T=1;                                         // factor de duración (0 = sin animación; las pruebas y «reducir movimiento» lo anulan)
+const GS_OMEGA=7;                                   // rigidez del muelle con que se asienta la pantalla al soltar (1/s): menor = más lento y suave (7 ≈ 0,6 s la mayor parte del recorrido, ~1 s hasta quedar quieta); mayor = más rápido
+let GS_T=1;                                         // factor de tiempo (2 = el doble de lento; 0 = sin animación; las pruebas y «reducir movimiento» lo anulan)
 const GS_TABS=['hoy','cli','fis','grp'];   // pantallas principales (orden de la barra inferior)
 let GS={tok:0,x:0,y:0,ok:false,zona:'',eng:false,busy:false,lados:{},pts:[],dx:0}, gsBlur=0;
 // ¿Empieza un arrastre horizontal claro? (dx, dy en píxeles)
@@ -77,7 +77,6 @@ function gsAccion(dir,zona){
  return false}
 // ---- Pantalla vecina y movimiento que sigue al dedo ----
 const gsReducido=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const gsMs=r=>gsReducido()?0:Math.round((GS_DUR_MIN+GS_DUR_EXTRA*Math.max(0,Math.min(1,r)))*GS_T);
 // Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
 const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,fcol,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
 function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;fcol=s.fcol;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
@@ -100,32 +99,36 @@ function gsVecinoDOM(sel,k){
   n.setAttribute('inert','');n.setAttribute('aria-hidden','true');n.classList.add('gsn');return n}
  catch(e){return null}
  finally{gsRest(snap);window.scrollTo=sc;sb.remove()}}
-// Mueve valores de 0 a 1 (o al revés) con una curva suave (para las listas, que cambian de ancho)
-function gsAnimar(d,h,ms,fn,fin){
- if(!ms||typeof requestAnimationFrame!='function'){fn(h);fin();return}
- const t0=performance.now(),ease=x=>1-Math.pow(1-x,3);
- (function paso(now){const x=Math.min(1,(now-t0)/ms);fn(d+(h-d)*ease(x));if(x<1)requestAnimationFrame(paso);else fin()})(t0)}
-const gsEn=(fin,ms)=>ms?setTimeout(fin,ms):fin();    // espera ms y termina (sin espera si no hay animación)
+// Asentado con un muelle amortiguado (sin rebote): parte de donde soltó el dedo y con la velocidad que llevaba (sin tirones) y se frena con suavidad hasta el destino.
+// Posición a los t segundos: a0 = punto de partida, a1 = destino, v0 = velocidad inicial (px/s, positiva = hacia a1), w = rigidez.
+function gsMuelle(a0,a1,v0,t,w){w=w||GS_OMEGA;const A=a0-a1,s=A<0?1:-1,m=Math.abs(A);
+ const hacia=v0*s;                                   // velocidad hacia el destino (negativa = se aleja)
+ v0=hacia>0?s*Math.min(hacia,0.9*w*m):-s*Math.min(-hacia,2*w*m);   // con tope: así nunca se pasa del destino
+ return a1+(A+(v0+w*A)*t)*Math.exp(-w*t)}
+const gsFrame=f=>typeof requestAnimationFrame=='function'?requestAnimationFrame(f):setTimeout(()=>f(performance.now()),16);
+function gsAsentar(m,a0,a1,v0,fin){
+ if(a0===a1||!(GS_T>0)||gsReducido()){m.mover(a1);fin();return}
+ const w=GS_OMEGA/GS_T,t0=performance.now();
+ (function paso(now){const t=Math.max(0,(now-t0)/1000),x=gsMuelle(a0,a1,v0,t,w);
+  if(Math.abs(x-a1)<1.5||t>12/w){m.mover(a1);fin();return}
+  m.mover(x);gsFrame(paso)})(t0)}
 const gsLadoDirecto=(dir,sel)=>({k:'directo',dir,sel,W:1,mover(){},frac:()=>0,reset(){},limpiar(){}});
 const gsSinEstilo=e=>{if(e&&e.getAttribute&&e.getAttribute('style')==='')e.removeAttribute('style')};   // no dejar style="" suelto
 const gsPx=el=>{const r=el&&el.getBoundingClientRect?el.getBoundingClientRect().width:0;return r||0};
 // «Lado» = lo que pasa al arrastrar hacia una dirección. dir: +1 = dedo a la izquierda (siguiente), −1 = a la derecha (anterior / atrás).
-// Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), soltar(completar,ms,fin), reset(), limpiar().
+// Cada lado sabe: mover(a) (a = píxeles arrastrados en su dirección), frac(a), reset(), limpiar(ok). El asentado final lo hace gsAsentar (muelle) llamando a mover(a).
 function gsLadoSlide(dir,L,n,W,sel){
  const tr=x=>'translate3d('+x+'px,0,0)',m={k:'slide',dir,W,sel};
  m.mover=a=>{a=Math.max(0,Math.min(W,a));n.style.display='';L.style.transform=tr(-dir*a);n.style.transform=tr(dir*(W-a))};
  m.frac=a=>a/W;
  m.reset=()=>{L.style.transform='';n.style.display='none'};
- m.soltar=(ok,ms,fin)=>{const tt=ms?'transform '+ms+'ms cubic-bezier(.22,.8,.3,1)':'';L.style.transition=n.style.transition=tt;
-  L.style.transform=tr(ok?-dir*W:0);n.style.transform=tr(ok?0:dir*W);gsEn(fin,ms)};
- m.limpiar=()=>{L.style.transform=L.style.transition='';gsSinEstilo(L);n.remove()};
+ m.limpiar=()=>{L.style.transform='';gsSinEstilo(L);n.remove()};
  n.style.display='none';return m}
 function gsLadoFreno(dir,L){      // no hay pantalla de ese lado: el contenido se resiste un poco y vuelve
  const m={k:'freno',dir,W:1};
  m.mover=a=>{if(L)L.style.transform='translate3d('+(-dir*Math.min(a*GS_FRENO,48))+'px,0,0)'};
  m.frac=()=>0;m.reset=()=>{if(L)L.style.transform=''};
- m.soltar=(ok,ms,fin)=>{if(L){L.style.transition=ms?'transform '+Math.min(ms,260)+'ms cubic-bezier(.22,.8,.3,1)':'';L.style.transform=''}gsEn(fin,Math.min(ms,260))};
- m.limpiar=()=>{if(L){L.style.transform=L.style.transition='';gsSinEstilo(L)}};return m}
+ m.limpiar=()=>{if(L){L.style.transform='';gsSinEstilo(L)}};return m}
 function gsLadoLista(dir,sp,pl,mostrar){   // lista de pacientes/lesiones en pantalla ancha: su ancho sigue al dedo
  const m={k:'lista',dir,mostrar},gap=20;
  if(mostrar)sp.classList.remove('pcol');
@@ -135,7 +138,6 @@ function gsLadoLista(dir,sp,pl,mostrar){   // lista de pacientes/lesiones en pan
  m.mover=a=>pon(mostrar?Math.min(1,a/W):Math.max(0,1-a/W));
  m.frac=a=>mostrar?Math.min(1,a/W):Math.min(1,a/W);
  m.reset=()=>pon(mostrar?0:1);
- m.soltar=(ok,ms,fin)=>gsAnimar(m.p,(ok?mostrar:!mostrar)?1:0,ms,pon,fin);
  m.limpiar=ok=>{const abierta=ok?mostrar:!mostrar;   // estado final de la lista
   if(sp.isConnected){sp.classList.toggle('pcol',!abierta);sp.classList.remove('gsdr');sp.style.gridTemplateColumns=sp.style.columnGap='';sp.style.removeProperty('--gsw');gsSinEstilo(sp)}};
  return m}
@@ -198,7 +200,8 @@ function gsSoltar(cancelado){
  const q=GS.pts,u=q[q.length-1];let o=q[0];for(let i=q.length-1;i>=0;i--){if(u.t-q[i].t>=60){o=q[i];break}}
  const v=u.t>o.t?(u.x-o.x)/(u.t-o.t)*(dx<0?-1:1):0;
  const f=l.frac(a),ok=!cancelado&&(l.k=='slide'||l.k=='lista')&&v>-GS_VEL&&(f>=GS_FRAC||(v>=GS_VEL&&a>=24));
- const resta=ok?1-f:f;
- const tok=++GS.tok;l.soltar(ok,gsMs(resta),()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
- setTimeout(()=>{if(GS.busy&&GS.tok==tok){GS.tok++;gsFin(l,false,dir)}},2000)}   // seguro: si algo impide terminar, se vuelve atrás
+ // se asienta desde donde está el dedo y con su velocidad (px/s en el sentido del arrastre; solo si va hacia el destino)
+ const a0=l.k=='freno'?Math.min(a,48/GS_FRENO):a,a1=ok?l.W:0,v0=l.k=='freno'?0:(ok?Math.max(v,0):Math.min(v,0))*1000;
+ const tok=++GS.tok;gsAsentar(l,a0,a1,v0,()=>{if(GS.tok==tok)gsFin(l,ok,dir)});
+ setTimeout(()=>{if(GS.busy&&GS.tok==tok){GS.tok++;gsFin(l,false,dir)}},3000)}   // seguro: si algo impide terminar, se vuelve atrás
 document.addEventListener('focusout',ev=>{if(gsCampo(ev.target))gsBlur=Date.now()});
