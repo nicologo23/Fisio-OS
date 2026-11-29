@@ -1,4 +1,4 @@
-// Gestos de deslizar (js/11b-gestos.js): cambio de pestaña de la ficha, volver a la lista / mostrarla / minimizarla, Fisioterapia, y todas las protecciones
+// Gestos de deslizar (js/11b-gestos.js): subpestañas de la ficha, pantallas principales (según la zona donde empieza el dedo), volver a la lista / mostrarla / minimizarla (franja del borde), Fisioterapia, y todas las protecciones
 // para no cambiar de pantalla por accidente (escribiendo, bordes, deslizador, paneles de edición, etc.). Eventos táctiles simulados (jsdom no tiene dedos).
 const { open } = require('./lib.js');
 const H = open({});
@@ -25,7 +25,8 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   izq(); T('en la última pestaña no pasa nada más', pt() == 'sal' && ev('pdet') === true);
   der(); T('deslizar a la derecha: Salto → Progreso', pt() == 'pro'); der(); der(); der(); T('… hasta Resumen', pt() == 'res');
   der(); T('a la derecha en la primera pestaña: vuelve a la lista de pacientes', ev('pdet') === false && !!d.querySelector('#plist'));
-  der(); T('con la lista a pantalla completa no hace nada', ev('pdet') === false && pt() == 'res');
+  der({ t: d.querySelector('#plist') }); T('con la lista a pantalla completa, deslizar a la derecha lleva a la pantalla principal anterior (Hoy)', ev('tab') == 'hoy');
+  tab('cli');
   clk('#plist [data-a=selc][data-id=k2]'); reset();
   T('al animar se pone y se quita la clase de movimiento', (izq(), d.getElementById('app').classList.contains('gsl')) && (await new Promise(r => setTimeout(() => r(!d.getElementById('app').classList.contains('gsl')), 400))));
 
@@ -74,32 +75,70 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   tch('touchstart', 300, 300, d.getElementById('zzr')); tch('touchend', 100, 300, d.getElementById('zzr')); T('empezando en el deslizador, el gesto completo no cambia de pestaña', pt() == 'res');
   [eR, eS, eB, eV, eN, eT, eG, eO, eO2].forEach(e => e.remove());
 
-  // ---- 4. Pantalla ancha (iPad horizontal / ordenador) ----
-  ancho(1280); reset();
-  T('ancho: la lista está visible', ev('pcol') === false);
-  der(); T('a la derecha en la primera pestaña con la lista visible: no hace nada', pt() == 'res' && ev('pcol') === false);
-  izq({ t: d.querySelector('.pane-l') }); T('a la izquierda sobre la lista: se minimiza', ev('pcol') === true);
-  izq({ t: d.querySelector('.pane-r') ? d.querySelector('.pane-r') : d.getElementById('app') }); T('a la izquierda sobre la ficha: siguiente pestaña (la lista sigue minimizada)', pt() == 'cli' && ev('pcol') === true);
-  der(); T('a la derecha: pestaña anterior', pt() == 'res' && ev('pcol') === true);
-  der(); T('a la derecha en la primera pestaña con la lista minimizada: la muestra', ev('pcol') === false && pt() == 'res');
-  izq(); der({ t: d.querySelector('.pane-l') }); T('a la derecha sobre la lista (con la lista visible) no hace nada raro', pt() == 'cli' || pt() == 'res');
-  reset(); izq(); izq(); T('ancho: sigue cambiando de pestañas con la lista visible', pt() == 'ej');
+  // ---- 4. Zonas: pantallas principales (Hoy · Pacientes · Fisioterapia · Grupos) ----
+  ancho(390); const T_ = () => ev('tab'), en = (k) => { tab(k); ev('gsBlur=0'); };
+  en('hoy'); izq({ t: d.getElementById('app') }); T('Hoy: a la izquierda → Pacientes (lista)', T_() == 'cli' && ev('pdet') === false);
+  izq({ t: d.querySelector('#plist') }); T('Pacientes (lista): a la izquierda → Fisioterapia', T_() == 'fis');
+  izq({ t: d.getElementById('app') }); T('Fisioterapia (lista): a la izquierda → Grupos', T_() == 'grp');
+  izq({ t: d.getElementById('app') }); T('Grupos: a la izquierda no hay más pantallas', T_() == 'grp');
+  der({ t: d.getElementById('app') }); T('Grupos: a la derecha → Fisioterapia', T_() == 'fis');
+  der({ t: d.getElementById('app') }); T('Fisioterapia (lista): a la derecha → Pacientes', T_() == 'cli');
+  der({ t: d.querySelector('#plist') }); T('Pacientes (lista): a la derecha → Hoy', T_() == 'hoy');
+  der({ t: d.getElementById('app') }); T('Hoy: a la derecha no hay pantalla anterior', T_() == 'hoy');
+  izq({ t: d.getElementById('top') }); T('empezando en el título de la pantalla también cambia de pantalla', T_() == 'cli');
+  // Ficha del paciente: la cabecera (nombre) cambia de pantalla principal; las subpestañas y el contenido cambian de subpestaña
+  clk('#plist [data-a=selc][data-id=k2]'); reset();
+  izq({ t: d.getElementById('pcab') }); T('ficha: deslizar a la izquierda sobre el nombre del paciente → Fisioterapia (no cambia de subpestaña)', T_() == 'fis');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+  der({ t: d.getElementById('pcab') }); T('ficha: a la derecha sobre el nombre → Hoy', T_() == 'hoy');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+  izq({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas → siguiente subpestaña', T_() == 'cli' && pt() == 'cli');
+  der({ t: d.querySelector('.segc.ptabs') }); T('ficha: sobre las subpestañas a la derecha → anterior', T_() == 'cli' && pt() == 'res');
+  izq({ t: d.querySelector('.pane-r .card') || d.querySelector('.pane-r') }); T('ficha: sobre el contenido → siguiente subpestaña', T_() == 'cli' && pt() == 'cli');
+  reset(); izq({ t: d.querySelector('.dh') }); T('ficha: sobre la fila de botones superior (‹ Pacientes, Editar datos) → pantalla principal', T_() == 'fis');
+  // Fuera del contenido (barra de navegación) y protecciones en las pantallas principales
+  en('hoy'); const nb = d.querySelector('#nav [data-a=tab][data-k=cli]') || d.querySelector('#nav button'); izq({ t: nb }); T('empezando sobre la barra de navegación no hace nada', T_() == 'hoy');
+  const cp = d.createElement('input'); cp.type = 'text'; d.getElementById('app').appendChild(cp); cp.focus(); izq({ t: d.getElementById('app') }); T('Hoy: con el cursor en un campo de texto no cambia de pantalla', T_() == 'hoy'); cp.blur(); cp.remove(); ev('gsBlur=0');
+  ev("masOn=true"); izq({ t: d.getElementById('app') }); T('con el panel «Más» abierto no cambia de pantalla', T_() == 'hoy'); ev('masOn=false');
+  en('lib'); izq({ t: d.getElementById('app') }); T('Biblioteca (herramientas): sin gestos de pantalla principal', T_() == 'lib');
+  en('cli'); clk('#plist [data-a=selc][data-id=k2]'); ev("pedit=true;render()"); izq({ t: d.getElementById('pcab') }); T('con «Editar datos» abierto, ni siquiera desde el nombre cambia de pantalla', T_() == 'cli'); reset();
 
-  // ---- 5. Fisioterapia ----
-  ancho(390); tab('fis'); ev("st.fcase=null;fcol=false;render()");
-  T('Fisioterapia sin lesión abierta: deslizar no hace nada', (der(), true) && !ev('st.fcase'));
+  // ---- 5. Pantalla ancha (iPad horizontal): franja del borde entre lista/barra lateral y ficha ----
+  ancho(1280); tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset();
+  const stub = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
+  const borde = (x0, x1) => { const pr = stub(); desliza(x0, x1, { t: d.querySelector('.pane-l') || pr }) };
+  T('ancho: la lista está visible', ev('pcol') === false);
+  borde(430, 330); T('borde con la lista visible: a la izquierda → se minimiza', ev('pcol') === true && T_() == 'cli' && pt() == 'res');
+  borde(430, 330); T('borde con la lista minimizada: a la izquierda no hace nada', ev('pcol') === true);
+  borde(400, 520); T('borde con la lista minimizada: a la derecha → se muestra', ev('pcol') === false);
+  borde(400, 520); T('borde con la lista visible: a la derecha no hace nada', ev('pcol') === false);
+  stub(); const zn = x => ev(`gsZona(document.querySelector('.pane-l'),${x})`);
+  T('la franja del borde va de 40 px antes del panel de la ficha a 28 px dentro (380–448)', zn(379) == 'main' && zn(380) == 'borde' && zn(448) == 'borde' && zn(449) == 'main');
+  izq(); T('ancho: fuera de la franja, a la izquierda sobre la ficha → siguiente subpestaña', pt() == 'cli' && ev('pcol') === false);
+  der(); der({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista, a la derecha → pantalla principal anterior (Hoy)', T_() == 'hoy');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); izq({ t: d.querySelector('.pane-l') }); T('ancho: sobre la lista (fuera de la franja), a la izquierda → Fisioterapia', T_() == 'fis');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); reset(); ev('pcol=true;render()'); der(); T('ancho: a la derecha en la primera subpestaña con la lista minimizada también la muestra', ev('pcol') === false && pt() == 'res');
+  reset(); izq(); izq(); T('ancho: sigue cambiando de subpestañas con la lista visible', pt() == 'ej');
+
+  // ---- 6. Fisioterapia ----
+  ancho(390); tab('fis'); ev("st.fcase=null;fcol=false;render()"); ev('gsBlur=0');
+  T('Fisioterapia sin lesión abierta: deslizar sobre el detalle vacío no abre nada', (der(), true) && !ev('st.fcase'));
   ev("st.cc=st.clients.find(c=>(c.cases||[]).length).id;save()"); const idF = ev("cc().cases[0].id");
   ev(`st.fcase=${JSON.stringify(idF)};render()`);
   T('móvil: con una lesión abierta', !!ev('st.fcase'));
-  der(); T('móvil: deslizar a la derecha vuelve a la lista de lesiones', !ev('st.fcase'));
-  ev(`st.fcase=${JSON.stringify(idF)};render()`); izq(); T('móvil: a la izquierda no hace nada', !!ev('st.fcase'));
+  der(); T('móvil: deslizar a la derecha sobre la lesión vuelve a la lista de lesiones', !ev('st.fcase') && T_() == 'fis');
+  ev(`st.fcase=${JSON.stringify(idF)};render()`); izq(); T('móvil: a la izquierda sobre la lesión no hace nada', !!ev('st.fcase') && T_() == 'fis');
+  der({ t: d.querySelector('.dh') }); T('móvil: sobre la cabecera de la lesión → pantalla principal anterior (Pacientes)', T_() == 'cli'); tab('fis'); ev(`st.fcase=${JSON.stringify(idF)};render()`);
   ev("fe={}"); der(); T('móvil: editando una anotación no se activa', !!ev('st.fcase')); ev('fe=null');
   ancho(1280); ev("fcol=false;render()");
-  izq({ t: d.querySelector('.pane-l') }); T('ancho: a la izquierda sobre la lista de lesiones la minimiza', ev('fcol') === true);
-  der(); T('ancho: a la derecha con la lista minimizada y una lesión abierta la muestra', ev('fcol') === false);
+  const stubF = () => { const pr = d.querySelector('.pane-r'); pr.getBoundingClientRect = () => ({ left: 420, right: 1200, top: 0, bottom: 800, width: 780, height: 800 }); return pr };
+  desliza(430, 330, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista de lesiones visible: a la izquierda → se minimiza', ev('fcol') === true);
+  desliza(400, 520, { t: (stubF(), d.querySelector('.pane-l')) }); T('ancho: borde con la lista minimizada: a la derecha → se muestra', ev('fcol') === false);
+  ev("fcol=true;render()"); der(); T('ancho: a la derecha sobre la lesión con la lista minimizada también la muestra', ev('fcol') === false);
+  izq({ t: d.querySelector('.pane-l') }); T('ancho: a la izquierda sobre la lista de lesiones (fuera de la franja) → Grupos', T_() == 'grp');
 
-  // ---- 6. Otras pantallas ----
-  tab('hoy'); ev('render()'); izq(); T('en Hoy no hace nada', ev('tab') == 'hoy'); tab('lib'); izq(); T('en Biblioteca no hace nada', ev('tab') == 'lib');
+  // ---- 7. Otras pantallas ----
+  en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
   tab('cli'); ancho(1024);
   T('sin errores de JavaScript', errs.length == 0, errs.join(' | '));
 });

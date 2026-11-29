@@ -340,4 +340,4 @@ button.plink{min-height:0;padding:0;background:transparent;color:var(--ac);font-
 
 /* Gestos de deslizar (js/11b-gestos.js): pequeño desplazamiento del panel al cambiar de pestaña */
 @keyframes gsl{from{opacity:.5;transform:translateX(22px)}to{opacity:1;transform:none}}@keyframes gsr{from{opacity:.5;transform:translateX(-22px)}to{opacity:1;transform:none}}
-#app.gsl .pane-r{animation:gsl .22s ease-out}#app.gsr .pane-r{animation:gsr .22s ease-out}@media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r{animation:none}}
+#app.gsl .pane-r{animation:gsl .22s ease-out}#app.gsr .pane-r{animation:gsr .22s ease-out}#app.gml>*:not(.fab){animation:gsl .22s ease-out}#app.gmr>*:not(.fab){animation:gsr .22s ease-out}@media (prefers-reduced-motion:reduce){#app.gsl .pane-r,#app.gsr .pane-r,#app.gml>*,#app.gmr>*{animation:none}}
