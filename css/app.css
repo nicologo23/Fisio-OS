@@ -358,3 +358,29 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .lestit{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:6px 4px 12px}.lestit b{font-size:20px;line-height:1.25}.lestit .mut{font-size:14px}
 .pmq{margin:0 0 12px}
 .zdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+/* Editor de dibujo propio (js/03b-dibujo.js) */
+.dzov{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--tx);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 16px)}
+.dzp{max-width:520px;margin:0 auto}
+.dzbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.dzn{text-align:center;margin:2px 0 8px;font-size:14px}
+.dzseg{margin:0 auto 8px;max-width:320px}
+.dzc{position:relative;width:min(100%,360px,52vh);aspect-ratio:1;margin:0 auto;color:var(--tx);background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--bd);touch-action:none;-webkit-user-select:none;user-select:none}
+.dzc svg{position:absolute;inset:0;width:100%;height:100%}
+.dzg{position:absolute;inset:0;opacity:.18;pointer-events:none}
+.dzf{position:absolute;inset:0;pointer-events:none}
+.dzo{touch-action:none;-webkit-touch-callout:none}
+.dzo g{cursor:grab}
+.dzhit{fill:transparent}
+.dzdot{fill:var(--ac);stroke:var(--card);stroke-width:1}
+.dzdot.b{fill:var(--card);stroke:var(--ac);stroke-width:1.2}
+.dzay{font-size:12px;margin:8px 2px}
+.dzr{margin:6px 0;align-items:flex-end}
+.dzr label:not(.lb){font-size:14px;display:flex;gap:6px;align-items:center}
+.dzprev{display:flex;align-items:center;gap:12px;margin-top:10px}
+.dzprev .fig.an{width:96px;margin:0}
+.dzconf{margin:6px 0}
+.dzov button[disabled]{opacity:.4}
+.dzov select{max-width:100%}
+.dzr .lb{flex:1 1 150px;min-width:0}
+.dzr .lb select{width:100%}
+.lb select{max-width:100%}

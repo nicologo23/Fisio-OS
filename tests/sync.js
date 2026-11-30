@@ -261,6 +261,11 @@ function crearNube() {
   T('colores del mapa corporal: llegan a otro dispositivo junto con las zonas', JSON.stringify(Y.S().clients[0].cases[0].zlv) == '{"rodilla-D":3}' && JSON.stringify(Y.S().clients[0].cases[0].zones) == '["rodilla-D","tobillo-D"]');
   await edit(Y, "{const f=st.clients[0].cases[0];f.zlv['tobillo-D']=1;save()}"); await sync(Y); await sync(X);
   T('… y un cambio de color hecho allí vuelve al primero', JSON.stringify(X.S().clients[0].cases[0].zlv) == '{"rodilla-D":3,"tobillo-D":1}');
+  // Dibujo propio de un ejercicio (clave opcional pz del override, v-28): viaja entre dispositivos y se dibuja allí
+  await edit(X, "{st.ov.s33=Object.assign({},st.ov.s33,{pz:[[8,108,111,25,-3,-33.8,-64.5,90,0,5,0,0],[30,90,90,72,-12,5.6,-115.8,90,0,5,0,0]]});save()}"); await sync(X); await sync(Y);
+  T('dibujo propio del editor: llega a otro dispositivo y allí se usa para dibujar', JSON.stringify(Y.S().ov.s33.pz) == JSON.stringify(X.S().ov.s33.pz) && Y.w.eval("arch(byId('s33'))") == 'pz');
+  await edit(Y, "{const o=Object.assign({},st.ov.s33);delete o.pz;Object.keys(o).length?st.ov.s33=o:delete st.ov.s33;save()}"); await sync(Y); await sync(X);
+  T('… y quitarlo allí lo quita también en el primero (vuelve el dibujo de serie)', X.S().ov.s33 === undefined && X.w.eval("arch(byId('s33'))") == 'bulgara');
   await sync(Z);
   const D3 = [X, Y, Z]; const conf0 = X.S().conflicts.length;
   for (let i = 0; i < 45; i++) {
