@@ -28,7 +28,7 @@ function open(opts = {}) {
       if (opts.before) opts.before(w);   // gancho para que una prueba prepare la ventana (p. ej. simular Google)
       if (seed) w.localStorage.setItem('plan_v1', JSON.stringify(demo()));   // la app lo importa a IndexedDB al arrancar
       for (const k in ls) w.localStorage.setItem(k, ls[k]);
-      w.localStorage.setItem('plan_bk', new Date().toISOString().slice(0, 10));
+      w.localStorage.setItem('plan_bk', (d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date()));
       w.addEventListener('error', e => errs.push(e.message));
       w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
       w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; // jsPDF 4.x las necesita

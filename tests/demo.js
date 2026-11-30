@@ -1,5 +1,6 @@
 // Datos de ejemplo para capturas y pruebas (NO son datos reales)
-const ago=k=>new Date(Date.now()-k*864e5).toISOString().slice(0,10);
+const LOC=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); // fecha LOCAL (la app usa la hora local, no UTC)
+const ago=k=>LOC(new Date(Date.now()-k*864e5));
 const mkc=(id,name,o,c,type,act,con,mo,z,entries,extra)=>Object.assign({id,name,status:c?'Alta':'Activa',closed:c||undefined,dx:'',type,act,contact:con,moment:mo,zones:z,opened:o,entries:entries||[]},extra||{});
 const en=(d,t,x,p,meas)=>({id:'n'+d+t,n:Date.parse(d),date:d,type:t,text:x,pain:p==null?'':String(p),meas:meas||[]});
 module.exports=function(){const it=(e,s,r,l)=>({e,sets:s,reps:r,hold:30,rest:90,load:l||'',note:''});

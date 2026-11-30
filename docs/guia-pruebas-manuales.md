@@ -147,3 +147,11 @@ Solo cuando las pruebas 1–8 estén en **Bien** en los tres dispositivos y haya
 - «+ Polea», «+ Cable»: el cable empieza en la polea y acaba en la mano; en la animación de dos posturas se estira siguiendo la mano. Cambia «termina en» a tobillo o punto libre.
 - «+ Cajón» / «+ Banco»: arrástralos (se apoyan en el suelo) y cambia el tamaño con el punto de la esquina; «+ Cadena» se ve con eslabones.
 - Guarda, sal y reabre: la pelvis, los objetos y el dibujo de la tarjeta deben salir igual. En un dispositivo sin actualizar se verá el dibujo de serie.
+
+### Biblioteca en español (v-31)
+- Biblioteca: **todos** los ejercicios (también los tuyos) salen con nombre en español y, **debajo y en pequeño, el nombre en inglés**.
+- Editar un ejercicio → campo «Nombre en inglés»: cámbialo, sal del campo y comprueba que se actualiza la tarjeta y que el dibujo no cambia; déjalo vacío y vuelve el original. «Crear ejercicio propio» tiene también «Nombre en inglés (opcional)».
+- Busca «squat» y «sentadilla»: salen las mismas sentadillas. Busca «hamstring» e «isquiotibiales», «dumbbell» y «mancuernas», «cable» y «polea». Escribe sin tildes («traccion», «nordico»): también funciona.
+- La etiqueta de material de cada ejercicio (Mancuernas, Barra, Polea, Peso corporal…) ya no sale en inglés.
+- Los dibujos son exactamente los de antes (abre 6-8 ejercicios de distintos grupos y compara con el iPhone sin actualizar si lo tienes a mano).
+- Una rutina o plan que ya tenías con ejercicios de la biblioteca sigue igual, ahora con los nombres en español. En «Editar» de una rutina asignada, «Añadir ejercicio» busca en español y en inglés.

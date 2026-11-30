@@ -10,7 +10,15 @@ const fnOf=e=>e.f||FOV[e.n]||GF[e.g]||'Otra';
 let st={custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},tab='hoy',fq='',fg='',ff='',ft=[],fj=[],ed=null,fpan=false,lim=60,delArm=null,showTxt='',fe=null,fdraft={d:'',t:'Evaluación',p:'',x:'',m:[],mk:'Rango de movimiento',ms:'',mu:'°'},fopt={v:0,t:1,p:1,n:0},fsrec='',fsum='',gper='1y',gfrom='',gto='';
 function fixCases(){try{const TM={'Ligamentosa / articular':'Ligamentosa','Meniscal / cartilaginosa':'Articular','Contusión':'Otra','Sobrecarga':'Otra'};st.clients.forEach(c=>(c.cases||[]).forEach(f=>{if(f.status=='En seguimiento')f.status='Activa';if(f.area){if(!String(f.name).toLowerCase().includes(String(f.area).toLowerCase()))f.name+=' - '+f.area;delete f.area}if(TM[f.type])f.type=TM[f.type];if(f.mech!==undefined){if(!f.contact)f.contact=f.mech=='Con contacto'?'Con contacto':f.mech?'Sin contacto':'';delete f.mech}if(f.ctx!==undefined)delete f.ctx}))}catch(e){}}
 let _all=null;const save=()=>{_all=null;Datos.programar(()=>st)};
-const seed=LIB.map(x=>({id:x[0],n:x[1],g:x[2],f:x[3],e:x[4],a:x[5],m:x[6],i:x[7],c:x[8]||[],j:x[9]||[]}));
+const NM0={s10:'Back squat (sentadilla trasera)'};// nombre antiguo con el que se eligió el dibujo antes de renombrar
+const seed=LIB.map(x=>({id:x[0],n:x[1],g:x[2],f:x[3],e:x[4],a:x[5],m:x[6],i:x[7],c:x[8]||[],j:x[9]||[],en:x[10]||'',nm:(x[0][0]=='d'&&x[10])||NM0[x[0]]||x[1]}));
+// Nombre original en inglés (`nm` = nombre fijo con el que se eligen los dibujos y las reglas; no cambia aunque se edite `n` o `en`)
+const nl=e=>e.nm||e.en||e.n;
+// Material y músculos de serie vienen en inglés: se enseñan en español y se buscan en los dos idiomas
+const EQES={'Body only':'Peso corporal','Machine':'Máquina','Other':'Otro','Foam roll':'Rodillo (foam roller)','Kettlebells':'Pesa rusa','Dumbbell':'Mancuernas','Cable':'Polea','Barbell':'Barra','Bands':'Bandas elásticas','Medicine ball':'Balón medicinal','Exercise ball':'Pelota de ejercicio','E-z curl bar':'Barra Z'};
+const MUES={abdominals:'abdominales',hamstrings:'isquiotibiales',calves:'gemelos',shoulders:'hombros',adductors:'aductores',glutes:'glúteos',quadriceps:'cuádriceps',biceps:'bíceps',forearms:'antebrazos',abductors:'abductores',triceps:'tríceps','lower back':'zona lumbar',traps:'trapecios','middle back':'espalda media',lats:'dorsales',chest:'pecho',neck:'cuello'};
+const eqEs=s=>EQES[s]||s||'',muEs=m=>String(m||'').split(/,\s*/).filter(Boolean).map(x=>MUES[x]||x).join(', ');
+const exHay=e=>String([e.n,e.en,eqEs(e.e),e.e,muEs(e.m),e.m].filter(Boolean).join(' ')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const all=()=>_all||(_all=seed.concat(st.custom).map(e=>st.ov[e.id]?Object.assign({},e,st.ov[e.id]):e));
 const byId=id=>all().find(e=>e.id===id);
 const cur=()=>st.routines.find(r=>r.id===st.active)||st.routines[0];
@@ -18,4 +26,4 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${esc(x)}</option>`).join('');
 function flash(t){const m=$('#msg');m.textContent=t;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,1400)}
-const APPV='2026.11.30-30';
+const APPV='2026.12.01-31';

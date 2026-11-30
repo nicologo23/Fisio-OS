@@ -390,3 +390,5 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .dzch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .dzch button{padding:6px 10px;font-size:14px}
 .dzch button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+
+.exe{font-size:12px;margin:-1px 0 1px;line-height:1.25}
