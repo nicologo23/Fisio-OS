@@ -15,7 +15,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const arrastra = (h, u, v) => {
     const o = d.getElementById('dzo'); o.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
     const g = d.querySelector(`#dzo [data-h=${h}]`), P = (t, x, y) => g.dispatchEvent(new w.MouseEvent(t, { bubbles: true, clientX: x, clientY: y }));
-    const J = ev('dzJ(dz.f[dz.t])'), q = J[h], tr = J;
+    const J = ev('(dzF()?dzJF:dzJ)(dz.f[dz.t])'), q = J[h] || (h == 'P' ? J.H : null), tr = J;
     P('pointerdown', q[0] * tr.z + tr.dx, q[1] * tr.z + tr.dy);
     const m = d.getElementById('dzo'); // sigue siendo el mismo elemento durante el arrastre
     P('pointermove', (u + (q[0] * tr.z + tr.dx)) / 2, (v + (q[1] * tr.z + tr.dy)) / 2); P('pointermove', u, v);
@@ -23,7 +23,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   };
 
   // ---- 1. Validación y geometría (funciones puras) ----
-  const ok = z => ev(`pzOk(${JSON.stringify(z)})`);
+  const ok = z => ev(`pzOk(${JSON.stringify(z)})`), ok2 = (z, v) => ev(`pzOk(${JSON.stringify(z)},${JSON.stringify(v)})`);
   T('pzOk acepta una o dos posturas con números', ok([[0, 10, 10, 0, 0]]) && ok([[0, 10, 10, 0, 0, 0, 0, 90, 14, 2, 0, 0], [30, 90, 90, 80, -10]]));
   T('pzOk rechaza lo dañado: vacío, 3 posturas, texto, NaN, demasiado corto, caja/altura fuera de rango, no array', !ok([]) && !ok([[0, 1, 1, 1, 1], [0, 1, 1, 1, 1], [0, 1, 1, 1, 1]]) && !ok([['a', 1, 1, 1, 1]]) && !ok([[0, 1, 1, 1, null]]) && !ok([[0, 1, 1]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 0, 99]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 99, 0]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 0, 1.5]]) && !ok('x') && !ok(null) && !ok(undefined) && !ok({ a: 1 }));
   T('una postura corta se completa con valores razonables (pzNorm)', JSON.stringify(ev('pzNorm([0,10,10,0,0])')) == '[0,10,10,0,0,0,0,90,0,0,0,0]');
@@ -51,8 +51,8 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
 
   // ---- 3. Abrir el editor desde la tarjeta ----
   T('el editor de ejercicio tiene el botón «Dibujar postura» y no «Quitar dibujo propio» (aún no hay)', (tab('lib'), set('#q', 'Sentadilla búlgara'), clk(`[data-a=edit][data-id=${ID}]`), !!d.querySelector(`[data-a=dzopen][data-id=${ID}]`) && !d.querySelector('[data-a=dzquit]')));
-  T('abre el editor a pantalla completa con el dibujo actual como punto de partida (2 posturas)', abre() && !!d.getElementById('dz') && dz('two') === true && dz('f.length') == 2 && JSON.stringify(dz('f[0]')) == JSON.stringify(ev(`pzNorm(PO.bulgara[0])`)));
-  T('hay 9 puntos para arrastrar (cabeza, hombro, codo, mano, rodilla y pie de cada pierna, punta del pie) y pestañas Inicio/Final', d.querySelectorAll('#dzo [data-h]').length == 9 && /Inicio/.test(d.getElementById('dz').textContent) && /Final/.test(d.getElementById('dz').textContent));
+  T('abre el editor a pantalla completa con el dibujo actual como punto de partida (2 posturas)', abre() && !!d.getElementById('dz') && dz('two') === true && dz('f.length') == 2 && JSON.stringify(dz('f[0].slice(0,12)')) == JSON.stringify(ev(`pzNorm(PO.bulgara[0])`)) && dz('f[0].length') == 13);
+  T('hay 10 puntos para arrastrar (pelvis, cabeza, hombro, codo, mano, rodilla y pie de cada pierna, punta del pie) y pestañas Inicio/Final', d.querySelectorAll('#dzo [data-h]').length == 10 && /Inicio/.test(d.getElementById('dz').textContent) && /Final/.test(d.getElementById('dz').textContent));
   T('el muñeco se dibuja con el mismo frame() de la app y se ve la otra postura de fondo', d.querySelectorAll('#dzf svg').length == 1 && d.querySelectorAll('#dzg svg').length == 1);
   T('la vista previa de la biblioteca está dentro del editor', d.querySelectorAll('#dzp .fig svg').length == 2);
   T('al abrir no se ha tocado ningún dato', ov(ID) === undefined);
@@ -85,7 +85,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('la caja se ve en el dibujo (el banco bajo el pie trasero)', !!d.querySelector('#dzf path[stroke-width="2.5"]'));
   chg('mat', '7'); T('«En el aire» eleva el muñeco del suelo (altura 16)', dz('f[0][8]') == 16 && dz('f[0][9]') == 0);
   chg('mat', '5');
-  chg('base', 'lunge'); T('«Empezar desde otro dibujo» carga la zancada y se puede deshacer', JSON.stringify(dz('f[0]')) == JSON.stringify(ev('pzNorm(PO.lunge[0])')) && !Z('undo').disabled);
+  chg('base', 'lunge'); T('«Empezar desde otro dibujo» carga la zancada y se puede deshacer', JSON.stringify(dz('f[0].slice(0,12)')) == JSON.stringify(ev('pzNorm(PO.lunge[0])')) && !Z('undo').disabled);
   clz('undo'); T('deshacer devuelve lo anterior al cambio de base', JSON.stringify(dz('f[0]')) != JSON.stringify(ev('pzNorm(PO.lunge[0])')));
 
   // ---- 6. Cancelar con y sin cambios ----
@@ -132,6 +132,162 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('un ejercicio propio se abre en el editor partiendo del dibujo genérico', !!d.getElementById('dz') && dz('e.id') == cid);
   arrastra('K', 30, 70); clz('ok');
   T('el dibujo del ejercicio propio se guarda en su override y el ejercicio no cambia', ev(`pzOk(st.ov['${cid}'].pz)`) && S().custom.find(e => e.id == cid).pz === undefined);
+
+
+  // ---- 11. Vista frontal ----
+  const F17 = [[0, -6, -6, 6, 6, -3, -3, 3, 3, 0, 0, 1, 1, 0, 0, 0, 7], [0, -90, -90, 90, 90, -3, -3, 3, 3, 0, 0, 1, 1, 0, 0, 0, 7]];
+  T('pzOk con vista frontal: acepta 9–17 números y la lateral (≤12) no vale como frontal', ok2(F17, 'f') && ok2([[0, -6, -6, 6, 6, -3, -3, 3, 3]], 'f') && !ok2([[0, 1, 1, 1, 1]], 'f') && !ok2([[0, 1, 1, 1, 1, 1, 1, 90, 0, 99, 0, 0, 0, 0, 0, 0, 0]], 'f') );
+  T('una frontal completa (17 números) NO la acepta una versión anterior de la app (que solo conoce hasta 12): la ignorará en vez de dibujarla mal', !ok2(F17, undefined) && !ok2(F17, 'l'));
+  const cabF = p => { const t = d.createElement('div'); t.innerHTML = ev(`frameF(${JSON.stringify(p)},{n:'x',e:''},'pz',100,null)`); const c = [...t.querySelectorAll('circle')].find(x => x.getAttribute('r') == '5'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  const frontales = [F17[0], F17[1], [10, -20, -20, 20, 20, -20, 5, 20, -5, 14, 0, 1, 1, 2, -14, 0, 7], [0, -6, -6, 6, 6, -3, -3, 3, 3, 0, 0, 0.15, 0.45, 7], [0, -155, -155, 155, 155, -8, -8, 8, 8, 0, 0, 0.5, 1, 8]];
+  T('dzJF calcula la misma posición de la cabeza que frameF() en 5 posturas frontales (con escalas, cajón y desplazamiento)', frontales.every(p => { const J = ev(`dzJF(${JSON.stringify(p)})`), c = cabF(p); return Math.abs(J.Hd[0] * J.z + J.dx - c[0]) < .06 && Math.abs(J.Hd[1] * J.z + J.dy - c[1]) < .06; }));
+  const fidx = ev(`all().find(e=>arch(e)=='lateral').id`);
+  const abreF = () => { tab('lib'); set('#q', ev(`byId('${fidx}').n`)); if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`); return clk(`[data-a=dzopen][data-id=${fidx}]`); };
+  T('un ejercicio con dibujo frontal se abre en VISTA FRONTAL con sus dos posturas (ya no cae en el lateral)', abreF() && dz('v') == 'f' && dz('f.length') == 2 && dz('f[0].length') == 18 && /Vista frontal/.test(d.querySelector('.dzvw .on').textContent));
+  T('en frontal hay 10 puntos: pelvis, tronco, codos, rodillas, manos y pies de los dos lados', JSON.stringify([...d.querySelectorAll('#dzo [data-h]')].map(g => g.dataset.h)) == JSON.stringify(['P', 'S', 'EL', 'ER', 'KL', 'KR', 'HaL', 'HaR', 'AL', 'AR']));
+  T('el muñeco frontal se dibuja con frameF (dos brazos y dos piernas) y hay otra postura de fondo', d.querySelectorAll('#dzf svg').length == 1 && d.querySelectorAll('#dzg svg').length == 1 && d.querySelectorAll('#dzf svg path').length >= 4);
+  const f0 = JSON.stringify(dz('f[0]'));
+  arrastra('HaL', 20, 30); const Jf = ev('dzJF(dz.f[0])');
+  T('frontal: arrastrar la mano izquierda mueve ese brazo (IK) y los huesos mantienen su longitud (14 y 13)', JSON.stringify(dz('f[0]')) != f0 && Math.abs(Math.hypot(Jf.EL[0] - Jf.SL[0], Jf.EL[1] - Jf.SL[1]) - 14) < .01 && Math.abs(Math.hypot(Jf.HaL[0] - Jf.EL[0], Jf.HaL[1] - Jf.EL[1]) - 13) < .01 && dz('f[0][3]') == JSON.parse(f0)[3]);
+  clz('undo'); arrastra('AR', 70, 85); T('frontal: el pie derecho se arrastra (IK de la pierna) sin tocar la izquierda', dz('f[0][7]') != JSON.parse(f0)[7] && dz('f[0][5]') == JSON.parse(f0)[5] && dz('f[0].every(Number.isFinite)'));
+  clz('undo'); arrastra('S', 60, 20); T('frontal: arrastrar el tronco lo inclina y es múltiplo de 5', dz('f[0][0]') % 5 == 0 && dz('f[0][0]') != 0);
+  const raros2 = ['S', 'EL', 'ER', 'KL', 'KR', 'HaL', 'HaR', 'AL', 'AR'].filter(h => { arrastra(h, 55, 45); arrastra(h, 5, 95); arrastra(h, 50, 50); return !dz('f[0].every(v=>Number.isFinite(v)&&Math.abs(v)<=360)'); });
+  T('frontal: los 9 puntos se arrastran a cualquier sitio sin valores inválidos', raros2.length == 0);
+  while (!Z('undo').disabled) clz('undo');
+  chg('mat', '1'); T('frontal: «De pie sobre un cajón» usa la altura 14 y la caja 2 en las posiciones de frameF (índices 9 y 13)', dz('f[0][9]') == 14 && dz('f[0][13]') == 2 && dz('f[1][9]') == 14 && dz('f[1][13]') == 2 && dz('f[0].length') == 18);
+  chg('mat', '3'); T('frontal: «Tumbado en un banco» (caja 7)', dz('f[0][13]') == 7 && dz('f[0][9]') == 0 && !!d.querySelector('#dzf rect'));
+  chg('mat', '0');
+  chg('base', 'jack'); T('frontal: «Empezar desde otro dibujo» ofrece dibujos frontales y carga el jumping jack', dz('f[1][1]') == -150 && dz('v') == 'f' && /Jumping jack/.test(d.querySelector('[data-z=base]').textContent) && !/Sentadilla sin carga/.test(d.querySelector('[data-z=base]').textContent));
+  clz('undo');
+  // cambiar de vista
+  clz('vl'); T('cambiar a «Vista lateral» empieza de cero en lateral (13 números por postura) y se puede deshacer', dz('v') == 'l' && dz('f[0].length') == 13 && /Vista lateral/.test(d.querySelector('.dzvw .on').textContent) && d.querySelectorAll('#dzo [data-h]').length == 10 && !!d.querySelector('#dzo [data-h=Hd]'));
+  clz('undo'); T('deshacer devuelve la vista frontal con lo que había', dz('v') == 'f' && dz('f[0].length') == 18);
+  clz('vf'); T('pulsar la vista en la que ya estás no cambia nada', dz('v') == 'f' && dz('h.length') >= 0);
+  // guardar frontal
+  arrastra('HaR', 80, 25); const esperF = ev('dzSalida()');
+  clz('ok');
+  T('frontal: «Guardar» deja pz (18 números por postura) y pzv:"f" en el override, y solo esas dos claves', JSON.stringify(ov(fidx).pz) == JSON.stringify(esperF) && ov(fidx).pzv == 'f' && Object.keys(ov(fidx)).sort().join() == 'pz,pzv' && ov(fidx).pz.every(p => p.length == 18));
+  T('frontal: la tarjeta usa el dibujo propio y se dibuja con dos fotogramas', ev(`arch(byId('${fidx}'))`) == 'pz' && /Dibujo propio/.test(d.querySelector('#list').textContent) && d.querySelectorAll('#list .card.ex .fig svg').length >= 2);
+  abreF(); T('al reabrir, el editor empieza en vista frontal desde lo guardado', dz('v') == 'f' && JSON.stringify(dz('f')) == JSON.stringify(ev(`st.ov['${fidx}'].pz.map(pzNormF)`)));
+  chg('two', false); clz('ok'); T('frontal con una sola postura: dibujo fijo de un fotograma', ev(`st.ov['${fidx}'].pz.length`) == 1 && ev(`pic(byId('${fidx}'),96)`).split('<svg').length == 2);
+  // guardar lateral sobre un ejercicio frontal propio quita pzv
+  abreF(); clz('vl'); clz('ok'); T('guardar en lateral sobre un ejercicio que tenía frontal quita pzv', ov(fidx).pzv === undefined && ov(fidx).pz[0].length == 13 && ev(`arch(byId('${fidx}'))`) == 'pz');
+  abreF(); clz('vf'); clz('ok'); T('y volver a frontal lo vuelve a marcar', ov(fidx).pzv == 'f');
+  if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`);
+  clk(`[data-a=dzquit][data-id=${fidx}]`); T('«Quitar dibujo propio» quita pz y pzv y vuelve el dibujo frontal de serie', ov(fidx) === undefined && ev(`arch(byId('${fidx}'))`) == 'lateral');
+  abreF(); clz('ok'); if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`); set('#ep', 'squat');
+  T('elegir otro dibujo en el desplegable quita también pzv', ov(fidx).pz === undefined && ov(fidx).pzv === undefined && ov(fidx).p == 'squat');
+  clk(`[data-a=reset][data-id=${fidx}]`);
+
+  // ---- 12. Crear ejercicio propio: «Guardar y dibujar postura» ----
+  tab('lib');
+  T('el formulario «Crear ejercicio propio» tiene «Guardar y dibujar postura» y «Guardar sin dibujo»', !!d.querySelector('[data-a=addexdz]') && !!d.querySelector('[data-a=addex]') && /Guardar y dibujar postura/.test(d.querySelector('[data-a=addexdz]').textContent));
+  const n0 = S().custom.length; set('#nn', ''); clk('[data-a=addexdz]'); T('sin nombre no crea nada ni abre el editor', S().custom.length == n0 && !d.getElementById('dz'));
+  set('#nn', 'Ejercicio con dibujo'); clk('[data-a=addexdz]');
+  const nuevo = S().custom.find(e => e.n == 'Ejercicio con dibujo');
+  T('«Guardar y dibujar postura» crea el ejercicio y abre el editor sobre él', !!nuevo && S().custom.length == n0 + 1 && !!d.getElementById('dz') && dz('e.id') == nuevo.id);
+  arrastra('Ha', 60, 40); clz('ok'); T('se guarda el dibujo del ejercicio recién creado', ev(`pzOk(st.ov['${nuevo.id}'].pz)`));
+  tab('lib'); set('#nn', 'Ejercicio sin dibujo'); clk('[data-a=addex]');
+  T('«Guardar sin dibujo» crea el ejercicio y no abre el editor', !!S().custom.find(e => e.n == 'Ejercicio sin dibujo') && !d.getElementById('dz'));
+
+  // ---- 13. Rutina: «Añadir ejercicio» lleva a la Biblioteca ----
+  w.eval("(()=>{if(!st.routines.length)st.routines.push({id:uid('r'),name:'Rutina de prueba',items:[]});st.active=st.routines[0].id;save();render()})()");
+  tab('rut');
+  const ra = () => [...d.querySelectorAll('#app [data-a=tab][data-k=lib]')].filter(b => /Añadir ejercicio/.test(b.textContent));
+  T('en una rutina con ejercicios hay «Añadir ejercicio» arriba y al final de la lista', (() => { w.eval("(()=>{const r=cur();if(!r.items.length)r.items.push({e:all()[0].id,sets:3,reps:10});save();render()})()"); return ra().length == 2; })());
+  T('en una rutina vacía sigue habiendo un camino a la Biblioteca', (() => { w.eval("(()=>{const r=cur();r.items.length=0;save();render()})()"); return [...d.querySelectorAll('#app [data-a=tab][data-k=lib]')].length >= 1 && ra().length >= 1; })());
+  const rid = ev('cur().id'), n1 = ev('cur().items.length');
+  ra()[0].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('«Añadir ejercicio» abre la Biblioteca', ev('tab') == 'lib' && !!d.querySelector('#list'));
+  T('la Biblioteca recuerda a qué rutina se añade (también si está vacía)', /Rutina|rutina/.test(d.getElementById('curw').textContent) && !!d.querySelector('#curbar'));
+  clk(`#list [data-a=toR]`); T('«+ Rutina» añade el ejercicio a la rutina de la que se vino', ev(`cur().id`) == rid && ev('cur().items.length') == n1 + 1);
+  clk('#curbar [data-a=tab][data-k=rut]'); T('«Ver rutina» vuelve a la rutina con el ejercicio añadido', ev('tab') == 'rut' && ev('cur().items.length') == n1 + 1);
+
+
+  // ---- 14. Pelvis y posición en la escena ----
+  const pe = (p, v) => ev(`(()=>{const q=dzEsc('${v || 'l'}',${JSON.stringify(p)});return q})()`);
+  const cabH = (q) => { const c = [...(() => { const x = d.createElement('div'); x.innerHTML = ev(`frame(${JSON.stringify(q)},{n:'x',e:''},'pz',100,0,0,0,'',null)`); return x; })().querySelectorAll('circle')].find(x => x.getAttribute('r') == '5'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  const base12 = ev('PO.bulgara[0]'), q13 = pe(base12);
+  const c0 = cabH(base12), c1 = cabH(q13);
+  T('dzEsc añade la posición de la cadera sin mover el dibujo (la cabeza queda donde estaba, ±0,1)', q13.length == 13 && Math.abs(c0[0] - c1[0]) < .11 && Math.abs(c0[1] - c1[1]) < .11);
+  T('pzOk acepta posturas laterales de 13 números (hx) y rechaza una hx absurda; las de 12 siguen valiendo', ok([q13, q13]) && ok([base12]) && !ok([q13.slice(0, 12).concat([500])]));
+  T('en frontal hx es el número 18 y también se valida', ok2([pe(F17[0], 'f')], 'f') && pe(F17[0], 'f').length == 18 && !ok2([F17[0].concat([200])], 'f'));
+  abre();
+  T('al abrir, las dos posturas pasan a posición de escena (hx) sin que el dibujo se mueva', dz('f[0].length') == 13 && dz('f[1].length') == 13 && typeof dz('f[0][12]') == 'number' && !!d.querySelector('#dzo [data-h=P]'));
+  const J0 = ev('dzJ(dz.f[0])'), pie = J => [[J.A[0] * J.z + J.dx, J.A[1] * J.z + J.dy], [J.A2[0] * J.z + J.dx, J.A2[1] * J.z + J.dy]];
+  const pf0 = pie(J0), ang0 = dz('f[0]');
+  const hip0 = [J0.dx, J0.dy];
+  arrastra('P', hip0[0] - 6, hip0[1] + 8);
+  const J1 = ev('dzJ(dz.f[0])'), pf1 = pie(J1);
+  T('pelvis: al arrastrarla los pies se quedan en su sitio (misma x, ±1,5) y la cadera sigue al dedo en horizontal', Math.abs(pf1[0][0] - pf0[0][0]) < 1.5 && Math.abs(pf1[1][0] - pf0[1][0]) < 1.5 && Math.abs(J1.dx - (hip0[0] - 6)) < .2);
+  T('pelvis: el tronco y los brazos conservan sus ángulos y las piernas se doblan (los huesos no cambian de longitud)', dz('f[0][0]') == ang0[0] && dz('f[0][1]') == ang0[1] && dz('f[0][2]') == ang0[2] && (dz('f[0][3]') != ang0[3] || dz('f[0][4]') != ang0[4]) && Math.abs(Math.hypot(J1.K[0], J1.K[1]) - 22) < .01 && Math.abs(Math.hypot(J1.A[0] - J1.K[0], J1.A[1] - J1.K[1]) - 22) < .01);
+  T('pelvis: la altura de los pies respecto al suelo no cambia (apoyados) y no sale ningún valor inválido', Math.abs(Math.max(pf1[0][1], pf1[1][1]) - Math.max(pf0[0][1], pf0[1][1])) < 1.6 && dz('f[0].every(Number.isFinite)'));
+  clz('undo'); T('pelvis: «Deshacer» devuelve la postura anterior', JSON.stringify(dz('f[0]')) == JSON.stringify(ang0));
+  arrastra('P', 5, 5); arrastra('P', 95, 95); T('pelvis: arrastrarla muy lejos no da valores inválidos (los pies siguen si no llega)', dz('f[0].every(v=>Number.isFinite(v)&&Math.abs(v)<=360)') && dz('f[0][12]') <= 50 && dz('f[0][12]') >= -50);
+  clz('undo'); clz('undo');
+  clz('vf'); const hf0 = ev('dzJF(dz.f[0])'), pfF = J => [[J.AL[0] * J.z + J.dx, J.AL[1] * J.z + J.dy], [J.AR[0] * J.z + J.dx, J.AR[1] * J.z + J.dy]], ff0 = pfF(hf0);
+  arrastra('P', hf0.dx + 5, hf0.dy + 6); const hf1 = ev('dzJF(dz.f[0])'), ff1 = pfF(hf1);
+  T('pelvis en vista frontal: los dos pies se quedan donde estaban y la cadera se mueve', Math.abs(ff1[0][0] - ff0[0][0]) < 1.5 && Math.abs(ff1[1][0] - ff0[1][0]) < 1.5 && Math.abs(hf1.dx - (hf0.dx + 5)) < .2 && dz('f[0].length') == 18);
+  clz('vl'); clz('undo'); clz('undo'); clz('undo');
+  arrastra('P', hip0[0] - 6, hip0[1] + 4); const guardadoP = JSON.stringify(dz('f[0]'));
+  clz('ok'); T('guardar conserva la posición de la cadera (13 números) y al reabrir sale igual', ov(ID).pz[0].length == 13 && abre() && JSON.stringify(dz('f[0]').map(v => Math.round(v * 10) / 10)) == JSON.stringify(JSON.parse(guardadoP).map(v => Math.round(v * 10) / 10)));
+  clz('x');
+
+  // ---- 15. Objetos: cajón, banco, polea, cable y cadena ----
+  const pzoV = o => ev(`pzoOk(${JSON.stringify(o)})`);
+  T('pzoOk: valida tipos, números y límite de 8; rechaza lo dañado', pzoV([]) && pzoV([{ k: 'caj', x: 50, y: 80, w: 20, h: 10 }, { k: 'pol', x: 80, y: 10, r: 4 }, { k: 'cab', x: 80, y: 10, x2: 50, y2: 40, a: 'h' }]) && !pzoV([{ k: 'raro', x: 1, y: 1 }]) && !pzoV([{ k: 'caj', x: NaN, y: 1, w: 3, h: 3 }]) && !pzoV([{ k: 'cab', x: 1, y: 1 }]) && !pzoV([{ k: 'cab', x: 1, y: 1, x2: 5, y2: 5, a: 'zz' }]) && !pzoV(Array.from({ length: 9 }, () => ({ k: 'pol', x: 5, y: 5, r: 3 }))) && !pzoV('no'));
+  abre();
+  const aO = h => { const b = ev('dz.o[dz.sel]'), q = ev(`dzOP(dz.o[dz.sel],'${h}')`); return q; };
+  const arrObj = (h, u, v) => { const o = d.getElementById('dzo'); o.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }); const g = d.querySelector(`#dzo [data-h=${h}]`), q = aO(h), P = (t, x, y) => g.dispatchEvent(new w.MouseEvent(t, { bubbles: true, clientX: x, clientY: y })); P('pointerdown', q[0], q[1]); P('pointermove', u, v); P('pointerup', u, v); };
+  const nObj = () => ev('dz.o.length'), figSvg = () => d.querySelector('#dzf svg');
+  T('al principio no hay objetos ni puntos naranjas', nObj() == 0 && d.querySelectorAll('#dzo .dzdot.o').length == 0 && !!Z('oadd'));
+  d.querySelector('[data-z=oadd][data-k=caj]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('«+ Cajón» crea un cajón, lo elige y aparecen sus dos puntos naranjas (mover y tamaño); se dibuja en la escena', nObj() == 1 && ev('dz.sel') == 0 && ev('dz.o[0].k') == 'caj' && !!d.querySelector('#dzo [data-h=om]') && !!d.querySelector('#dzo [data-h=os]') && !!figSvg().querySelector('rect'));
+  arrObj('om', 60, 80.5);
+  T('mover el cajón lo coloca donde se suelta y, si queda a menos de 2,5 del suelo, se apoya en él', ev('dz.o[0].x') == 60 && ev('dz.o[0].y') + ev('dz.o[0].h') / 2 == 88);
+  arrObj('os', 80, 88); const c1o = ev('dz.o[0]');
+  T('arrastrar la esquina cambia el tamaño sin mover la esquina de arriba-izquierda', c1o.w == 33 && c1o.h == 14 && Math.abs(c1o.x - c1o.w / 2 - 47) < .11 && Math.abs(c1o.y + c1o.h / 2 - 88) < .11);
+  d.querySelector('[data-z=oadd][data-k=pol]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('«+ Polea» crea una polea (círculo) y su punto del borde cambia el radio', ev('dz.o[1].k') == 'pol' && !!figSvg().querySelector('circle[r="4.0"]'));
+  arrObj('os', ev('dz.o[1].x') + 7, ev('dz.o[1].y')); T('el radio de la polea cambia (7)', ev('dz.o[1].r') == 7 && !!figSvg().querySelector('circle[r="7.0"]'));
+  d.querySelector('[data-z=oadd][data-k=cab]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const polc = ev('[dz.o[1].x,dz.o[1].y]'), cb = ev('dz.o[2]');
+  T('«+ Cable» empieza en el centro de la polea y termina en la mano (no hay punto de final)', cb.k == 'cab' && cb.x == polc[0] && cb.y == polc[1] && cb.a == 'h' && !d.querySelector('#dzo [data-h=oe]'));
+  const pathCab = () => [...figSvg().querySelectorAll('path[stroke-dasharray="3 2"]')].map(x => x.getAttribute('d'))[0];
+  const hand = () => { const J = ev('dzJ(dz.f[dz.t])'); return [J.Ha[0] * J.z + J.dx, J.Ha[1] * J.z + J.dy]; };
+  const fin = s => { const m = /L([-\d.]+),([-\d.]+)/.exec(s); return [+m[1], +m[2]]; };
+  T('el cable termina exactamente en la mano y la sigue al cambiar de postura', (() => { const a = fin(pathCab()), h = hand(); const ok1 = Math.abs(a[0] - h[0]) < .11 && Math.abs(a[1] - h[1]) < .11; clz('t1'); const a2 = fin(pathCab()), h2 = hand(); clz('t0'); return ok1 && Math.abs(a2[0] - h2[0]) < .11 && Math.abs(a2[1] - h2[1]) < .11 && (Math.abs(a2[0] - a[0]) > .1 || Math.abs(a2[1] - a[1]) > .1); })());
+  chg('oa', ''); T('«Termina en: un punto libre» muestra el punto de final y el cable acaba en ese punto', !!d.querySelector('#dzo [data-h=oe]') && (() => { const a = fin(pathCab()); return Math.abs(a[0] - ev('dz.o[2].x2')) < .11 && Math.abs(a[1] - ev('dz.o[2].y2')) < .11; })());
+  arrObj('oe', polc[0] + 1.5, polc[1] + 1.5); T('el final del cable se pega a la polea si se acerca (a menos de 4,5)', ev('dz.o[2].x2') == polc[0] && ev('dz.o[2].y2') == polc[1]);
+  arrObj('oe', 30, 60); T('y se coloca donde se suelta si no hay polea cerca', ev('dz.o[2].x2') == 30 && ev('dz.o[2].y2') == 60);
+  chg('oa', 'a'); T('«Termina en: el tobillo» lo ata al pie delantero', (() => { const J = ev('dzJ(dz.f[dz.t])'), a = fin(pathCab()); return Math.abs(a[0] - (J.A[0] * J.z + J.dx)) < .11 && Math.abs(a[1] - (J.A[1] * J.z + J.dy)) < .11; })());
+  chg('oa', 'h');
+  d.querySelector('[data-z=oadd][data-k=cad]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('«+ Cadena» se dibuja como cadena (eslabones) y también acaba en la mano', ev('dz.o[3].k') == 'cad' && !!figSvg().querySelector('path[stroke-dasharray="0.1 3.2"]'));
+  d.querySelector('[data-z=oadd][data-k=ban]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('«+ Banco» se dibuja con tablero y patas', ev('dz.o[4].k') == 'ban' && figSvg().querySelectorAll('path[stroke-width="5"]').length >= 1);
+  T('con 5 objetos hay 5 botones para elegirlos y el elegido está marcado', d.querySelectorAll('.dzch button').length == 5 && d.querySelectorAll('.dzch button.on').length == 1);
+  clz('undo'); T('«Deshacer» quita el último objeto añadido', nObj() == 4);
+  d.querySelector('.dzch button[data-i="0"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('elegir un objeto de la lista le pone sus puntos y pulsar otra vez lo suelta', ev('dz.sel') == 0 && !!d.querySelector('#dzo [data-h=os]') && (d.querySelector('.dzch button[data-i="0"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true })), ev('dz.sel') == -1 && d.querySelectorAll('#dzo .dzdot.o').length == 0));
+  d.querySelector('.dzch button[data-i="0"]').dispatchEvent(new w.MouseEvent('click', { bubbles: true })); clz('odel');
+  T('«Quitar este objeto» borra el elegido (el cajón) y deja los demás', nObj() == 3 && ev('dz.o.every(b=>b.k!="caj")') && ev('dz.sel') == -1);
+  for (let i = nObj(); i < 8; i++) d.querySelector('[data-z=oadd][data-k=pol]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('el máximo son 8 objetos: los botones de añadir se desactivan', nObj() == 8 && [...d.querySelectorAll('[data-z=oadd]')].every(b => b.disabled));
+  while (nObj() > 3) { clz('undo'); }
+  clz('ok'); T('«Guardar» deja los objetos en la clave pzo del ejercicio (válida y con los mismos datos)', Array.isArray(ov(ID).pzo) && ov(ID).pzo.length == 3 && ev(`pzoOk(st.ov['${ID}'].pzo)`) && JSON.stringify(ov(ID).pzo.map(b => b.k)) == JSON.stringify(['pol', 'cab', 'cad']));
+  T('en la biblioteca la tarjeta dibuja el cable y la polea', (() => { const h = ev(`pic(byId('${ID}'),96)`); return /stroke-dasharray="3 2"/.test(h) && /circle cx="[\d.]+" cy="[\d.]+" r="7.0"/.test(h); })());
+  abre(); T('al reabrir salen los mismos objetos y se pueden volver a mover', nObj() == 3 && ev('dz.o[0].k') == 'pol');
+  clz('x');
+  // vista frontal con objetos
+  abreF(); d.querySelector('[data-z=oadd][data-k=pol]').dispatchEvent(new w.MouseEvent('click', { bubbles: true })); d.querySelector('[data-z=oadd][data-k=cab]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const selF = [...d.querySelectorAll('[data-z=oa] option')].map(o => o.value).join();
+  T('en frontal el cable puede acabar en cada mano o tobillo', selF == ',h,h2,a,a2');
+  chg('oa', 'h2'); T('en frontal «mano derecha» acaba en la mano derecha', (() => { const J = ev('dzJF(dz.f[dz.t])'), s = [...figSvg().querySelectorAll('path[stroke-dasharray="3 2"]')].map(x => x.getAttribute('d'))[0], a = fin(s); return Math.abs(a[0] - (J.HaR[0] * J.z + J.dx)) < .11 && Math.abs(a[1] - (J.HaR[1] * J.z + J.dy)) < .11; })());
+  clz('ok'); T('guardar en frontal conserva pzo y pzv', ov(fidx).pzv == 'f' && ov(fidx).pzo.length == 2 && ov(fidx).pz[0].length == 18);
+  if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`);
+  clk(`[data-a=dzquit][data-id=${fidx}]`); T('«Quitar dibujo propio» quita también los objetos (pzo)', ov(fidx) === undefined);
+  clk(`[data-a=reset][data-id=${fidx}]`);
 
   T('sin errores de JavaScript durante todo el uso', errs.length == 0);
 });

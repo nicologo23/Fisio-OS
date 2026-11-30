@@ -134,3 +134,16 @@ Solo cuando las pruebas 1–8 estén en **Bien** en los tres dispositivos y haya
 4. **Material:** prueba «De pie sobre un cajón» y «Pie trasero sobre un banco». «Deshacer» y «Copiar esta postura a la otra» funcionan.
 5. **Guardar:** vuelves a la tarjeta, que ya enseña el dibujo nuevo con «Dibujo propio (del editor)» y la etiqueta «editado». **Cancelar con cambios** pregunta antes de descartar.
 6. **Sincronización:** guarda un dibujo en el iPhone, sincroniza y comprueba que sale igual en el iPad. «Quitar dibujo propio» y «Restablecer original» devuelven el dibujo de serie.
+
+
+### Editor de dibujo: vista frontal y accesos (v-29)
+- Biblioteca → ejercicio con vista frontal (p. ej. Jumping jack) → Editar → «Dibujar postura»: debe abrirse en «Vista frontal» con los dos brazos y las dos piernas; arrastra manos y pies con el dedo y guarda.
+- Cambia a «Vista lateral» y «Deshacer» para volver.
+- Crear ejercicio propio → «Guardar y dibujar postura»: abre el editor sobre el ejercicio nuevo.
+- Rutinas → una rutina → «Añadir ejercicio» (arriba y abajo): abre Biblioteca y «+ Rutina» añade a esa rutina.
+
+### Editor de dibujo: pelvis y objetos (v-30)
+- Abre un ejercicio en el editor y arrastra el punto grande de la **pelvis** (cadera): los pies deben quedarse donde estaban y las piernas doblarse; prueba con una sentadilla y con vista frontal.
+- «+ Polea», «+ Cable»: el cable empieza en la polea y acaba en la mano; en la animación de dos posturas se estira siguiendo la mano. Cambia «termina en» a tobillo o punto libre.
+- «+ Cajón» / «+ Banco»: arrástralos (se apoyan en el suelo) y cambia el tamaño con el punto de la esquina; «+ Cadena» se ve con eslabones.
+- Guarda, sal y reabre: la pelvis, los objetos y el dibujo de la tarjeta deben salir igual. En un dispositivo sin actualizar se verá el dibujo de serie.

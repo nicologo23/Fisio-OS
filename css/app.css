@@ -384,3 +384,9 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .dzr .lb{flex:1 1 150px;min-width:0}
 .dzr .lb select{width:100%}
 .lb select{max-width:100%}
+
+.dzdot.o{fill:#f59e0b;stroke:#fff;stroke-width:1}
+.dzob{margin:10px 0;padding:10px;border:1px solid var(--bd,rgba(128,128,128,.3));border-radius:12px}
+.dzch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.dzch button{padding:6px 10px;font-size:14px}
+.dzch button.on{background:var(--ac);color:#fff;border-color:var(--ac)}

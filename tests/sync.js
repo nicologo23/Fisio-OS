@@ -265,6 +265,12 @@ function crearNube() {
   await edit(X, "{st.ov.s33=Object.assign({},st.ov.s33,{pz:[[8,108,111,25,-3,-33.8,-64.5,90,0,5,0,0],[30,90,90,72,-12,5.6,-115.8,90,0,5,0,0]]});save()}"); await sync(X); await sync(Y);
   T('dibujo propio del editor: llega a otro dispositivo y allí se usa para dibujar', JSON.stringify(Y.S().ov.s33.pz) == JSON.stringify(X.S().ov.s33.pz) && Y.w.eval("arch(byId('s33'))") == 'pz');
   await edit(Y, "{const o=Object.assign({},st.ov.s33);delete o.pz;Object.keys(o).length?st.ov.s33=o:delete st.ov.s33;save()}"); await sync(Y); await sync(X);
+  await edit(X, "{st.ov.s34=Object.assign({},st.ov.s34,{pz:[[0,-6,-6,6,6,-3,-3,3,3,0,0,1,1,0,0,0,7],[0,-90,-90,90,90,-3,-3,3,3,0,0,1,1,0,0,0,7]],pzv:'f'});save()}"); await sync(X); await sync(Y);
+  T('dibujo propio frontal (pz + pzv): llega a otro dispositivo y allí se dibuja en vista frontal', Y.S().ov.s34.pzv == 'f' && Y.S().ov.s34.pz[0].length == 17 && Y.w.eval("arch(byId('s34'))") == 'pz' && Y.w.eval("pic(byId('s34'),96)").includes('<svg'));
+  await edit(Y, "{delete st.ov.s34;save()}"); await sync(Y); await sync(X);
+  await edit(X, "{const q=dzEsc('l',PO.bulgara[0]);st.ov.s34=Object.assign({},st.ov.s34,{pz:[q,q],pzo:[{k:'pol',x:86,y:14,r:4},{k:'cab',x:86,y:14,x2:60,y2:50,a:'h'}]});save()}"); await sync(X); await sync(Y);
+  T('dibujo con cadera en la escena y objetos (pzo): llega a otro dispositivo y allí se dibuja con la polea y el cable', Y.S().ov.s34.pz[0].length == 13 && Y.S().ov.s34.pzo.length == 2 && Y.w.eval("pzoOk(byId('s34').pzo)") && /stroke-dasharray="3 2"/.test(Y.w.eval("pic(byId('s34'),96)")));
+  await edit(Y, "{delete st.ov.s34;save()}"); await sync(Y); await sync(X);
   T('… y quitarlo allí lo quita también en el primero (vuelve el dibujo de serie)', X.S().ov.s33 === undefined && X.w.eval("arch(byId('s33'))") == 'bulgara');
   await sync(Z);
   const D3 = [X, Y, Z]; const conf0 = X.S().conflicts.length;
