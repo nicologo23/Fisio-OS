@@ -9,9 +9,11 @@ if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);
-else if(a=='addex'){const n=$('#nn').value.trim();if(!n)return;st.custom.push({id:uid('c'),g:$('#ng').value,f:$('#nf').value,a:[...$('#na').selectedOptions].map(o=>+o.value),c:CAT.filter((q,i)=>$('#nc'+i)&&$('#nc'+i).checked),j:$('#njp')&&$('#njp').checked?['Pie']:[],n,e:$('#ne').value.trim()});save();render();flash('Ejercicio creado')}
+else if(a=='addex'||a=='addexdz'){const n=$('#nn').value.trim();if(!n)return;const nid=uid('c');st.custom.push({id:nid,g:$('#ng').value,f:$('#nf').value,a:[...$('#na').selectedOptions].map(o=>+o.value),c:CAT.filter((q,i)=>$('#nc'+i)&&$('#nc'+i).checked),j:$('#njp')&&$('#njp').checked?['Pie']:[],n,e:$('#ne').value.trim()});save();render();flash('Ejercicio creado');if(a=='addexdz')dzAbre(nid)}
 else if(a=='tt'||a=='tj'){const A=a=='tt'?ft:fj,v=b.dataset.v,k=A.indexOf(v);k<0?A.push(v):A.splice(k,1);lim=60;$('#chips').innerHTML=chips();list()}
 else if(a=='clr'){ft=[];fj=[];lim=60;$('#chips').innerHTML=chips();list()}
+else if(a=='dzopen')dzAbre(b.dataset.id);
+else if(a=='dzquit'){const id=b.dataset.id,o=Object.assign({},st.ov[id]);delete o.pz;delete o.pzv;delete o.pzo;Object.keys(o).length?st.ov[id]=o:delete st.ov[id];save();list()}
 else if(a=='iso'){st.ov[b.dataset.id]=Object.assign({},st.ov[b.dataset.id],{iso:b.checked});save();list()}
 else if(a=='edit'){ed=b.dataset.id;list()}
 else if(a=='done'){ed=null;list()}
@@ -129,7 +131,7 @@ else if(t.id=='fg'){fg=t.value;lim=60;list()}
 else if(t.id=='ff'){ff=t.value;lim=60;list()}
 else if(t.id=='eg'){st.ov[ed]=Object.assign({},st.ov[ed],{g:t.value});save();list()}
 else if(t.id=='ef'){st.ov[ed]=Object.assign({},st.ov[ed],{f:t.value});save();list()}
-else if(t.id=='ep'){st.ov[ed]=Object.assign({},st.ov[ed],{p:t.value});save();list()}
+else if(t.id=='ep'){const o=Object.assign({},st.ov[ed],{p:t.value});if(t.value!='pz'){delete o.pz;delete o.pzv;delete o.pzo}st.ov[ed]=o;save();list()}
 else if(t.dataset.fo!==undefined){fopt[t.dataset.fo]=t.checked?1:0}
 else if(t.id=='gs'){st.gsel=t.value;save();render()}
 else if(t.id=='gp'){gper=t.value;render()}

@@ -126,3 +126,24 @@ Solo cuando las pruebas 1–8 estén en **Bien** en los tres dispositivos y haya
 7. **Alta / borrar:** dar de alta actualiza Resumen, Clínica y Hoy; borrar una lesión vuelve a la lista de Clínica del mismo paciente.
 8. **Datos y sincronización sin cambios:** crea una lesión y una anotación en el iPhone, sincroniza y comprueba que aparecen en el iPad dentro del mismo paciente.
 9. **Mapa corporal con colores (v-26):** en una lesión toca una zona: se marca en neutro; toca otra vez → verde, → amarillo, → rojo, → se quita. Cada zona lleva su color y la leyenda (Marcada · Duele poco · Duele algo · Duele mucho) está al lado. Cierra y abre la app, y sincroniza con el otro dispositivo: los colores deben conservarse. Las lesiones antiguas con zonas ya marcadas salen en neutro.
+
+## Editor de dibujo propio (v-28) — se prueba con el dedo en iPhone e iPad
+1. **Biblioteca → un ejercicio → Editar → «Dibujar postura»:** se abre el editor a pantalla completa con el dibujo actual como punto de partida y dos pestañas (Inicio / Final).
+2. **Arrastrar:** mueve la mano o el pie (puntos grandes): el brazo o la pierna siguen al dedo y la pantalla **no se desplaza**. Mueve el hombro, la rodilla, el codo o la cabeza (puntos pequeños): giran. La pierna de atrás tiene los puntos huecos.
+3. **Dos posturas:** en «Final» coloca la segunda postura (la primera se ve en gris de fondo). La vista previa de abajo se anima igual que en la biblioteca.
+4. **Material:** prueba «De pie sobre un cajón» y «Pie trasero sobre un banco». «Deshacer» y «Copiar esta postura a la otra» funcionan.
+5. **Guardar:** vuelves a la tarjeta, que ya enseña el dibujo nuevo con «Dibujo propio (del editor)» y la etiqueta «editado». **Cancelar con cambios** pregunta antes de descartar.
+6. **Sincronización:** guarda un dibujo en el iPhone, sincroniza y comprueba que sale igual en el iPad. «Quitar dibujo propio» y «Restablecer original» devuelven el dibujo de serie.
+
+
+### Editor de dibujo: vista frontal y accesos (v-29)
+- Biblioteca → ejercicio con vista frontal (p. ej. Jumping jack) → Editar → «Dibujar postura»: debe abrirse en «Vista frontal» con los dos brazos y las dos piernas; arrastra manos y pies con el dedo y guarda.
+- Cambia a «Vista lateral» y «Deshacer» para volver.
+- Crear ejercicio propio → «Guardar y dibujar postura»: abre el editor sobre el ejercicio nuevo.
+- Rutinas → una rutina → «Añadir ejercicio» (arriba y abajo): abre Biblioteca y «+ Rutina» añade a esa rutina.
+
+### Editor de dibujo: pelvis y objetos (v-30)
+- Abre un ejercicio en el editor y arrastra el punto grande de la **pelvis** (cadera): los pies deben quedarse donde estaban y las piernas doblarse; prueba con una sentadilla y con vista frontal.
+- «+ Polea», «+ Cable»: el cable empieza en la polea y acaba en la mano; en la animación de dos posturas se estira siguiendo la mano. Cambia «termina en» a tobillo o punto libre.
+- «+ Cajón» / «+ Banco»: arrástralos (se apoyan en el suelo) y cambia el tamaño con el punto de la esquina; «+ Cadena» se ve con eslabones.
+- Guarda, sal y reabre: la pelvis, los objetos y el dibujo de la tarjeta deben salir igual. En un dispositivo sin actualizar se verá el dibujo de serie.
