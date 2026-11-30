@@ -1,4 +1,5 @@
 // Navegación: barra inferior (móvil), panel «Más», menú lateral con «Herramientas», selección y área de estado.
+const LOC=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); // fecha LOCAL (la app usa la hora local, no UTC)
 const { open } = require('./lib.js');
 const H = open();
 H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
@@ -90,9 +91,9 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
   T('sin copia: ya no sale la tarjeta arriba de la pantalla', !tarjeta());
   T('sin copia: «Más» muestra un punto', d.querySelector('#tabbar [data-a=mas]').classList.contains('av'));
   T('sin copia: Ajustes del menú lateral muestra el globito', d.querySelector('#nav .nv-foot button[data-k=dat]').classList.contains('av'));
-  w.localStorage.setItem('plan_bk', new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10)); tab('cli');
+  w.localStorage.setItem('plan_bk', w.eval('fechaLocal(new Date(Date.now() - 20 * 864e5))')); tab('cli');
   T('copia antigua: «Hace 20 días…»', /Hace 20 días/.test(d.querySelector('[data-st=lado]').textContent));
-  w.localStorage.setItem('plan_bk', new Date().toISOString().slice(0, 10)); tab('hoy');
+  w.localStorage.setItem('plan_bk', LOC(new Date())); tab('hoy');
   T('copia reciente: sin aviso', !/copia de seguridad/.test(d.querySelector('[data-st=lado]').textContent) && !d.querySelector('[data-st=lado] .st.warn'));
   T('sin errores', errs.length == 0);
 });

@@ -1,10 +1,11 @@
 // Fisioterapia dentro de la ficha del paciente (29/11/2026): ya no hay pestaña «Fisioterapia»; la lesión es una pantalla interna
 // Pacientes → paciente → Clínica → lesión. Solo cambia la navegación: los datos (client.cases) y su estructura no se tocan.
+const LOC=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); // fecha LOCAL (la app usa la hora local, no UTC)
 const { open } = require('./lib.js');
 const idb = new (require('fake-indexeddb').IDBFactory)();
 const H = open({ idb, wait: 900 });
 H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
-  const dia = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const dia = n => LOC(new Date(Date.now() - n * 864e5));
   const caso = (id, name, status, opened, closed) => ({ id, name, status, opened, closed, dx: '', type: '', act: '', contact: '', moment: '', zones: [], entries: [] });
   w.eval(`(()=>{st.clients.push({id:'k4',name:'Álvaro Pérez',notes:'',plans:[],weeks:[],sex:'m',cases:[${JSON.stringify(caso('c1', 'Tendinopatía rotuliana', 'Activa', dia(40)))},${JSON.stringify(caso('c2', 'Sobrecarga lumbar', 'Activa', dia(12)))}]},
     {id:'k5',name:'Carla Núñez',notes:'',plans:[],weeks:[],cases:[${JSON.stringify(caso('c3', 'Hombro', 'Alta', dia(90), dia(23)))}]},{id:'k6',name:'Óscar T.',notes:'',plans:[],weeks:[],cases:[]});save();render()})()`);

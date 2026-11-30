@@ -1,14 +1,15 @@
 // Listado general de Pacientes: tarjetas, resumen de lesiones, grupos, búsqueda, filtros, alta, comportamiento móvil/ancho.
+const LOC=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); // fecha LOCAL (la app usa la hora local, no UTC)
 const { open } = require('./lib.js');
 const H = open();
 H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
-  const dia = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const dia = n => LOC(new Date(Date.now() - n * 864e5));
   const ev = code => w.eval(code);
   const filas = () => [...d.querySelectorAll('#plist .pi')];
   const nombres = () => filas().map(f => f.querySelector('b').textContent);
   const fila = n => filas().find(f => f.querySelector('b').textContent == n);
   const buscar = q => { set('#psq', q); };
-  const nac = n => { const t = new Date(Date.now() - 10 * 864e5); t.setUTCFullYear(t.getUTCFullYear() - n); return t.toISOString().slice(0, 10); };   // cumplió n años hace 10 días
+  const nac = n => { const t = new Date(Date.now() - 10 * 864e5); t.setUTCFullYear(t.getUTCFullYear() - n); return LOC(t); };   // cumplió n años hace 10 días
   const caso = (id, name, status, opened, closed) => ({ id, name, status, opened, closed, dx: '', type: '', act: '', contact: '', moment: '', zones: [], entries: [] });
   // Datos de prueba ampliados (ficticios): sexo, edad, deporte, varias lesiones, alta, sin historial, grupos
   ev(`(()=>{const k=st.clients;k[0].sex='f';k[0].birth='${nac(28)}';k[0].sport='Voleibol';k[1].sex='m';k[1].birth='1990-01-01';

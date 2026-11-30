@@ -8,7 +8,7 @@ const aeItems=()=>aed.k=='p'?aed.draft.items:aed.draft.days[aed.d].items;
 const aeSucio=()=>!!aed&&JSON.stringify(aed.draft)!==aed.orig;
 const aeFechaOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(pd(v));
 function aeRes(){const q=paNorm(aed.pick.q).trim();if(q.length<2)return'<p class="mut aehint">Escribe al menos 2 letras del nombre del ejercicio.</p>';
- const r=all().filter(e=>paNorm(e.n).includes(q)).slice(0,30);
+ const r=all().filter(e=>exHay(e).includes(q)).slice(0,30);
  return r.length?r.map(e=>`<button type="button" class="aepi" data-a="aepick" data-id="${esc(e.id)}">${esc(e.n)}</button>`).join(''):'<p class="mut aehint">No hay ejercicios con ese nombre en la biblioteca.</p>'}
 function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d]:null,fd=w&&aeFechaOk(d.start)?new Date(pd(d.start)+aed.d*864e5).toISOString().slice(0,10):'';
  const cab=`<label class="lb">${w?'Nombre del plan semanal':'Nombre de la rutina'}<input id="aen" value="${esc(d.name)}"></label><label class="lb">${w?'Fecha de inicio de la semana':'Fecha de la rutina'}<input type="date" id="aef" value="${esc((w?d.start:d.date)||'')}"></label>`;

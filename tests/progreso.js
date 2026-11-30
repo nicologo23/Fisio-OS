@@ -1,10 +1,11 @@
 // Progreso del paciente: variables (EVA, mediciones, cargas registradas), lesión de referencia, registros por día de los planes semanales,
 // varios registros el mismo día, unidades y leyendas en los ejes, gráfico de líneas/barras y selección de X/Y.
+const LOC=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); // fecha LOCAL (la app usa la hora local, no UTC)
 const { open } = require('./lib.js');
 const H = open();
 H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   const ev = code => w.eval(code);
-  const dia = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const dia = n => LOC(new Date(Date.now() - n * 864e5));
   const ids = ev('all().slice(0,3).map(e=>e.id)'), nom = ids.map(i => ev(`byId(${JSON.stringify(i)}).n`));
   const it = (e, load) => ({ e, sets: 3, reps: '8', hold: 30, rest: 90, load, note: '' });
   const me = (n, date, pain, fz, rom, mus = 'Cuádriceps') => ({ id: 'pm' + n, n, date, type: 'Evaluación', text: '', pain: String(pain), meas: [{ k: 'Fuerza', l: mus, s: 'Der', v: String(fz), u: 'kg' }, { k: 'Rango de movimiento', l: 'Flexión de rodilla', s: 'Der', v: String(rom), u: '°' }] });
