@@ -5,6 +5,7 @@ const { open } = require('./lib.js');
 const idb = new (require('fake-indexeddb').IDBFactory)();
 const H = open({ idb, wait: 900 });
 H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
+  const abreNueva = () => { if (!d.querySelector('#fx')) clk('[data-a=fsec][data-k=nueva]'); };   // «Nueva anotación» es un panel que se abre con el botón
   const dia = n => LOC(new Date(Date.now() - n * 864e5));
   const caso = (id, name, status, opened, closed) => ({ id, name, status, opened, closed, dx: '', type: '', act: '', contact: '', moment: '', zones: [], entries: [] });
   w.eval(`(()=>{st.clients.push({id:'k4',name:'Álvaro Pérez',notes:'',plans:[],weeks:[],sex:'m',cases:[${JSON.stringify(caso('c1', 'Tendinopatía rotuliana', 'Activa', dia(40)))},${JSON.stringify(caso('c2', 'Sobrecarga lumbar', 'Activa', dia(12)))}]},
@@ -29,17 +30,18 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('Clínica de un paciente con alta: la lesión de alta también se lista', d.querySelectorAll('#ptabc .prs.ok').length >= 1);
   clin('k6'); T('Clínica sin lesiones: mensaje y «Nueva lesión»', /Sin lesiones registradas/.test(d.getElementById('ptabc').textContent) && !!d.querySelector('#ptabc [data-a=pnl]'));
   lesion('k4', 'c1');
-  T('tocar una lesión la abre dentro de la ficha: Pacientes sigue activo y es la lesión elegida', ev('tab') == 'cli' && ev('ples') === true && S().fcase == 'c1' && S().cc == 'k4' && d.body.dataset.tab == 'cli' && /Datos de la lesión/.test(app()));
+  T('tocar una lesión la abre dentro de la ficha: Pacientes sigue activo y es la lesión elegida', ev('tab') == 'cli' && ev('ples') === true && S().fcase == 'c1' && S().cc == 'k4' && d.body.dataset.tab == 'cli' && /días en tratamiento/.test(app()));
   T('barra compacta: «Volver a Clínica» + paciente · lesión; sin cabecera grande, subpestañas, selector ni lista de lesiones', /Volver a Clínica/.test(d.querySelector('.lesvol').textContent) && /Tendinopatía rotuliana/.test(d.querySelector('.lestit').textContent) && d.querySelector('.lestit .mut').textContent == S().clients.find(c => c.id == 'k4').name && !d.getElementById('pcab') && !d.querySelector('.ptabs') && !d.getElementById('cs') && !d.querySelector('.li-card'));
   T('la barra inferior mantiene «Pacientes» marcado', [...d.querySelectorAll('#tabbar button.on')].map(b => b.dataset.k).join() == 'cli');
 
   // ---- 3. Toda la gestión clínica sigue funcionando (en el paciente y la lesión elegidos) ----
   const antesOtros = otros('k4');
-  set('#fx', 'Nota clínica nueva'); set('#fp', '6'); clk('[data-a=fadd]');
+  abreNueva(), set('#fx', 'Nota clínica nueva'); set('#fp', '6'); clk('[data-a=fadd]');
   let c1 = casos('k4').find(f => f.id == 'c1');
   T('anotación con EVA: se guarda en esa lesión de ese paciente', c1.entries.some(e => e.text == 'Nota clínica nueva' && e.pain == '6') && otros('k4') == antesOtros);
-  set('#fx', ''); ev("fdraft.m=[{k:'f',l:'Fuerza',s:'',v:'30',u:'kg'}]"); clk('[data-a=fadd]'); c1 = casos('k4').find(f => f.id == 'c1');
+  abreNueva(), set('#fx', ''); ev("fdraft.m=[{k:'f',l:'Fuerza',s:'',v:'30',u:'kg'}]"); clk('[data-a=fadd]'); c1 = casos('k4').find(f => f.id == 'c1');
   T('medición clínica (fuerza) se guarda', c1.entries.some(e => (e.meas || []).some(m => m.v == '30' && m.u == 'kg')));
+  clk('[data-a=fsec][data-k=mapa]');   // «Editar zona» despliega el mapa interactivo
   clk('[data-a=fz][data-z=rodilla-D]'); T('mapa corporal: marcar zona', casos('k4').find(f => f.id == 'c1').zones.includes('rodilla-D'));
   clk('[data-a=fzclr]'); T('mapa corporal: quitar zonas', casos('k4').find(f => f.id == 'c1').zones.length == 0);
   // Mapa corporal: cada toque cambia el color de la zona (marcada → verde → amarillo → rojo → sin marcar); es solo referencia visual
@@ -62,12 +64,12 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
     clk(`[data-a=fz][data-z=${z1}]`); clk(`[data-a=fz][data-z=${z1}]`); clk(`[data-a=fz][data-z=${z1}]`);   // queda en amarillo para comprobar que se conserva al reabrir
     T('antes de seguir: rodilla en amarillo', L1().zlv[z1] == 2); }
   const idE = casos('k4').find(f => f.id == 'c1').entries.find(e => e.text == 'Nota clínica nueva').id;
-  clk(`[data-a=feedit][data-id=${idE}]`); set('#fetxt', 'Nota corregida'); clk(`[data-a=fesave][data-id=${idE}]`);
+  clk(`[data-a=fmn][data-id=${idE}]`); clk(`[data-a=feedit][data-id=${idE}]`); set('#fetxt', 'Nota corregida'); clk(`[data-a=fesave][data-id=${idE}]`);
   T('editar anotación', casos('k4').find(f => f.id == 'c1').entries.find(e => e.id == idE).text == 'Nota corregida');
-  clk(`[data-a=fedel][data-id=${idE}]`); T('borrar anotación pide confirmar', casos('k4').find(f => f.id == 'c1').entries.some(e => e.id == idE)); clk(`[data-a=fedel][data-id=${idE}]`);
+  clk(`[data-a=fmn][data-id=${idE}]`); clk(`[data-a=fedel][data-id=${idE}]`); T('borrar anotación pide confirmar', casos('k4').find(f => f.id == 'c1').entries.some(e => e.id == idE)); clk(`[data-a=fedel][data-id=${idE}]`);
   T('… y al confirmar se borra', !casos('k4').find(f => f.id == 'c1').entries.some(e => e.id == idE));
   clk('[data-a=fsec][data-k=resumen]'); clk('[data-a=fgen]'); T('resumen clínico generado con el paciente correcto', /RESUMEN DE FISIOTERAPIA/.test(d.querySelector('#fsumbox').value) && d.querySelector('#fsumbox').value.includes(cl('k4').name));
-  clk('[data-a=falta]'); T('alta', casos('k4').find(f => f.id == 'c1').status == 'Alta');
+  clk('[data-a=faltaq]'); clk('[data-a=falta]'); T('alta', casos('k4').find(f => f.id == 'c1').status == 'Alta');
   clk('[data-a=freopen]'); T('reabrir', casos('k4').find(f => f.id == 'c1').status == 'Activa');
   T('nada de otros pacientes ha cambiado', otros('k4') == antesOtros);
 
@@ -123,15 +125,15 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   // ---- 7. Borrar y alta actualizan las demás pantallas ----
   clk(`#ptabc [data-a=fgo][data-id=${nueva.id}]`); clk('[data-a=fcdel]'); T('borrar una lesión pide confirmar', casos('k2').length == 3); clk('[data-a=fcdel]');
   T('al confirmar: se borra y vuelve a la lista de Clínica del mismo paciente', casos('k2').length == 2 && ev('ples') === false && ev('ptab') == 'cli' && S().cc == 'k2' && !!d.getElementById('pcab') && !S().fcase);
-  lesion('k1', 'f1'); clk('[data-a=falta]'); clk('[data-a=fback]'); clk('[data-a=ptab][data-v=res]');
+  lesion('k1', 'f1'); clk('[data-a=faltaq]'); clk('[data-a=falta]'); clk('[data-a=fback]'); clk('[data-a=ptab][data-v=res]');
   T('alta: el Resumen ya no la cuenta como activa', /Sin lesión activa/.test(d.getElementById('pres').textContent));
   tab('hoy'); T('alta: Hoy ya no la muestra entre las activas', !d.querySelector('#app [data-a=fgo2][data-id=f1]'));
   lesion('k1', 'f1'); clk('[data-a=freopen]'); tab('hoy'); T('reabrir: vuelve a Hoy', !!d.querySelector('#app [data-a=fgo2][data-id=f1]'));
 
   // ---- 8. Borradores de anotación por lesión (nunca se mezcla lo escrito en una lesión con otra) ----
-  lesion('k4', 'c1'); set('#fx', 'Borrador de c1'); clk('[data-a=fback]');
+  lesion('k4', 'c1'); abreNueva(), set('#fx', 'Borrador de c1'); clk('[data-a=fback]');
   clk(`#ptabc [data-a=fgo][data-id=${casos('k4').find(f => f.id != 'c1').id}]`); T('abrir otra lesión: el borrador de la anterior no aparece', d.getElementById('fx').value == '');
-  set('#fx', 'Borrador de la otra'); clk('[data-a=fback]'); clk('#ptabc [data-a=fgo][data-id=c1]');
+  abreNueva(), set('#fx', 'Borrador de la otra'); clk('[data-a=fback]'); clk('#ptabc [data-a=fgo][data-id=c1]');
   T('volver a la primera: recupera su borrador', d.getElementById('fx').value == 'Borrador de c1');
   clk('[data-a=fadd]'); T('se guarda en la lesión abierta y no en la otra', casos('k4').find(f => f.id == 'c1').entries.some(e => e.text == 'Borrador de c1') && !casos('k4').some(f => f.id != 'c1' && f.entries.some(e => e.text == 'Borrador de c1')));
   clk('[data-a=fback]'); clk(`#ptabc [data-a=fgo][data-id=${casos('k4').find(f => f.id != 'c1').id}]`); clk('[data-a=fcdel]'); clk('[data-a=fcdel]');
