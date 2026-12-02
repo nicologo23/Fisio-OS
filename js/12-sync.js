@@ -62,6 +62,7 @@ const Sync=(()=>{
         if(!doc||doc.formato!='fisio-os-sync'||!Array.isArray(doc.registros))throw Object.assign(new Error('formato'),{mensaje:'El archivo "'+f.nombre+'" de la nube no tiene el formato esperado; no se ha tocado.'});
         if(doc.esquema>Datos.esquema)throw Object.assign(new Error('esquema'),{mensaje:'Otro dispositivo usa una versión más nueva de la app. Actualiza esta app para seguir sincronizando.'});
         const r=Datos.fusionar(st,doc.registros);
+        fixCases();   // un dispositivo con la versión anterior aún puede mandar anotaciones de tipo «Progreso»
         for(const k in r)tot[k]+=r[k];tot.archivos++;
         vistos[f.id]=f.version;await Datos.meta.set('sync_vistos',vistos)}
       await Datos.vaciar();

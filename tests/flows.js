@@ -2,6 +2,7 @@
 const { open } = require('./lib.js');
 const H = open({ jspdf: true, wait: 900 });
 H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
+  const abreNueva = () => { if (!d.querySelector('#fx')) clk('[data-a=fsec][data-k=nueva]'); };   // «Nueva anotación» es un panel que se abre con el botón
   // Semana completa -> deportista
   tab('sem'); set('#wc', 'k2'); set('#wn', 'Fase test'); clk('[data-a=aw]');
   let s = S(); const k2 = s.clients.find(c => c.id == 'k2');
@@ -13,13 +14,13 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=cli]'); clk('[data-a=pnl]'); set('#fn', 'Test rodilla'); clk('[data-a=fnew]'); s = S();
   T('al guardar se abre la ficha de la lesión nueva dentro del paciente', w.eval('tab') == 'cli' && w.eval('ples') === true && s.cc == 'k2' && /Test rodilla/.test(d.querySelector('.lestit').textContent));
   T('lesión creada', s.clients.find(c => c.id == 'k2').cases.some(f => f.name == 'Test rodilla'));
-  set('#fx', 'Nota de prueba'); set('#fp', '4'); clk('[data-a=fadd]'); s = S();
+  abreNueva(), set('#fx', 'Nota de prueba'); set('#fp', '4'); clk('[data-a=fadd]'); s = S();
   const f = s.clients.find(c => c.id == 'k2').cases.find(f => f.name == 'Test rodilla');
   T('anotación guardada con EVA', f.entries.length == 1 && f.entries[0].pain == '4');
   clk('[data-a=fsec][data-k=resumen]'); clk('[data-a=fgen]');
   T('resumen de fisioterapia generado', /RESUMEN DE FISIOTERAPIA/.test(d.querySelector('#fsumbox') ? d.querySelector('#fsumbox').value : ''));
   const est = () => S().clients.find(c => c.id == 'k2').cases.find(f => f.name == 'Test rodilla').status;
-  clk('[data-a=falta]'); T('dar de alta', est() == 'Alta');
+  clk('[data-a=faltaq]'); clk('[data-a=falta]'); T('dar de alta', est() == 'Alta');
   clk('[data-a=freopen]'); T('reabrir', est() == 'Activa');
   tab('grp'); T('grupo con resumen', /Resumen/.test(app()));
   // PDFs (se prueba la construcción; guardar/compartir depende del navegador real)

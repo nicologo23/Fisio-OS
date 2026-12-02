@@ -337,6 +337,11 @@ function crearNube() {
     T('edición simultánea: la versión perdedora se guarda como conflicto restaurable', (P.S().conflicts || []).length > c0 || (Q.S().conflicts || []).length > c0);
     T('editar y sincronizar: sin errores de JavaScript', P.errs.length == 0 && Q.errs.length == 0);
   }
+  // «Progreso» ya no es un tipo de anotación (02/12/2026): si un dispositivo con la versión anterior manda una, al llegar se convierte en «Tratamiento» y eso se mantiene en todos
+  await edit(X, "st.clients[0].cases[0].entries.push({id:'epx',n:5,date:'2026-11-23',type:'Progreso',text:'desde versión antigua',pain:'2',meas:[]});save()"); await sync(X); await sync(Y); await sync(X);
+  { const tp = D => (D.S().clients[0].cases[0].entries.find(e => e.id == 'epx') || {}).type;
+    T('«Progreso» enviado por un dispositivo antiguo: en los otros llega como «Tratamiento»', tp(Y) == 'Tratamiento');
+    T('… y los dos dispositivos acaban con lo mismo (sin discusiones entre versiones)', tp(X) == 'Tratamiento' && norm(X.S()) == norm(Y.S())); }
   // Saltos: cada salto es su propio registro; llega a los demás dispositivos, se elimina en todos y un cambio simultáneo no pierde nada
   {
     const cid = C0(P).id, nS = D => (C0(D).saltos || []).length;

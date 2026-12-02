@@ -4,6 +4,8 @@ const { open } = require('./lib.js');
 const demo = require('./demo.js');
 const canon = o => Array.isArray(o) ? o.map(canon) : (o && typeof o == 'object') ? Object.fromEntries(Object.keys(o).sort().map(k => [k, canon(o[k])])) : o;
 const norm = st => canon({ clients: st.clients.map(c => Object.assign({ plans: [], weeks: [], cases: [] }, c, { cases: (c.cases || []).map(f => Object.assign({ entries: [] }, f)) })), routines: st.routines, groups: st.groups, custom: st.custom, ov: st.ov, week: st.week, active: st.active, cc: st.cc, gsel: st.gsel, fcase: st.fcase });
+const sinProg = st => st.clients.flatMap(c => (c.cases || []).flatMap(f => f.entries.filter(e => e.type == 'Progreso')));   // anotaciones que aún serían de tipo «Progreso»
+const conProg = s => { s.clients.forEach(c => (c.cases || []).forEach(f => (f.entries || []).forEach(e => { if (e.type == 'Progreso') e.type = 'Tratamiento' }))); return s };
 const abrir = (idb, o) => open(Object.assign({ idb, wait: 500, seed: false }, o || {}));
 (async () => {
   const H0 = open({ seed: false, wait: 1 }), { T } = H0;   // solo para T y finish()
@@ -13,7 +15,7 @@ const abrir = (idb, o) => open(Object.assign({ idb, wait: 500, seed: false }, o 
   let A = abrir(idb, { seed: true }); await A.ready();
   T('migración: arranca sin errores', A.errs.length == 0);
   T('migración: se importan los 3 pacientes', A.S().clients.length == 3);
-  T('migración: los datos son idénticos a los originales', JSON.stringify(norm(A.S())) == JSON.stringify(norm(demo())));
+  T('migración: los datos son idénticos a los originales', JSON.stringify(norm(A.S())) == JSON.stringify(norm(conProg(demo()))));   // igual salvo «Progreso» → «Tratamiento» (02/12/2026)
   T('migración: copia antigua conservada y marca puesta', !!A.w.localStorage.getItem('plan_v1') && !!A.w.localStorage.getItem('plan_v1_migrado'));
   const regs = await A.Datos.registros(0);
   T('registros = elementos del estado', regs.length == A.Datos.aplanar(A.S()).size);
@@ -33,6 +35,19 @@ const abrir = (idb, o) => open(Object.assign({ idb, wait: 500, seed: false }, o 
   T('guardar sin cambios no escribe nada', A.Datos.ultimaEscritura() == 0);
   const nuevos = await A.Datos.registros(t0);
   T('registros(desde) devuelve solo lo modificado', nuevos.length == 2 && nuevos.every(r => r.updatedAt > t0));
+
+  // 2b. «Progreso» ya no es un tipo de anotación (02/12/2026): las antiguas pasan a «Tratamiento» al abrir; solo cambia el tipo
+  A.w.eval("st.clients[0].cases[0].entries.push({id:'ep1',n:2,date:'2026-11-21',type:'Progreso',text:'antigua',pain:'4',meas:[{k:'Fuerza',l:'Cuádriceps',s:'Dcho',v:20,u:'kg'}]});save()"); await A.flush();
+  A.w.eval("window.__e=JSON.stringify(st.clients[0].cases[0].entries.find(e=>e.id=='ep1'))");
+  const ant = JSON.parse(A.w.__e); ant.type = 'Tratamiento';
+  A.close();
+  A = abrir(idb); await A.ready();   // reabrir: fixCases debe haberlo convertido y guardado
+  const ep = JSON.parse(A.w.eval("JSON.stringify(st.clients[0].cases[0].entries.find(e=>e.id=='ep1'))"));
+  T('«Progreso»: al abrir la app, la anotación antigua pasa a «Tratamiento» sin perder nada más', JSON.stringify(canon(ep)) == JSON.stringify(canon(ant)));
+  T('«Progreso»: ya no queda ninguna en el estado ni en los registros guardados', !sinProg(A.S()).length && !(await A.Datos.registros(0)).some(r => r.kind == 'entry' && r.data && r.data.type == 'Progreso'));
+  A.w.eval("st.clients[0].cases[0].entries.push({id:'ep2',n:3,date:'2026-11-22',type:'Progreso',text:'llegó de otro dispositivo',pain:'',meas:[]});fixCases();save()"); await A.flush();
+  T('«Progreso»: una que llegue de otro dispositivo o de una copia también se convierte', A.S().clients[0].cases[0].entries.find(e => e.id == 'ep2').type == 'Tratamiento');
+  A.close(); A = abrir(idb); await A.ready();
 
   // 3. Cerrar y abrir (dispositivo nuevo en el mismo navegador, sin datos antiguos): todo vuelve igual
   const antes = norm(A.S()); A.close();
