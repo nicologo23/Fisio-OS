@@ -37,7 +37,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   // ---- 3. Analizador: marcas, cajón (nunca automático) y limpieza ----
   const cid1 = 'k2';
-  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid1}]`); clk('[data-a=ptab][data-v=sal]');
+  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid1}]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
   const marcas = () => [...d.querySelectorAll('.sjmi')].map(e => e.id.replace('sjm-', ''));
   T('CMJ (por defecto): marcas inicio del contramovimiento, despegue y aterrizaje; sin cajón', marcas().join() == 'fi,fd,fa' && !d.getElementById('sjcaj') && /Marcar inicio del contramovimiento/.test(d.getElementById('sjinfo').textContent));
   set('#sjtipo', 'SJ'); T('SJ: solo despegue y aterrizaje', marcas().join() == 'fd,fa' && !d.getElementById('sjcaj'));
@@ -77,7 +77,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   clk('[data-a=sjcj][data-v="60"]'); ev("sj.fi=3"); const f = d.getElementById('sjf'); Object.defineProperty(f, 'files', { value: [{ name: 'otro.mov', size: 10, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(0) }) }], configurable: true }); f.dispatchEvent(new w.Event('change', { bubbles: true }));
   T('al cambiar de vídeo se limpian las marcas, incluido el inicio del contramovimiento y el cajón', ev('sj.cajon') === null && ev('sj.fi') === null && ev('sj.fd') === null);
   ev("sj.tipo='Drop jump';sj.cajon=30;sj.fi=3"); clk('[data-a=sjx]'); T('«Quitar vídeo» limpia también el cajón y el inicio', ev('sj.cajon') === null && ev('sj.fi') === null);
-  ev("sj.tipo='Drop jump';sj.cajon=30;sj.fi=3"); clk(`#plist [data-a=selc][data-id=k1]`); clk('[data-a=ptab][data-v=sal]');
+  ev("sj.tipo='Drop jump';sj.cajon=30;sj.fi=3"); clk(`#plist [data-a=selc][data-id=k1]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
   T('al cambiar de paciente se limpian las marcas nuevas y la modalidad vuelve a CMJ', ev('sj.cajon') === null && ev('sj.fi') === null && ev('sj.tipo') == 'CMJ');
   // Con un vídeo cargado y los fps sin confirmar no se calcula nada nuevo
   ev("sj.url='blob:x';sj.conf=false;sj.fi=144;sj.fd=300;sj.fa=437;sjPintar()");
@@ -93,7 +93,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
     sal('a-d1', A, 'Drop jump', 100, 220, { fc: 40, cajon: 40 }), sal('a-d2', A, 'Drop jump', 100, 216, { fc: 60, cajon: 40 }), sal('a-d3', A, 'Drop jump', 100, 218, { fc: 50, cajon: 40 }),
     sal('a-e1', A, 'Drop jump', 100, 216, { fc: 50, cajon: 30 }), sal('a-n1', A, 'Drop jump', 100, 216, { fc: 50 }),
     sal('b-c1', B, 'CMJ', 300, 420, { fi: 168 }), sal('b-d1', B, 'Drop jump', 100, 216, { fc: 64, cajon: 40 }), sal('b-f1', B, 'Drop jump', 100, 214, { fc: 60, cajon: 50 })])};save()`);
-  clk('[data-a=ptab][data-v=sal]'); ev('sj.cmp=""; sjListasPintar()');
+  clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]'); ev('sj.cmp=""; sjListasPintar()');
   const SS = ev('sjSesiones(cc())'), dB = SS[0], dA = SS[1], g = (dia, cj) => dia.dj.find(x => x.cajon === cj);
   T('dos fechas, la más reciente primero', SS.length == 2 && dB.date == B && dA.date == A);
   T('Drop jump agrupado por altura de cajón (40, 30 y sin registrar): nunca se mezclan cajones distintos', dA.dj.length == 3 && g(dA, 40).att.length == 3 && g(dA, 30).att.length == 1 && g(dA, null).att.length == 1 && g(dA, null).g.includes('sin registrar'));

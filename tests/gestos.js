@@ -28,6 +28,15 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   izq(); T('deslizar a la izquierda: Resumen → Clínica', pt() == 'cli');
   izq(); T('→ Ejercicio', pt() == 'ej'); izq(); T('→ Progreso', pt() == 'pro'); izq(); T('→ Salto', pt() == 'sal');
   izq(); T('en la última pestaña no pasa nada más', pt() == 'sal' && ev('pdet') === true);
+  // Tests: dentro de un test, a la derecha vuelve a la lista de tests (y luego a Progreso); a la izquierda no hace nada
+  clk('[data-a=tstgo][data-v=salto]'); T('(abierto el Salto dentro de Tests)', ev('tstOn') == 'salto');
+  izq(); T('Salto abierto: deslizar a la izquierda no hace nada', pt() == 'sal' && ev('tstOn') == 'salto');
+  der(); T('Salto abierto: deslizar a la derecha vuelve a la lista de tests (no a Progreso)', pt() == 'sal' && ev('tstOn') === null);
+  clk('[data-a=tstgo][data-v=salto]');
+  der(); der(); T('otra vez a la derecha desde la lista: Progreso', pt() == 'pro' && ev('tstOn') === null);
+  clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
+  T('preparar la pantalla vecina no cambia el estado (tstOn se conserva)', (ev("gsVecinoDOM('[data-a=tstback]','sub')"), ev('tstOn')) == 'salto');
+  clk('[data-a=tstback]');
   der(); T('deslizar a la derecha: Salto → Progreso', pt() == 'pro'); der(); der(); der(); T('… hasta Resumen', pt() == 'res');
   der(); T('a la derecha en la primera pestaña: vuelve a la lista de pacientes', ev('pdet') === false && !!d.querySelector('#plist'));
   der({ t: d.querySelector('#plist') }); T('con la lista a pantalla completa, deslizar a la derecha lleva a la pantalla principal anterior (Hoy)', ev('tab') == 'hoy');

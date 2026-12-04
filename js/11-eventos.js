@@ -3,7 +3,7 @@ const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m'};   // campos del form
 const V={hoy,lib,rut,sem,cli,grp,dat};
 function render(){nav();$('#app').innerHTML=V[tab]();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
-if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
+if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';tstOn=null;pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
 if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
@@ -52,12 +52,14 @@ else if(a=='fpan'){fpan=!fpan;const p=$('#fpanel');if(p)p.classList.toggle('open
 else if(a=='ui'){const u=b.dataset.u,v=b.dataset.v;ui[u]=(u=='fs'||u=='dens')?+v:v;saveUI();applyUI();render()}
 else if(a=='uit'){ui[b.dataset.u]=b.checked?1:0;saveUI();render()}
 else if(a=='qa'){const k=b.dataset.k;if(k=='nl'){if(!st.clients.length){flash('Primero crea un paciente');return}if(st.clients.length==1){st.cc=st.clients[0].id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=st.cc;masOn=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60);return}hoyPick=true;render();return}if(k=='nr'){const r={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(r);st.active=r.id;save();tab='rut';render()}else{tab=k;if(k=='cli'){pdet=false;pnewOn=true}render();setTimeout(()=>{const i=$(k=='cli'?'#cn':'#fn');if(i)i.focus()},60)}}
-else if(a=='fichac'){st.cc=b.dataset.id;pdet=true;ples=false;plv=false;st.fcase=null;pmedQ=null;save();tab='cli';render()}
-else if(a=='hpick'){const c=st.clients.find(x=>x.id==b.dataset.id);if(!c)return;st.cc=c.id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=c.id;hoyPick=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60)}
+else if(a=='fichac'){st.cc=b.dataset.id;tstOn=null;pdet=true;ples=false;plv=false;st.fcase=null;pmedQ=null;save();tab='cli';render()}
+else if(a=='hpick'){const c=st.clients.find(x=>x.id==b.dataset.id);if(!c)return;st.cc=c.id;tstOn=null;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=c.id;hoyPick=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60)}
 else if(a=='hpickx'){hoyPick=false;render()}
 else if(a=='fgo2'){const c=st.clients.find(x=>x.id==b.dataset.c);if(!c||!cs_(c).some(x=>x.id===b.dataset.id))return;st.cc=c.id;tab='cli';masOn=false;pcol=false;pnewOn=false;hoyPick=false;if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}   // Hoy → Pacientes → paciente → Clínica → lesión
-else if(a=='selc'){st.cc=b.dataset.id;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
-else if(a=='pback'){pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
+else if(a=='selc'){st.cc=b.dataset.id;tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
+else if(a=='tstgo'){if(TSTS.some(x=>x[0]==b.dataset.v)){tstOn=b.dataset.v;render();window.scrollTo(0,0)}}
+else if(a=='tstback'){tstOn=null;render();window.scrollTo(0,0)}
+else if(a=='pback'){tstOn=null;pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
 else if(a=='psx'){const c=cc();if(c){const v=b.dataset.v;if(v=='f'||v=='m')c.sex=v;else delete c.sex;save();render()}}
 else if(a=='spt'){const l=$('#csl');if(l&&!l.hidden)cbxCerrar();else cbxAbrir('')}
 else if(a=='spp'){const c=cc(),i=$('#csport');if(c&&i){c.sport=b.dataset.v;i.value=b.dataset.v;save();paFichaPintar();cbxCerrar()}}

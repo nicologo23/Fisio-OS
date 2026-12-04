@@ -388,7 +388,7 @@ function sjInput(t){
   const m=/^sjm-(fd|fa|fc|fi)$/.exec(t.id);if(m){sj[m[1]]=sjEnt(t.value.trim());sjPintar();return true}
   return false}
 // Flechas del teclado (ordenador): fotograma a fotograma
-document.addEventListener('keydown',ev=>{if(typeof tab=='undefined'||tab!='cli'||ptab!='sal'||!sj.url)return;const t=ev.target&&ev.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA')return;
+document.addEventListener('keydown',ev=>{if(typeof tab=='undefined'||tab!='cli'||ptab!='sal'||tstOn!='salto'||!sj.url)return;const t=ev.target&&ev.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA')return;
   if(ev.key=='ArrowRight'){sjIr(sj.n+(ev.shiftKey?10:1));ev.preventDefault()}else if(ev.key=='ArrowLeft'){sjIr(sj.n-(ev.shiftKey?10:1));ev.preventDefault()}});
 
 // ---- Variables de Salto para la pestaña Progreso (solo lectura: se calculan al vuelo con las mismas funciones; nada se duplica ni se guarda aparte) ----
