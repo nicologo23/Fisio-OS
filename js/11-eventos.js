@@ -31,7 +31,7 @@ else if(a=='fz'){const f=fcase();if(!f)return;zonaCiclo(f,b.dataset.z);save();re
 else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];delete f.zlv;save();render()}}
 else if(a=='fgen'){const f=fcase();if(!f)return;fsum=buildSum(f,cc());render();flash('Resumen generado')}
 else if(a=='fcopy'){const t=$('#fsumbox');if(!t)return;t.focus();t.select();const ok=()=>flash('Copiado'),ko=()=>{try{document.execCommand('copy')?ok():flash('Selecciona el texto y cópialo')}catch(e){flash('Selecciona el texto y cópialo')}};try{navigator.clipboard.writeText(t.value).then(ok,ko)}catch(e){ko()}}
-else if(a=='fkpi'){fkpiOn=!fkpiOn;render()}
+else if(a=='fkpi'){const s=+b.dataset.s||2;fkpiOn=fkpiOn==s?0:s;render()}
 else if(a=='feedit'){fe=b.dataset.id;const f=fcase(),e=f&&f.entries.find(x=>x.id==fe);fed=e?fedIni(e):null;render()}
 else if(a=='emadd'){if(fed){fed.m.push({k:'Rango de movimiento',l:'',s:'',v:'',u:'°'});render()}}
 else if(a=='emrm'){if(fed){fed.m.splice(+b.dataset.i,1);render()}}
@@ -75,7 +75,7 @@ else if(a=='pfl'){pfl=b.dataset.v=='treat'?'treat':'all';render()}
 else if(a=='pnew'){const p=$('#pnewp');if(p){pnewOn=p.hidden;p.hidden=!pnewOn;if(pnewOn){try{p.scrollIntoView({block:'center'})}catch(e){}const i=$('#cn');if(i)i.focus()}}}
 else if(a=='selr'){st.active=b.dataset.id;save();render()}
 else if(a=='fsec'){fsec[b.dataset.k]=!secOn(b.dataset.k);render();if(b.dataset.k=='nueva'&&secOn('nueva'))setTimeout(()=>{const x=$('#fx');if(x)x.scrollIntoView({block:'center'})},40)}
-else if(a=='fback'){fkpiOn=false;ples=false;plv=false;st.fcase=null;fe=null;fsum='';delArm=null;save();render();window.scrollTo(0,0)}   // vuelve a Clínica del mismo paciente (el borrador de la anotación se conserva)
+else if(a=='fback'){fkpiOn=0;ples=false;plv=false;st.fcase=null;fe=null;fsum='';delArm=null;save();render();window.scrollTo(0,0)}   // vuelve a Clínica del mismo paciente (el borrador de la anotación se conserva)
 else if(a=='expf'){if(confirm(CONF_EXP))expFile()}
 else if(a=='gobk'){tab='dat';render()}
 else if(a=='pdfshare'){pdfGo()}
@@ -156,7 +156,7 @@ else if(t.id=='impf'){const fl=t.files&&t.files[0];if(fl){const r=new FileReader
 else if(t.id=='mk'){const u=$('#mu');if(u){if(t.value=='EVA')u.value='/10';else if(u.value=='/10')u.value=t.value=='Fuerza'?'kg':'°'}fdraft.mk=t.value;if(u)fdraft.mu=u.value}
 else if(t.id=='fcs'){const f=fcase();f.status=t.value;if(t.value=='Alta'){f.closed=f.closed||(today()<(f.opened||'')?f.opened:today())}else{delete f.closed}save();render()}
 else if(t.id=='fcl'){const f=fcase();if(f&&f.status=='Alta'){const er=t.value?fFechasMal(f.opened,t.value):'';if(er){flash(er);render();return}f.closed=t.value||f.closed;save();render()}}
-else if(t.id=='fkpisel'){const f=fcase();if(f){t.value?f.kpi=t.value:delete f.kpi;fkpiOn=false;save();render()}}
+else if(t.id=='fkpisel'){const f=fcase(),k=+t.dataset.s==1?'kpi1':'kpi';if(f){t.value?f[k]=t.value:delete f[k];fkpiOn=0;save();render()}}
 else if(t.id=='fcn'||t.id=='gnm'){render()}
 else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift({id:uid('p'),date:today(),name:r.name,note:'',items:JSON.parse(JSON.stringify(r.items))});save();flash('Asignada a '+c.name)}render()}
 else if(t.id=='rs'){st.active=t.value;save();render()}

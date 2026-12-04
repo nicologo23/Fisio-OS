@@ -116,17 +116,38 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('fxPos: proporcional a los días (también al cruzar de mes y de año) y sin NaN con fechas raras', JSON.stringify(ev(`fxPos(['2026-11-01','2026-11-11','2026-12-01'],0,300)`)) == '[0,100,300]' && JSON.stringify(ev(`fxPos(['2026-12-30','2027-01-01'],0,100)`)) == '[0,100]' && JSON.stringify(ev(`fxPos(['2026-11-01','2026-11-01','2026-11-01'],0,100)`)) == '[0,50,100]' && ev(`fxPos(['x','2026-11-01'],0,100).every(isFinite)`) && ev(`fxPos(['2026-11-01'],0,100)`)[0] == 50);
   T('con la misma fecha en todos los registros no hay división por cero (eje: «mismo día»)', ev(`fxEje(['2026-11-01','2026-11-01'])`).includes('mismo día') && ev(`fxEje(['2026-11-01'])`) === '');
   // Medida destacada
-  T('medida destacada: por defecto la más reciente (como siempre) y hay un botón para elegir', /ROM Flexión dorsal Dcho/.test(txt('.fkpis')) && /40°/.test(txt('.fkpis')) && !!q('.fkedit') && !q('#fkpisel') && !('kpi' in L3()));
-  clk('.fkedit');
-  T('al pulsar se ofrece la lista: Automática y cada medida de la lesión con su último valor', qa('#fkpisel option').map(o => o.textContent).join('|') == 'Automática (la más reciente)|Fuerza Cuádriceps Dcho · 30kg|ROM Flexión dorsal Dcho · 40°');
+  T('medida destacada: por defecto la más reciente (como siempre) y hay un botón para elegir', /ROM Flexión dorsal Dcho/.test(txt('.fkpis')) && /40°/.test(txt('.fkpis')) && qa('.fkedit').length == 2 && !q('#fkpisel') && !('kpi' in L3()));
+  clk('.fkedit[data-s="2"]');
+  T('al pulsar se ofrece la lista: Automática y cada medida de la lesión con su último valor', qa('#fkpisel option').map(o => o.textContent).join('|') == 'Automática (la más reciente)|Dolor (EVA) · 2/10|Fuerza Cuádriceps Dcho · 30kg|ROM Flexión dorsal Dcho · 40°');
   set('#fkpisel', 'Fuerza|Cuádriceps|Dcho|kg');
   T('elegir otra medida: se enseña esa, se guarda en la lesión y se cierra la lista', /Fuerza Cuádriceps Dcho/.test(txt('.fkpis')) && /30kg/.test(txt('.fkpis')) && L3().kpi == 'Fuerza|Cuádriceps|Dcho|kg' && !q('#fkpisel'));
   T('la medida destacada es de esta lesión: otra lesión del mismo paciente no cambia', !('kpi' in L1()) && !('kpi' in S().clients.find(c => c.id == 'k9').cases.find(f => f.id == 'L2')));
-  clk('.fkedit'); T('la lista recuerda la elegida', q('#fkpisel').value == 'Fuerza|Cuádriceps|Dcho|kg'); set('#fkpisel', '');
+  clk('.fkedit[data-s="2"]'); T('la lista recuerda la elegida', q('#fkpisel').value == 'Fuerza|Cuádriceps|Dcho|kg'); set('#fkpisel', '');
   T('volver a «Automática» quita la clave y vuelve a la más reciente', !('kpi' in L3()) && /ROM Flexión dorsal Dcho/.test(txt('.fkpis')));
   w.eval("fcase().kpi='Fuerza|Medida que ya no existe||kg';render()");
   T('si la medida elegida ya no existe, sale la automática sin errores (la clave no se borra sola)', /ROM Flexión dorsal Dcho/.test(txt('.fkpis')) && L3().kpi.startsWith('Fuerza|Medida') && errs.length == 0);
   w.eval("delete fcase().kpi;render()");
+  // Tarjeta de la izquierda (por defecto el dolor): también elegible
+  T('tarjeta izquierda: por defecto el dolor, como siempre', /Dolor \(EVA\)/.test(txt('.fkpi:first-child')) && !('kpi1' in L3()));
+  clk('.fkedit[data-s="1"]');
+  T('su lista: el dolor (por defecto) y cada medida de la lesión', qa('#fkpisel option').map(o => o.textContent).join('|') == 'Dolor (EVA) · 2/10|Fuerza Cuádriceps Dcho · 30kg|ROM Flexión dorsal Dcho · 40°' && q('#fkpisel').dataset.s == '1');
+  set('#fkpisel', 'Rango de movimiento|Flexión dorsal|Dcho|°');
+  T('elegir una medida a la izquierda: se enseña, se guarda en kpi1 y la derecha (automática) pasa a otra medida distinta', L3().kpi1 == 'Rango de movimiento|Flexión dorsal|Dcho|°' && !('kpi' in L3()) && /ROM Flexión dorsal Dcho/.test(txt('.fkpi:first-child')) && /Fuerza Cuádriceps Dcho/.test(txt('.fkpi:last-child')) && !q('#fkpisel'));
+  clk('.fkedit[data-s="2"]'); set('#fkpisel', '@dolor');
+  T('la derecha puede enseñar el dolor (kpi = «@dolor»): intercambio de tarjetas', L3().kpi == '@dolor' && /Dolor \(EVA\)/.test(txt('.fkpi:last-child')) && /ROM Flexión dorsal Dcho/.test(txt('.fkpi:first-child')));
+  clk('.fkedit[data-s="1"]'); T('la lista de la izquierda recuerda su elección', q('#fkpisel').value == 'Rango de movimiento|Flexión dorsal|Dcho|°');
+  set('#fkpisel', ''); clk('.fkedit[data-s="2"]'); set('#fkpisel', '');
+  T('volver a lo de siempre quita las dos claves', !('kpi1' in L3()) && !('kpi' in L3()) && /Dolor \(EVA\)/.test(txt('.fkpi:first-child')) && /ROM Flexión dorsal Dcho/.test(txt('.fkpi:last-child')));
+  w.eval("fcase().kpi1='Fuerza|No existe||kg';render()");
+  T('si la medida de la izquierda ya no existe, vuelve al dolor sin errores (la clave no se borra sola)', /Dolor \(EVA\)/.test(txt('.fkpi:first-child')) && L3().kpi1.startsWith('Fuerza|No') && errs.length == 0);
+  w.eval("delete fcase().kpi1;render()");
+  // Lesión con una sola medida: si va a la izquierda, la derecha enseña el dolor (no repite la misma tarjeta)
+  clk('[data-a=fback]'); clk('#ptabc [data-a=fgo][data-id=L1]');
+  clk('.fkedit[data-s="1"]'); set('#fkpisel', ev(`msKey(mseries(fcase().entries)[0])`));
+  T('una sola medida elegida a la izquierda: la derecha enseña el dolor, sin repetir', /Flexión dorsal/.test(txt('.fkpi:first-child')) && /Dolor \(EVA\)/.test(txt('.fkpi:last-child')));
+  clk('.fkedit[data-s="1"]'); set('#fkpisel', '');
+  T('…y al volver a lo de siempre la lesión queda como estaba (sin claves nuevas)', !('kpi1' in L1()) && !('kpi' in L1()));
+  clk('[data-a=fback]'); clk('#ptabc [data-a=fgo][data-id=L3]');
   // Fecha de alta
   T('fFechasMal: alta anterior al inicio = aviso; igual o posterior, correcto; vacío o raro, no estorba', /anterior/.test(ev(`fFechasMal('2026-11-10','2026-11-09')`)) && ev(`fFechasMal('2026-11-10','2026-11-10')`) === '' && ev(`fFechasMal('2026-11-10','2026-11-11')`) === '' && ev(`fFechasMal('','2026-11-11')`) === '' && ev(`fFechasMal('2026-11-10','')`) === '');
   clk('.fhero [data-a=faltaq]');
