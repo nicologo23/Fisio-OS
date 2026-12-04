@@ -124,7 +124,7 @@ Detalle y gravedad en la auditoría (sección 13). Los más importantes:
 - (Resuelto 25/11/2026, decisión del usuario: **importar sustituye todo a propósito**, avisa antes y la sustitución se replica a los demás dispositivos; **exportar** incluye todos los datos y también avisa.)
 - El botón "Cambiar tema" escribe `data-theme`, que ningún CSS lee: no hace nada (regresión del rediseño).
 - (Resuelto 26/11/2026, a petición del usuario: `today()` usa la hora local del dispositivo; prueba en `tests/fecha.js`.)
-- (Resuelto 04/12/2026, a petición del usuario, v-33: **editar una anotación** permite cambiar fecha, tipo, EVA, texto y medidas —cambiar, añadir y quitar—; ver «Pantalla de la lesión».) Añadir una anotación sigue exigiendo texto o medida.
+- (Resuelto 04/12/2026, a petición del usuario, v-33: **editar una anotación** permite cambiar fecha, tipo, EVA, texto y medidas —cambiar, añadir y quitar—; ver «Pantalla de la lesión».) **Desde v-35 crear y editar una anotación comparten la misma validación** (`anotValida` en `05-fisioterapia.js`: EVA 0–10, medidas completas y EVA de medida 0–10, y al menos texto, medida o dolor; una medida a medias en el formulario de crear avisa en vez de descartarse en silencio).
 - Borrar una rutina deja su id huérfano en `st.week`; borrar un paciente lo deja en `members` de los grupos (el informe lo ignora).
 - Todo comparte el ámbito global (nombres de variables y funciones): al añadir algo, comprobar que el nombre no existe ya (`grep`). Cambios pequeños y probados.
 
