@@ -72,6 +72,7 @@ function gsAccion(dir,zona){
  if(zona=='sub'){
   if(!cc()||ples)return false;
   if(!ancho&&!pdet)return false;
+  if(ptab=='sal'&&tstOn)return dir<0?gsClic('[data-a=tstback]'):false;   // dentro de un test: a la derecha vuelve a la lista de tests; a la izquierda no hace nada
   const i=PTABS.findIndex(x=>x[0]==ptab);
   if(dir>0)return i>=0&&i<PTABS.length-1?gsClic('[data-a=ptab][data-v="'+PTABS[i+1][0]+'"]'):false;
   if(i>0)return gsClic('[data-a=ptab][data-v="'+PTABS[i-1][0]+'"]');
@@ -82,8 +83,8 @@ function gsAccion(dir,zona){
  return false}
 // ---- Pantalla vecina y movimiento que sigue al dedo ----
 // Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
-const gsSnap=()=>({tab,pdet,pcol,ptab,pedit,ples,plv,pmedQ,hoyPick,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
-function gsRest(s){tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;ples=s.ples;plv=s.plv;pmedQ=s.pmedQ;hoyPick=s.hoyPick;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
+const gsSnap=()=>({tstOn,tab,pdet,pcol,ptab,pedit,ples,plv,pmedQ,hoyPick,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
+function gsRest(s){tstOn=s.tstOn;tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;ples=s.ples;plv=s.plv;pmedQ=s.pmedQ;hoyPick=s.hoyPick;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
 // Pinta la pantalla que saldría al hacer la acción `sel` en un «taller» oculto (copia de la estructura de la página) y devuelve una copia lista para colocar
 // al lado de la real. La pantalla real, las variables y la posición de scroll quedan intactas.
 function gsVecinoDOM(sel,k){

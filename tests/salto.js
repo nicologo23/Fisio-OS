@@ -29,7 +29,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   T('fps de grabación = fotogramas / sonido ≈ 120 (se redondea a la velocidad habitual más cercana)', w.eval(`sjAjusta(${cab.n / cab.adur})`) == 120 && w.eval('sjAjusta(117.5)') == 120 && w.eval('sjAjusta(238)') == 240 && w.eval('sjAjusta(77)') === null);
   T('una cabecera ilegible no rompe nada', (w.__g = { size: 100, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(100) }) }, await w.eval('sjCabecera(__g)')) === null);
   // Al elegir ese archivo la app pone sola los fps de la cámara (120) y la línea de tiempo medida (1/30)
-  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid}]`); clk('[data-a=ptab][data-v=sal]');
+  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid}]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
   w.__f.name = 'clip120.mov'; const f0 = d.getElementById('sjf'); Object.defineProperty(f0, 'files', { value: [w.__f] }); f0.dispatchEvent(new w.Event('change', { bubbles: true })); await ready(300);
   T('al elegir el archivo: fps puestos a 120 por el sonido y paso de fotograma 1/30 s de vídeo', ev('sj.fps') == 120 && d.getElementById('sjfps').value == '120' && near(ev('sj.dt'), 1 / 30, 1e-4) && ev('sj.auto.fps') == 120);
   T('clip con el sonido de la misma duración que el vídeo (como al recortar en Fotos): fps NO se deducen, hay que elegirlos', (() => { w.localStorage.setItem('plan_sjfps', '240'); ev('sj.fps=240'); return true; })());
@@ -41,7 +41,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   }
   ev('sjSoltar()'); ev("sj.fps=240");
   // ---- Pantalla ----
-  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid}]`); clk('[data-a=ptab][data-v=sal]');
+  tab('cli'); clk(`#plist [data-a=selc][data-id=${cid}]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
   const P = () => d.getElementById('ptabc').textContent;
   T('pestaña Salto: elegir vídeo, parámetros (fps 240 por defecto, tipo, fecha), listas vacías', /Elegir vídeo/.test(P()) && d.getElementById('sjfps').value == '240' && d.getElementById('sjd').value == w.eval('today()') && /Todavía no hay saltos/.test(P()) && !d.getElementById('sjv'));
   T('sin vídeo no se puede marcar y avisa', (clk('[data-a=sjm][data-v=fd]'), ev('sj.fd') == null));
@@ -121,7 +121,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   // Quitar vídeo
   clk('[data-a=sjx]'); T('«Quitar vídeo» libera el vídeo y lo deja todo en marcha', !d.getElementById('sjv') && ev('sj.url') == '' && /Elegir vídeo/.test(P()));
   // Cambiar de paciente: el vídeo y las marcas no pasan de uno a otro
-  ev("sj.url='blob:x';sj.fd=5"); tab('cli'); clk(`#plist [data-a=selc][data-id=${S().clients[1].id}]`); clk('[data-a=ptab][data-v=sal]');
+  ev("sj.url='blob:x';sj.fd=5"); tab('cli'); clk(`#plist [data-a=selc][data-id=${S().clients[1].id}]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
   T('al abrir otro paciente se descarta el vídeo y las marcas del anterior; no tiene saltos', ev('sj.url') == '' && ev('sj.fd') == null && /Todavía no hay saltos/.test(P()));
   T('los demás pacientes y las rutinas no cambiaron', J(S().clients.slice(1)) == otros0 && J(S().routines) == reg0);
   T('sin errores de JavaScript', errs.length == 0);

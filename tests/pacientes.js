@@ -181,7 +181,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   clk('#plist [data-a=selc][data-id=k1]');
   T('ficha: la cabecera muestra nombre, «28 años · Voleibol», sexo y los dos grupos', d.querySelector('#pcab .pcab-n').textContent == 'Ana García' && d.querySelector('#pcab .pcab-s span').textContent == '28 años · Voleibol' && dato('Sexo') == 'Mujer' && /Equipo A/.test(d.querySelector('#pcab .pcab-g').textContent) && /Juveniles/.test(d.querySelector('#pcab .pcab-g').textContent));
   T('ficha: cabecera con 4 datos (sexo, nacimiento, peso, altura); sin peso ni altura salen «—»; sin lateralidad', dato('Peso') == '—' && dato('Altura') == '—' && d.querySelectorAll('#pcab .pdc').length == 4 && !/[Ll]ateralidad/.test(app()));
-  T('ficha: pestañas Resumen · Clínica · Ejercicio · Progreso · Salto, con Resumen marcada', JSON.stringify([...d.querySelectorAll('.ptabs button')].map(b => b.textContent)) == '["Resumen","Clínica","Ejercicio","Progreso","Salto"]' && d.querySelector('.ptabs button.on').textContent == 'Resumen');
+  T('ficha: pestañas Resumen · Clínica · Ejercicio · Progreso · Tests, con Resumen marcada', JSON.stringify([...d.querySelectorAll('.ptabs button')].map(b => b.textContent)) == '["Resumen","Clínica","Ejercicio","Progreso","Tests"]' && d.querySelector('.ptabs button.on').textContent == 'Resumen');
   T('el título de la tarjeta es «Resumen» (no «Resumen clínico»)', /Resumen/.test(d.querySelector('#ptabc .pct').nextElementSibling ? app() : '') && !/Resumen clínico/.test(app()));
   clk('[data-a=pedit]');
   set('#cweight', '78,5'); set('#cheight', '186');
@@ -259,7 +259,16 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   ev(`cc().weeks=${semanas};render()`); clk('[data-a=ptab][data-v=res]');
   // Pestañas Progreso y Salto (de momento vacías)
   clk('[data-a=ptab][data-v=pro]'); T('pestaña Progreso: se abre (el gráfico se prueba en progreso.js)', w.eval('ptab') == 'pro' && /Progreso/.test(d.getElementById('ptabc').textContent) && !!d.getElementById('prg'));
-  clk('[data-a=ptab][data-v=sal]'); T('pestaña Salto: analizador de vídeo y listas (ver tests/salto.js)', w.eval('ptab') == 'sal' && /Analizar un salto/.test(d.getElementById('ptabc').textContent) && /Saltos guardados/.test(d.getElementById('ptabc').textContent) && !/preparación/.test(d.getElementById('ptabc').textContent));
+  clk('[data-a=ptab][data-v=sal]'); const PT = () => d.getElementById('ptabc').textContent;
+  T('pestaña Tests: lista de tests con «Salto» (y aún sin abrir el analizador)', w.eval('ptab') == 'sal' && w.eval('tstOn') === null && d.querySelectorAll('.tsti').length == 1 && /Salto/.test(d.querySelector('.tsti').textContent) && !/Analizar un salto/.test(PT()) && !d.querySelector('.tstbar'));
+  clk('[data-a=tstgo][data-v=salto]'); T('abrir «Salto»: barra «‹ Tests» y el analizador de siempre', !!d.querySelector('.tstbar [data-a=tstback]') && /Tests/.test(d.querySelector('.tstbar').textContent) && /Analizar un salto/.test(PT()));
+  clk('[data-a=tstback]'); T('«‹ Tests» vuelve a la lista', w.eval('tstOn') === null && d.querySelectorAll('.tsti').length == 1 && !/Analizar un salto/.test(PT()));
+  clk('[data-a=tstgo][data-v=inexistente]'); T('un test que no existe no hace nada', w.eval('tstOn') === null);
+  clk('[data-a=tstgo][data-v=salto]'); clk('[data-a=ptab][data-v=pro]'); clk('[data-a=ptab][data-v=sal]'); T('al cambiar de subpestaña y volver, sigue abierto el mismo test', w.eval('tstOn') == 'salto' && /Analizar un salto/.test(PT()));
+  const orig = w.eval('st.cc'), otro = S().clients.find(c => c.id != orig).id; clk('[data-a=pback]'); T('volver a la lista de pacientes cierra el test (vuelve a la lista de tests)', w.eval('tstOn') === null);
+  clk(`#plist [data-a=selc][data-id=${otro}]`); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]'); clk('[data-a=ptab][data-v=pro]'); clk('[data-a=ptab][data-v=sal]'); T('(otro paciente: abierto de nuevo)', w.eval('tstOn') == 'salto');
+  tab('hoy'); tab('cli'); clk(`#plist [data-a=selc][data-id=${orig}]`); clk('[data-a=ptab][data-v=sal]'); T('al cambiar de pantalla principal y volver, empieza en la lista de tests', w.eval('tstOn') === null);
+  clk('[data-a=tstgo][data-v=salto]'); T('pestaña Salto: analizador de vídeo y listas (ver tests/salto.js)', w.eval('ptab') == 'sal' && /Analizar un salto/.test(d.getElementById('ptabc').textContent) && /Saltos guardados/.test(d.getElementById('ptabc').textContent) && !/preparación/.test(d.getElementById('ptabc').textContent));
   clk('[data-a=ptab][data-v=res]');
   // Atajos
   clk('[data-a=ptab][data-v=res]');
