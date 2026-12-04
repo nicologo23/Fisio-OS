@@ -342,6 +342,11 @@ function crearNube() {
   { const tp = D => (D.S().clients[0].cases[0].entries.find(e => e.id == 'epx') || {}).type;
     T('«Progreso» enviado por un dispositivo antiguo: en los otros llega como «Tratamiento»', tp(Y) == 'Tratamiento');
     T('… y los dos dispositivos acaban con lo mismo (sin discusiones entre versiones)', tp(X) == 'Tratamiento' && norm(X.S()) == norm(Y.S())); }
+  // Medida destacada de la lesión (clave opcional `kpi`, 04/12/2026): viaja entre dispositivos y se puede quitar
+  await edit(X, "st.clients[0].cases[0].kpi='Fuerza|Cuádriceps|Dcho|kg';save()"); await sync(X); await sync(Y);
+  T('medida destacada: la elegida en un dispositivo llega a otro', Y.S().clients[0].cases[0].kpi == 'Fuerza|Cuádriceps|Dcho|kg');
+  await edit(Y, "delete st.clients[0].cases[0].kpi;save()"); await sync(Y); await sync(X);
+  T('… y al volver a «Automática» (clave quitada) también llega', !('kpi' in X.S().clients[0].cases[0]));
   // Saltos: cada salto es su propio registro; llega a los demás dispositivos, se elimina en todos y un cambio simultáneo no pierde nada
   {
     const cid = C0(P).id, nS = D => (C0(D).saltos || []).length;
