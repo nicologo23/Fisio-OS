@@ -41,6 +41,8 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   T('sin haber empezado: todo vacío («—»), sin inventar valores', [...d.querySelectorAll('.ppgr b')].every(b => b.textContent == '—') && ev('pg.estado') == 'ini' && /Aquí aparecerá la señal/.test(P()));
   T('no aparece ningún pulso, latido ni RMSSD en pantalla', !/ppm|lpm|bpm|RMSSD|SDNN|HRV|variabilidad cardiaca/i.test(P().replace(/Frecuencia cardiaca/g, '')));
 
+  T('sin Bluetooth en el navegador (Safari): se explica que hay que usar Bluefy y no hay botón de conectar', /Bluefy/.test(P()) && !d.querySelector('[data-a=bdcon]'));
+
   // ---- 3. Cámara simulada ----
   LOG = []; clk('[data-a=ppgini]'); await esp(30);
   T('iniciar: pide la cámara trasera sin audio, 640×480 y 60 fps', LOG[0] && LOG[0][0] == 'gum' && /"facingMode":\{"ideal":"environment"\}/.test(LOG[0][1]) && /"audio":false/.test(LOG[0][1]) && /"frameRate":\{"ideal":60\}/.test(LOG[0][1]));
@@ -62,8 +64,8 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   T('tras parar, los datos siguen en pantalla y aparece «Compartir señal»', !!d.querySelector('[data-a=ppgshare]') && ev('pg.ts.length') == 300);
   // CSV
   const csv = ev('ppgCsvTexto()'), lin = csv.trim().split('\n');
-  T('CSV: cabecera con navegador, fps y respuesta de la luz; solo números después', /^# Fisio-OS/.test(lin[0]) && /luz vista: no/.test(csv) && lin.includes('t_ms,r,g,b') && lin.slice(lin.indexOf('t_ms,r,g,b') + 1).every(l => /^[\d.]+,[\d.]+,[\d.]+,[\d.]+$/.test(l)) && lin.length == 7 + 1 + 300);
-  T('CSV: el primer tiempo es 0 y no hay imágenes ni datos del paciente', lin[lin.indexOf('t_ms,r,g,b') + 1].startsWith('0.00,') && !/Elena|k2|nombre/i.test(csv));
+  T('CSV: cabecera con navegador, fps y respuesta de la luz; solo números después', /^# Fisio-OS/.test(lin[0]) && /luz vista: no/.test(csv) && lin.includes('t_ms,r,g,b,hr_banda,rr_banda_ms') && lin.slice(lin.indexOf('t_ms,r,g,b,hr_banda,rr_banda_ms') + 1).every(l => /^[\d.]+,[\d.]+,[\d.]+,[\d.]+,,$/.test(l)) && lin.length == 8 + 1 + 300 && /banda de pecho \(Bluetooth\): sin datos/.test(csv));
+  T('CSV: el primer tiempo es 0 y no hay imágenes ni datos del paciente', lin[lin.indexOf('t_ms,r,g,b,hr_banda,rr_banda_ms') + 1].startsWith('0.00,') && !/Elena|k2|nombre/i.test(csv));
 
   // ---- 4. Apagado automático ----
   LOG = []; w.__cam.parar = 0; clk('[data-a=ppgini]'); await esp(30); T('(vuelve a iniciar)', ev('pg.estado') == 'activo');
@@ -89,6 +91,67 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   const mdv = w.navigator.mediaDevices; Object.defineProperty(w.navigator, 'mediaDevices', { configurable: true, value: undefined });
   clk('[data-a=ppgini]'); T('sin soporte de cámara en el navegador: mensaje y sin errores', /no permite usar la cámara/.test(P()) && ev('pg.estado') == 'ini');
   Object.defineProperty(w.navigator, 'mediaDevices', { configurable: true, value: mdv });
+
+  // ---- 7. Banda de pecho (Bluetooth simulado) ----
+  const pk = (...b) => `new DataView(new Uint8Array(${J(b)}).buffer)`;
+  const P1 = ev(`bdParse(${pk(0x10, 60, 0, 4)})`), P2 = ev(`bdParse(${pk(0x11, 0x2c, 0x01, 0, 4, 0, 2)})`), P3 = ev(`bdParse(${pk(0x18, 70, 5, 0, 0, 4)})`), P4 = ev(`bdParse(${pk(0x00, 55)})`);
+  T('paquete estándar: pulso de 8 bits y un R-R (1024 → 1000 ms)', P1.hr == 60 && P1.rr.length == 1 && near(P1.rr[0], 1000, 1e-9) && P1.contacto === null);
+  T('paquete: pulso de 16 bits y dos R-R', P2.hr == 300 && P2.rr.length == 2 && near(P2.rr[0], 1000, 1e-9) && near(P2.rr[1], 500, 1e-9));
+  T('paquete: salta la energía gastada (2 bytes) antes de los R-R', P3.hr == 70 && P3.rr.length == 1 && near(P3.rr[0], 1000, 1e-9));
+  T('paquete sin R-R: solo pulso, lista vacía', P4.hr == 55 && P4.rr.length == 0);
+  T('contacto con la piel: detectado / no detectado / no soportado', ev(`bdParse(${pk(0x16, 60, 0, 4)})`).contacto === true && ev(`bdParse(${pk(0x14, 60, 0, 4)})`).contacto === false && ev(`bdParse(${pk(0x12, 60, 0, 4)})`).contacto === null);
+  T('paquetes inválidos o cortos: null, sin inventar', ev(`bdParse(${pk(0x10)})`) === null && ev(`bdParse(${pk(0x11, 5)})`) === null && ev('bdParse(null)') === null);
+
+  // Banda simulada
+  const BT = w.__bt = { modo: 'ok', args: null, L: {}, drop: null, discon: 0 };
+  const ch = { addEventListener: (n, f) => { BT.L[n] = f }, removeEventListener: n => { delete BT.L[n] }, startNotifications: async () => {}, stopNotifications: async () => {} };
+  const dev = { name: 'COOSPO H808S', _l: null, addEventListener(n, f) { this._l = f }, removeEventListener() { this._l = null },
+    gatt: { connected: false, connect: async () => { if (BT.modo == 'red') { const e = new Error('x'); e.name = 'NetworkError'; throw e } dev.gatt.connected = true; return { getPrimaryService: async s => { BT.serv = s; return { getCharacteristic: async c => { BT.car = c; return ch } } } } }, disconnect() { dev.gatt.connected = false; BT.discon++ } } };
+  Object.defineProperty(w.navigator, 'bluetooth', { configurable: true, value: { requestDevice: async o => { BT.args = J(o); if (BT.modo == 'cancel') { const e = new Error('x'); e.name = 'NotFoundError'; throw e } if (BT.modo == 'permiso') { const e = new Error('x'); e.name = 'SecurityError'; throw e } return dev } } });
+  const nota = (...b) => BT.L.characteristicvaluechanged({ target: { value: new w.DataView(new w.Uint8Array(b).buffer) } });
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=pulso]');
+  T('con Bluetooth disponible: sale «Conectar banda», todo vacío y sin pulso inventado', !!d.querySelector('[data-a=bdcon]') && /Referencia|referencia/.test(P()) && [...d.querySelectorAll('#bdinfo .ppgr b')].every(b => b.textContent == '—'));
+  BT.modo = 'cancel'; clk('[data-a=bdcon]'); await esp(30);
+  T('si no se elige banda: mensaje claro y se puede reintentar', ev('bd.estado') == 'ini' && /No se ha elegido ninguna banda/.test(P()) && !!d.querySelector('[data-a=bdcon]'));
+  BT.modo = 'permiso'; clk('[data-a=bdcon]'); await esp(30); T('sin permiso de Bluetooth: mensaje claro', /No se ha dado permiso al Bluetooth/.test(P()) && ev('bd.estado') == 'ini');
+  BT.modo = 'red'; clk('[data-a=bdcon]'); await esp(30); T('banda ocupada por otra app: mensaje claro y nada conectado', /ninguna otra app/.test(P()) && ev('bd.estado') == 'ini' && !dev.gatt.connected);
+  BT.modo = 'ok'; clk('[data-a=bdcon]'); await esp(30);
+  T('conectar: pide el servicio estándar de pulso y se queda conectada', ev('bd.estado') == 'conectada' && /heart_rate/.test(BT.args) && BT.serv == 'heart_rate' && BT.car == 'heart_rate_measurement' && !!d.querySelector('[data-a=bddes]') && /COOSPO H808S/.test(d.getElementById('bdinfo').textContent));
+  nota(0x16, 60, 0, 4, 0, 2); nota(0x16, 62, 0, 4);
+  T('avisos de la banda: se enseñan pulso (referencia), contacto e intervalos recibidos', ev('bd.ev.length') == 3 && /62 lpm/.test(d.getElementById('bdinfo').textContent) && /Intervalos R-R recibidos\s*3/.test(d.getElementById('bdinfo').textContent) && /Último intervalo\s*1000 ms/.test(d.getElementById('bdinfo').textContent) && /Contacto con la piel\s*sí/.test(d.getElementById('bdinfo').textContent));
+  T('el pulso solo cuenta en la primera fila de cada aviso (no se duplica)', ev('bd.ev[0].hr') == 60 && ev('bd.ev[1].hr') === null && ev('bd.ev[2].hr') == 62);
+  // La cámara empieza a la vez: borra lo anterior de la banda
+  w.__cam.modo = 'ok'; w.__cam.torch = true; clk('[data-a=ppgini]'); await esp(30);
+  T('al iniciar la cámara, la banda (ya conectada) empieza a anotarse de cero', ev('pg.estado') == 'activo' && ev('bd.ev.length') == 0 && ev('bd.estado') == 'conectada');
+  nota(0x10, 61, 0, 4); T('y sigue anotando mientras graba', ev('bd.ev.length') == 1); clk('[data-a=ppgstop]');
+  T('parar la cámara no desconecta la banda', ev('bd.estado') == 'conectada');
+  // CSV con los dos relojes
+  ev("pg.ts=[1000,1016.67];pg.rgb=[[200,40,40],[201,40,40]];bd.ev=[{t:1010,hr:60,rr:1000},{t:1010,hr:null,rr:500},{t:500,hr:59,rr:900}]");
+  const cv = ev('ppgCsvTexto()'), lv = cv.trim().split('\n'), k0 = lv.indexOf('t_ms,r,g,b,hr_banda,rr_banda_ms');
+  T('CSV con banda: columnas de cámara y banda en un solo reloj, ordenado por tiempo', k0 > 0 && J(lv.slice(k0 + 1)) == J(['0.00,200.000,40.000,40.000,,', '10.00,,,,60,1000.0', '10.00,,,,,500.0', '16.67,201.000,40.000,40.000,,']));
+  T('CSV con banda: avisos descartados si son anteriores a la cámara y nota del reloj común', /banda de pecho \(Bluetooth\): 2 avisos, 2 intervalos R-R/.test(cv) && /reloj comun/.test(cv) && !/COOSPO|k2|Elena/.test(cv));
+  // Caída de la banda
+  BT.drop = dev._l; dev._l(); await esp(30);
+  T('si la banda se desconecta: aviso, estado «ini» y lo anotado se conserva', ev('bd.estado') == 'ini' && /La banda se ha desconectado/.test(P()) && ev('bd.ev.length') == 3);
+  // Sin R-R
+  ev('bd.ev=[]'); clk('[data-a=bdcon]'); await esp(30); for (let i = 0; i < 10; i++) nota(0x00, 70 + i);
+  T('banda que no manda R-R: lo avisa (no servirá para variabilidad)', ev('bd.estado') == 'conectada' && /no intervalos R-R/.test(d.getElementById('bdinfo').textContent) && /Intervalos R-R recibidos\s*0/.test(d.getElementById('bdinfo').textContent));
+  // Desconectar a mano
+  BT.discon = 0; clk('[data-a=bddes]'); T('«Desconectar banda»: corta la conexión y deja de escuchar', ev('bd.estado') == 'ini' && !dev.gatt.connected && BT.discon == 1 && !BT.L.characteristicvaluechanged && !!d.querySelector('[data-a=bdcon]'));
+  // Apagado automático
+  clk('[data-a=bdcon]'); await esp(30); T('(vuelve a conectar)', ev('bd.estado') == 'conectada');
+  clk('[data-a=tstback]'); await esp(700);
+  T('salir de la pantalla con la banda conectada: se desconecta sola', ev('bd.estado') == 'ini' && !dev.gatt.connected);
+  clk('[data-a=tstgo][data-v=pulso]'); clk('[data-a=bdcon]'); await esp(30);
+  Object.defineProperty(d, 'visibilityState', { configurable: true, value: 'hidden' }); d.dispatchEvent(new w.Event('visibilitychange'));
+  T('ocultar la app con la banda conectada: se desconecta', ev('bd.estado') == 'ini' && !dev.gatt.connected);
+  Object.defineProperty(d, 'visibilityState', { configurable: true, value: 'visible' });
+  // Salir mientras se elige la banda
+  let fin; const espera = new Promise(r => { fin = r });
+  Object.defineProperty(w.navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => { await espera; return dev } } });
+  clk('[data-a=bdcon]'); T('buscando: botón bloqueado', ev('bd.estado') == 'buscando' && d.querySelector('[data-a=bdcon]').disabled); ev('bdDesconectar(true)'); fin(); await esp(30);
+  T('si se sale mientras se elegía la banda, no queda conectada', ev('bd.estado') == 'ini' && !dev.gatt.connected);
+  T('la banda no deja nada en los datos del paciente', !/banda|bd\b|pulso|ppg/.test(J(S().clients.find(c => c.id == 'k2'))));
 
   // ---- 6. Gesto y sin errores ----
   T('el laboratorio no deja datos en la ficha del paciente (sin claves nuevas en el registro)', J(Object.keys(S().clients.find(c => c.id == 'k2')).sort()) == J(Object.keys(S().clients.find(c => c.id == 'k2')).filter(k => !/pulso|ppg/.test(k)).sort()));
