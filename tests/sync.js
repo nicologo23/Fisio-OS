@@ -347,6 +347,10 @@ function crearNube() {
   T('medida destacada: la elegida en un dispositivo llega a otro', Y.S().clients[0].cases[0].kpi == 'Fuerza|Cuádriceps|Dcho|kg');
   await edit(Y, "delete st.clients[0].cases[0].kpi;save()"); await sync(Y); await sync(X);
   T('… y al volver a «Automática» (clave quitada) también llega', !('kpi' in X.S().clients[0].cases[0]));
+  await edit(X, "st.clients[0].cases[0].kpi1='Rango de movimiento|Flexión dorsal|Dcho|°';st.clients[0].cases[0].kpi='@dolor';save()"); await sync(X); await sync(Y);
+  T('tarjeta izquierda elegida (kpi1) y dolor a la derecha: llegan al otro dispositivo', Y.S().clients[0].cases[0].kpi1 == 'Rango de movimiento|Flexión dorsal|Dcho|°' && Y.S().clients[0].cases[0].kpi == '@dolor');
+  await edit(Y, "delete st.clients[0].cases[0].kpi1;delete st.clients[0].cases[0].kpi;save()"); await sync(Y); await sync(X);
+  T('… y al volver a lo de siempre se quitan en los dos', !('kpi1' in X.S().clients[0].cases[0]) && !('kpi' in X.S().clients[0].cases[0]));
   // Saltos: cada salto es su propio registro; llega a los demás dispositivos, se elimina en todos y un cambio simultáneo no pierde nada
   {
     const cid = C0(P).id, nS = D => (C0(D).saltos || []).length;
