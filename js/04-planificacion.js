@@ -40,11 +40,11 @@ function paPintar(){const l=$('#plist'),n=$('#pcount');if(l)l.innerHTML=paListaH
 let ptab='res',pedit=false;   // pestaña de la ficha y panel «Editar datos» (solo en memoria)
 const PTABS=[['res','Resumen'],['cli','Clínica'],['ej','Ejercicio'],['pro','Progreso'],['sal','Tests']];   // 'sal' es el id interno de siempre (antes «Salto»); ahora la pestaña es «Tests»
 // Pestaña «Tests» (v-36): lista de tests; cada uno abre su pantalla con «‹ Tests» para volver. Estado solo en memoria: tstOn (null = la lista). Para añadir un test: una fila aquí + su pantalla en paTests
-const TSTS=[['salto','Salto','Analiza un salto con un vídeo (CMJ, SJ, Abalakov, Drop jump): altura, RSI e índices.']];
+const TSTS=[['salto','Salto','Analiza un salto con un vídeo (CMJ, SJ, Abalakov, Drop jump): altura, RSI e índices.'],['pulso','Frecuencia cardiaca','Con la cámara del móvil y el dedo. De momento, solo el laboratorio que comprueba la cámara (fase 1).']];
 let tstOn=null;
 const paTests=c=>{const t=TSTS.find(x=>x[0]==tstOn);
  if(!t)return`<div class="card pcd"><div class="pct">${ic('pulse',20)}<b>Tests</b><span class="ptagc">${TSTS.length}</span></div><p class="mut pcn">Elige un test para este paciente.</p><div class="tstl">${TSTS.map(x=>`<button class="tsti" data-a="tstgo" data-v="${x[0]}"><span class="tstx"><b>${esc(x[1])}</b><small class="mut">${esc(x[2])}</small></span><span class="tstf" aria-hidden="true">›</span></button>`).join('')}</div></div>`;
- return`<div class="dh tstbar"><button class="chip" data-a="tstback">‹ Tests</button><b class="tstt">${esc(t[1])}</b></div>`+(t[0]=='salto'?paSalto(c):'')};
+ return`<div class="dh tstbar"><button class="chip" data-a="tstback">‹ Tests</button><b class="tstt">${esc(t[1])}</b></div>`+(t[0]=='salto'?paSalto(c):t[0]=='pulso'?paPulsoLab(c):'')};
 const paNum=(v,a,b)=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=a&&n<=b?Math.round(n*10)/10:null};
 const paCm=v=>{let n=parseFloat(String(v==null?'':v).replace(',','.'));if(!isFinite(n))return null;if(n>0&&n<3)n*=100;return n>=30&&n<=260?Math.round(n):null};   // «1,86» (metros) también vale
 const paPeso=c=>{const n=paNum(c.weight,1,400);return n==null?'':String(n).replace('.',',')+' kg'};
