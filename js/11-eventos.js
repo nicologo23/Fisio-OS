@@ -8,6 +8,7 @@ if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
+else if(a.slice(0,3)=='ppg'&&ppgAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);
 else if(a=='addex'||a=='addexdz'){const n=$('#nn').value.trim();if(!n)return;const nid=uid('c');st.custom.push({id:nid,g:$('#ng').value,f:$('#nf').value,a:[...$('#na').selectedOptions].map(o=>+o.value),c:CAT.filter((q,i)=>$('#nc'+i)&&$('#nc'+i).checked),j:$('#njp')&&$('#njp').checked?['Pie']:[],n,e:$('#ne').value.trim(),...($('#nen').value.trim()?{en:$('#nen').value.trim()}:{})});save();render();flash('Ejercicio creado');if(a=='addexdz')dzAbre(nid)}
 else if(a=='tt'||a=='tj'){const A=a=='tt'?ft:fj,v=b.dataset.v,k=A.indexOf(v);k<0?A.push(v):A.splice(k,1);lim=60;$('#chips').innerHTML=chips();list()}

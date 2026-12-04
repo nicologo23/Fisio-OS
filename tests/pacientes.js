@@ -260,9 +260,9 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   // Pestañas Progreso y Salto (de momento vacías)
   clk('[data-a=ptab][data-v=pro]'); T('pestaña Progreso: se abre (el gráfico se prueba en progreso.js)', w.eval('ptab') == 'pro' && /Progreso/.test(d.getElementById('ptabc').textContent) && !!d.getElementById('prg'));
   clk('[data-a=ptab][data-v=sal]'); const PT = () => d.getElementById('ptabc').textContent;
-  T('pestaña Tests: lista de tests con «Salto» (y aún sin abrir el analizador)', w.eval('ptab') == 'sal' && w.eval('tstOn') === null && d.querySelectorAll('.tsti').length == 1 && /Salto/.test(d.querySelector('.tsti').textContent) && !/Analizar un salto/.test(PT()) && !d.querySelector('.tstbar'));
+  T('pestaña Tests: lista de tests con «Salto» (y aún sin abrir el analizador)', w.eval('ptab') == 'sal' && w.eval('tstOn') === null && d.querySelectorAll(".tsti").length == 2 && /Salto/.test(d.querySelector('.tsti').textContent) && !/Analizar un salto/.test(PT()) && !d.querySelector('.tstbar'));
   clk('[data-a=tstgo][data-v=salto]'); T('abrir «Salto»: barra «‹ Tests» y el analizador de siempre', !!d.querySelector('.tstbar [data-a=tstback]') && /Tests/.test(d.querySelector('.tstbar').textContent) && /Analizar un salto/.test(PT()));
-  clk('[data-a=tstback]'); T('«‹ Tests» vuelve a la lista', w.eval('tstOn') === null && d.querySelectorAll('.tsti').length == 1 && !/Analizar un salto/.test(PT()));
+  clk('[data-a=tstback]'); T('«‹ Tests» vuelve a la lista', w.eval('tstOn') === null && d.querySelectorAll(".tsti").length == 2 && !/Analizar un salto/.test(PT()));
   clk('[data-a=tstgo][data-v=inexistente]'); T('un test que no existe no hace nada', w.eval('tstOn') === null);
   clk('[data-a=tstgo][data-v=salto]'); clk('[data-a=ptab][data-v=pro]'); clk('[data-a=ptab][data-v=sal]'); T('al cambiar de subpestaña y volver, sigue abierto el mismo test', w.eval('tstOn') == 'salto' && /Analizar un salto/.test(PT()));
   const orig = w.eval('st.cc'), otro = S().clients.find(c => c.id != orig).id; clk('[data-a=pback]'); T('volver a la lista de pacientes cierra el test (vuelve a la lista de tests)', w.eval('tstOn') === null);
