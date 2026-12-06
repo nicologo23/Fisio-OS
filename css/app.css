@@ -424,4 +424,7 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .ppgvis{display:flex;gap:12px;align-items:center;margin-top:12px}.ppgvis canvas{width:72px;height:72px;border-radius:10px;background:#000;flex:none}.ppggr{flex:1;min-width:0;color:var(--ac)}
 .ppgsv{width:100%;height:auto;display:block;background:var(--fill);border-radius:10px}.ppgn{font-size:12.5px;line-height:1.35;margin:6px 0 0}
 .ppginfo{margin-top:10px;display:flex;flex-direction:column;gap:2px}.ppgr{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--fill);font-size:14px}.ppgr b{text-align:right;font-weight:600}
+.pmbox{margin-top:6px}.pmbig{font-size:64px;line-height:1.05;font-weight:800;text-align:center;margin:10px 0 6px;font-variant-numeric:tabular-nums}.pmbig .pmu{font-size:22px;font-weight:600}
+.pmbar{height:8px;border-radius:6px;background:var(--fill);overflow:hidden;margin:4px 0 10px}.pmbar i{display:block;height:100%;background:var(--ac);transition:width .25s linear}
+.pmres{margin-top:4px;text-align:center}.pmres .pcn{text-align:left}.pmno{font-size:20px}.pmq{color:var(--ac)}
 .ppgbd{margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)}.ppgbd .ppgacc{margin-top:8px}.ppgbd button[disabled]{opacity:.6}
