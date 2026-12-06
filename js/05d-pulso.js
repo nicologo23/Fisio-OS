@@ -1,12 +1,16 @@
-// Test «Frecuencia cardiaca» de la ficha (dentro de la pestaña Tests) · FASE 1: laboratorio de la cámara (+ banda de pecho Bluetooth como REFERENCIA, v-38).
-// Solo COMPRUEBA que la cámara del móvil sirve para medir el pulso con el dedo: abre la cámara trasera, intenta encender el flash, mide los fotogramas por segundo
-// reales, avisa si el iPhone cambia de lente y enseña la señal (media de rojo de cada fotograma). NO calcula ni guarda ningún valor de pulso ni de variabilidad.
-// Nada se guarda en la app: la señal vive en memoria y solo sale si el usuario pulsa «Compartir señal» (un CSV con números, sin imagen).
-// Estado solo en memoria: pg (cámara) y bd (banda). La cámara, el flash y la banda se apagan/desconectan solos al salir de la pantalla, al ocultar la app o al parar.
+// Test «Frecuencia cardiaca» de la ficha (dentro de la pestaña Tests). FASE 1 (v-37/38): laboratorio de la cámara (+ banda de pecho Bluetooth como REFERENCIA).
+// FASE 2 (v-39): «Medir pulso» = cuenta atrás de 10 s con pitidos (el móvil queda boca abajo) → espera a que la señal sea estable → mide unos 35 s → pulso medio con calidad
+// o «medición no fiable» (el cálculo está en js/05e-pulso-calculo.js). El resultado SOLO se enseña en pantalla: no se guarda en la ficha ni se calcula variabilidad (fase 4).
+// Laboratorio: abre la cámara trasera, intenta encender el flash, mide los fotogramas por segundo reales, avisa si el iPhone cambia de lente y enseña la señal.
+// La señal vive en memoria y solo sale si el usuario pulsa «Compartir señal» (un CSV con números, sin imagen).
+// Estado solo en memoria: pg (cámara), bd (banda) y pm (medición). La cámara, el flash y la banda se apagan/desconectan solos al salir de la pantalla, al ocultar la app o al parar.
 // Banda: Web Bluetooth (servicio estándar «heart_rate»; solo en navegadores que lo tienen, p. ej. Bluefy en iPhone: Safari no). Lee pulso e intervalos R-R y los anota con el MISMO reloj
 // que los fotogramas (performance.now) para compararlos a posteriori. Es solo una referencia: no se guarda nada en los datos y no se calcula ninguna variabilidad.
 const PPG_MAX=18000,PPG_VENT=10000,BD_MAX=20000;   // máximo de muestras en memoria (≈5 min a 60 fps; avisos de la banda) y ventana del gráfico (ms)
 const pg={estado:'ini',err:'',stream:null,vid:null,track:null,cv:null,cx:null,tmr:null,ts:[],rgb:[],lente:0,devId:'',info:{},luz:'',n0:0};
+// Medición (fase 2): estado 'ini'|'pidiendo'|'cuenta'|'espera'|'midiendo'|'fin'. t* en ms (reloj performance.now para la cuenta atrás, reloj de la cámara para la medición)
+const PM_CUENTA=10,PM_ESPERA_MAX=30,PM_OFF=3,PM_LARGO=35;   // s: cuenta atrás, máximo esperando señal estable, segundos tras la estabilidad antes de contar y duración del tramo
+const pm={estado:'ini',pint:'',tc:0,te:0,tEst:0,ult:-1,res:null,cid:'',tmr:null,aud:null};
 const bd={estado:'ini',err:'',nombre:'',dev:null,ch:null,hr:0,ev:[],npaq:0,nrrCon:0,tmr:null,contacto:null};   // banda: ev = [{t,hr,rr}] (t = reloj del navegador, ms)
 const ppgMed=a=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 // Fotogramas por segundo reales, irregularidad y fotogramas perdidos a partir de las marcas de tiempo (ms) de los fotogramas
@@ -35,14 +39,67 @@ function ppgAccHTML(){const act=ppgFin();
  return`<div class="row ppgacc">${act?'<button class="chip pri" data-a="ppgstop">Parar</button>':'<button class="chip pri" data-a="ppgini">Iniciar prueba</button>'}${!act&&(pg.ts.length>30||bd.ev.length>30)?'<button class="chip" data-a="ppgshare">Compartir señal (CSV)</button>':''}</div>`+
  (act||pg.ts.length?`<div class="ppgluz"><span class="mut">¿Se ha encendido la luz del flash?</span> <button class="chip${pg.luz=='sí'?' on':''}" data-a="ppgluz" data-v="sí">Sí</button><button class="chip${pg.luz=='no'?' on':''}" data-a="ppgluz" data-v="no">No</button></div>`:'')}
 function paPulsoLab(c){
- return`<div class="card pcd ppg"><div class="pct">${ic('pulse',20)}<b>Frecuencia cardiaca · laboratorio de la cámara</b></div>
- <p class="mut pcn">Fase 1: solo comprobamos que la cámara del móvil sirve para medir el pulso. <b>No se calcula ni se guarda ningún valor</b>; la señal solo está en pantalla.</p>
+ if(pm.estado=='fin'&&pm.cid!=st.cc){pm.estado='ini';pm.res=null}   // un resultado no se arrastra a otro paciente
+ return`<div class="card pcd ppg"><div class="pct">${ic('pulse',20)}<b>Frecuencia cardiaca</b></div>
+ <div id="pmbox" class="pmbox">${pmHTML()}</div>
+ <div class="ppgbd"><b>Laboratorio de la cámara</b>
+ <p class="mut ppgn">Para comprobar la cámara y la señal. No calcula nada: la señal solo está en pantalla.</p>
  <ol class="ppgpas"><li>Pulsa «Iniciar prueba» y permite la cámara.</li><li>Cubre a la vez la cámara trasera y el flash con la yema del dedo, sin apretar fuerte.</li><li>Quédate quieto unos 30 segundos y mira los datos.</li></ol>
  <div id="ppgacc">${ppgAccHTML()}</div>${pg.err?`<div class="ppgerr" role="alert">${esc(pg.err)}</div>`:''}
  <div class="ppgvis"><canvas id="ppgpv" width="64" height="64" aria-label="Vista de la cámara"></canvas><div id="ppggr" class="ppggr">${ppgGrafHTML()}</div></div>
- <div id="ppginfo" class="ppginfo">${ppgInfoHTML()}</div>
+ <div id="ppginfo" class="ppginfo">${ppgInfoHTML()}</div></div>
  ${bdHTML()}
  <p class="mut ppgn">El archivo de «Compartir señal» solo contiene números (tiempo y color medio de cada fotograma y, si has conectado la banda, su pulso e intervalos), sin imágenes.</p></div>`}
+// ---- Medir pulso (fase 2) ----
+function pmAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!pm.aud)pm.aud=new C();if(pm.aud.state=='suspended')pm.aud.resume()}catch(e){pm.aud=null}}
+function pmPip(f,d){try{const a=pm.aud;if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.frequency.value=f;o.connect(g);g.connect(a.destination);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function pmHTML(){const e=pm.estado,x=pm.res;pm.pint=e;
+ if(e=='pidiendo')return'<p class="mut pcn">Abriendo la cámara… permite el acceso si te lo pide.</p>';
+ if(e=='cuenta'){const r=Math.max(0,Math.ceil((pm.tc-performance.now())/1000));
+  return`<div class="pmbig" aria-hidden="true"><span id="pmn">${r}</span></div><p class="pcn"><b>Pon el móvil boca abajo y cubre la cámara trasera y el flash con la yema del dedo</b>, sin apretar fuerte. Sonarán 3 pitidos y uno largo cuando empiece. Si el iPhone está en silencio no se oirán: míralo antes de colocarlo.</p><div class="row ppgacc"><button class="chip" data-a="ppgmedx">Cancelar</button></div>`}
+ if(e=='espera')return`<div class="pmbig pmq" aria-hidden="true">…</div><p class="pcn"><b>Buscando la señal.</b> Mantén el dedo quieto sobre la cámara y el flash. Sonará un pitido cuando empiece a medir.</p><div class="row ppgacc"><button class="chip" data-a="ppgmedx">Cancelar</button></div>`;
+ if(e=='midiendo'){const n=pg.ts.length,t=n?(pg.ts[n-1]-pm.tEst)/1000:0,f=Math.max(0,Math.min(1,t/(PM_OFF+PM_LARGO)));
+  return`<div class="pmbig" aria-hidden="true"><span id="pmn">${Math.max(0,Math.ceil(PM_OFF+PM_LARGO-t))}</span><span class="pmu"> s</span></div><div id="pmb" class="pmbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f*100)}" aria-label="Medición en curso"><i style="width:${(f*100).toFixed(0)}%"></i></div><p class="pcn"><b>Midiendo.</b> No muevas el dedo. Sonarán dos pitidos al terminar.</p><div class="row ppgacc"><button class="chip" data-a="ppgmedx">Cancelar</button></div>`}
+ const btn='<div class="row ppgacc"><button class="chip pri" data-a="ppgmed">'+(e=='fin'?'Medir otra vez':'Medir pulso en reposo')+'</button></div>';
+ if(e=='fin'&&x){
+  if(x.lpm==null)return`<div class="pmres" role="status"><b class="pmno">Medición no fiable</b><p class="pcn">No te doy un número porque la señal no era buena: ${x.motivos.map(esc).join('; ')||'no se ha podido medir'}.</p><p class="mut ppgn">Prueba otra vez: manos calientes, dedo quieto y apoyado sin apretar, cubriendo a la vez la cámara y el flash.</p></div>`+btn;
+  return`<div class="pmres" role="status"><div class="pmbig">${x.lpm}<span class="pmu"> lpm</span></div><b>Calidad ${x.calidad}</b>${x.calidad=='aceptable'?'<span class="mut ppgn"> · orientativa</span>':''}${x.nota?`<p class="pcn">${esc(x.nota)}</p>`:''}
+  <p class="mut ppgn">Pulso medio de unos ${Math.round(x.seg)} s (${x.latidos} latidos). Solo se enseña aquí: no se guarda en la ficha.</p></div>`+btn}
+ return'<p class="mut pcn">Mide el pulso medio con la cámara del móvil: cuenta atrás de 10 s para colocarte, unos 40 s de medición y el resultado con su calidad. Si la señal no es buena, lo dirá en vez de dar un número. Hazlo sentado y en reposo.</p>'+btn}
+// Si cambia el estado se repinta el bloque entero; si no, solo el número y la barra (así un botón no se sustituye mientras se está pulsando)
+function pmPinta(){const x=document.getElementById('pmbox');if(!x)return;if(pm.pint!==pm.estado){x.innerHTML=pmHTML();return}
+ const n=document.getElementById('pmn'),b=document.getElementById('pmb');
+ if(pm.estado=='cuenta'&&n)n.textContent=Math.max(0,Math.ceil((pm.tc-performance.now())/1000));
+ if(pm.estado=='midiendo'&&n&&pg.ts.length){const t=(pg.ts[pg.ts.length-1]-pm.tEst)/1000,f=Math.max(0,Math.min(1,t/(PM_OFF+PM_LARGO)));n.textContent=Math.max(0,Math.ceil(PM_OFF+PM_LARGO-t));
+  if(b){b.setAttribute('aria-valuenow',Math.round(f*100));const i=b.firstElementChild;if(i)i.style.width=(f*100).toFixed(0)+'%'}}}
+async function pmEmpezar(){
+ if(pm.estado!='ini'&&pm.estado!='fin')return;if(ppgFin())return;
+ pmAudio();pm.res=null;pm.cid=st.cc;pm.estado='pidiendo';pm.ult=-1;render();
+ await ppgIniciar();
+ if(pm.estado!='pidiendo')return;   // se canceló mientras se pedía el permiso
+ if(pg.estado!='activo'){pm.estado='ini';render();return}
+ pm.tc=performance.now()+PM_CUENTA*1000;pm.estado='cuenta';pm.tmr=setInterval(pmTic,100);render()}
+// Se llama al parar la cámara o al cancelar: deja la medición como estaba (no toca un resultado ya terminado)
+function pmCancela(conPantalla){if(pm.estado=='cuenta'||pm.estado=='espera'||pm.estado=='midiendo'||pm.estado=='pidiendo'){pm.estado='ini';clearInterval(pm.tmr);pm.tmr=null;if(conPantalla!==false&&typeof render=='function')render()}}
+function pmFin(res){clearInterval(pm.tmr);pm.tmr=null;pm.res=res;pm.estado='fin';pmPip(res.lpm==null?300:880,.18);setTimeout(()=>pmPip(res.lpm==null?300:1100,.18),260);
+ ppgParar(false);setTimeout(()=>{try{if(pm.aud&&pm.estado!='cuenta'){pm.aud.close();pm.aud=null}}catch(e){}},900);render()}
+function pmTic(){
+ if(!ppgFin()||!ppgAqui()){pmCancela(false);return}
+ const now=performance.now(),n=pg.ts.length;
+ if(pm.estado=='cuenta'){const r=Math.ceil((pm.tc-now)/1000);
+  if(r<=3&&r>=1&&r!=pm.ult){pm.ult=r;pmPip(660,.12)}
+  if(now>=pm.tc){pmPip(1000,.5);pm.estado='espera';pm.te=now}}
+ else if(pm.estado=='espera'){
+  if(n&&ppgEstableAhora(pg.ts,pg.rgb,ppgDedo)){pm.tEst=pg.ts[n-1];pm.estado='midiendo';pmPip(880,.15)}
+  else if(now-pm.te>PM_ESPERA_MAX*1000){pmFin({lpm:null,calidad:'no fiable',motivos:['no se ha detectado el dedo cubriendo la cámara con una imagen estable'],latidos:0,seg:0});return}}
+ else if(pm.estado=='midiendo'){
+  if(n&&pg.ts[n-1]-pm.tEst>=(PM_OFF+PM_LARGO)*1000){
+   let a=0;const t0=pm.tEst+PM_OFF*1000;while(a<n&&pg.ts[a]<t0)a++;
+   const ts=pg.ts.slice(a),r=pg.rgb.slice(a),df=r.length?r.filter(p=>ppgDedo(p[0],p[1],p[2])).length/r.length:0;
+   pmFin(ppgAnaliza(ts,r.map(p=>p[0]),df));return}}
+ pmPinta()}
+
 // ---- Cámara ----
 function ppgFrame(now,md){
  if(pg.estado!='activo'||!pg.vid)return;
@@ -86,12 +143,13 @@ function ppgLimpia(){clearInterval(pg.tmr);pg.tmr=null;
  try{if(pg.vid){pg.vid.pause();pg.vid.srcObject=null;pg.vid.remove()}}catch(e){}
  pg.stream=null;pg.track=null;pg.vid=null;pg.cv=null;pg.cx=null}
 // Apaga la cámara y el flash. conPantalla: repintar (false si ya se está saliendo de la pantalla)
-function ppgParar(conPantalla){const act=ppgFin();pg.estado='ini';ppgLimpia();if(act&&conPantalla!==false&&typeof render=='function')render()}
+function ppgParar(conPantalla){const act=ppgFin();pg.estado='ini';ppgLimpia();pmCancela(false);if(act&&conPantalla!==false&&typeof render=='function')render()}
 // Archivo CSV con la señal (solo números): lo único que sale de la app, y solo al pulsar el botón
 function ppgCsvTexto(){const s=ppgStats(pg.ts),i=pg.info,hayCam=pg.ts.length>0,t0=hayCam?pg.ts[0]:(bd.ev.length?bd.ev[0].t:0);
  const ev=hayCam?bd.ev.filter(x=>x.t>=t0):bd.ev,nrr=ev.filter(x=>x.rr!=null).length;
- const h=['# Fisio-OS · laboratorio de camara para pulso (fase 1)','# fecha: '+today(),'# navegador: '+(navigator.userAgent||''),'# camara: '+(i.label||'')+' '+(i.w||'')+'x'+(i.h||''),'# fps pedidos: '+(i.fpsAj||'')+' · medidos: '+(s?s.fps.toFixed(2):''),'# flash: '+(i.torch||'')+' · luz vista: '+(pg.luz||'sin contestar'),'# cambios de lente: '+pg.lente,
+ const h=['# Fisio-OS · laboratorio de camara para pulso (fase 2)','# fecha: '+today(),'# navegador: '+(navigator.userAgent||''),'# camara: '+(i.label||'')+' '+(i.w||'')+'x'+(i.h||''),'# fps pedidos: '+(i.fpsAj||'')+' · medidos: '+(s?s.fps.toFixed(2):''),'# flash: '+(i.torch||'')+' · luz vista: '+(pg.luz||'sin contestar'),'# cambios de lente: '+pg.lente,
   '# banda de pecho (Bluetooth): '+(ev.length?ev.length+' avisos, '+nrr+' intervalos R-R':'sin datos')];
+ if(pm.res)h.push('# medicion (fase 2): '+(pm.res.lpm==null?'no fiable ('+pm.res.motivos.join('; ')+')':pm.res.lpm+' lpm, calidad '+pm.res.calidad)+' · snr '+(pm.res.snr||0).toFixed(2)+' · latidos '+pm.res.latidos+' · tramo desde t='+Math.round(pm.tEst+PM_OFF*1000-t0)+' ms');
  if(ev.length)h.push('# reloj comun: t_ms desde el primer fotograma; la banda se anota al llegar el aviso por Bluetooth (unas decenas de ms de retraso) y cada aviso trae los R-R de los latidos anteriores; hr_banda solo en la primera fila de cada aviso');
  h.push('t_ms,r,g,b,hr_banda,rr_banda_ms');
  const f=pg.ts.map((t,k)=>({t,s:(t-t0).toFixed(2)+','+pg.rgb[k].map(x=>x.toFixed(3)).join(',')+',,'})).concat(ev.map(x=>({t:x.t,s:(x.t-t0).toFixed(2)+',,,,'+(x.hr!=null?x.hr:'')+','+(x.rr!=null?x.rr.toFixed(1):'')})));
@@ -102,6 +160,8 @@ async function ppgCompartir(){
  try{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){flash('No se ha podido compartir el archivo')}}
 function ppgAccion(a,b){
  if(a=='ppgini'){ppgIniciar();return true}
+ if(a=='ppgmed'){pmEmpezar();return true}
+ if(a=='ppgmedx'){pmCancela(false);ppgParar(false);pm.estado='ini';render();return true}
  if(a=='ppgstop'){ppgParar(true);return true}
  if(a=='ppgshare'){ppgCompartir();return true}
  if(a=='bdcon'){bdConectar();return true}

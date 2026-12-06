@@ -1,4 +1,4 @@
-// Test «Frecuencia cardiaca» · FASE 1 (laboratorio de la cámara, js/05d-pulso.js): estadísticas de fotogramas, detección orientativa de dedo, pantalla,
+// Test «Frecuencia cardiaca» · FASE 1 (laboratorio de la cámara, js/05d-pulso.js) y FASE 2 (medir pulso: cuenta atrás, pitidos, estable, resultado o «no fiable»): estadísticas de fotogramas, detección orientativa de dedo, pantalla,
 // cámara simulada (permiso, flash, cambio de lente, señal), apagado automático al salir, errores de cámara, exportar solo números y que NO se guarde ni calcule nada.
 // La cámara real (iPhone) no se puede probar aquí: ver docs/guia-pruebas-manuales.md.
 const { open } = require('./lib.js');
@@ -37,7 +37,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   T('en Tests hay dos tarjetas: Salto y Frecuencia cardiaca', d.querySelectorAll('.tsti').length == 2 && /Frecuencia cardiaca/.test(d.querySelectorAll('.tsti')[1].textContent));
   clk('[data-a=tstgo][data-v=pulso]');
   const P = () => d.getElementById('ptabc').textContent;
-  T('abrir: laboratorio con barra «‹ Tests», aviso de que no calcula ni guarda nada y botón «Iniciar prueba»', /laboratorio de la cámara/.test(P()) && /No se calcula ni se guarda ningún valor/.test(P()) && !!d.querySelector('.tstbar [data-a=tstback]') && !!d.querySelector('[data-a=ppgini]') && !d.querySelector('[data-a=ppgstop]') && !d.querySelector('[data-a=ppgshare]') && !d.querySelector('[data-a=ppgluz]'));
+  T('abrir: «Medir pulso en reposo», laboratorio de la cámara (no calcula nada), barra «‹ Tests» y botón «Iniciar prueba»', /Medir pulso en reposo/.test(P()) && /Laboratorio de la cámara/.test(P()) && /No calcula nada/.test(P()) && !!d.querySelector('[data-a=ppgmed]') && !!d.querySelector('.tstbar [data-a=tstback]') && !!d.querySelector('[data-a=ppgini]') && !d.querySelector('[data-a=ppgstop]') && !d.querySelector('[data-a=ppgshare]') && !d.querySelector('[data-a=ppgluz]'));
   T('sin haber empezado: todo vacío («—»), sin inventar valores', [...d.querySelectorAll('.ppgr b')].every(b => b.textContent == '—') && ev('pg.estado') == 'ini' && /Aquí aparecerá la señal/.test(P()));
   T('no aparece ningún pulso, latido ni RMSSD en pantalla', !/ppm|lpm|bpm|RMSSD|SDNN|HRV|variabilidad cardiaca/i.test(P().replace(/Frecuencia cardiaca/g, '')));
 
@@ -152,6 +152,86 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   clk('[data-a=bdcon]'); T('buscando: botón bloqueado', ev('bd.estado') == 'buscando' && d.querySelector('[data-a=bdcon]').disabled); ev('bdDesconectar(true)'); fin(); await esp(30);
   T('si se sale mientras se elegía la banda, no queda conectada', ev('bd.estado') == 'ini' && !dev.gatt.connected);
   T('la banda no deja nada en los datos del paciente', !/banda|bd\b|pulso|ppg/.test(J(S().clients.find(c => c.id == 'k2'))));
+
+
+  // ---- 8. Medir pulso (fase 2) ----
+  w.__pip = []; w.AudioContext = function () { this.state = 'running'; this.currentTime = 0; this.destination = {}; this.resume = () => {}; this.close = () => { w.__pip.push('cerrado') };
+    this.createOscillator = () => { const o = { frequency: { value: 0 }, connect() {}, start() { w.__pip.push(o.frequency.value) }, stop() {} }; return o };
+    this.createGain = () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }) };
+  let sem = 12345; const alea = () => (sem = (sem * 1664525 + 1013904223) % 4294967296) / 4294967296, gauss = () => Math.sqrt(-2 * Math.log(alea() + 1e-12)) * Math.cos(2 * Math.PI * alea());
+  const pulso = (lpm, seg, amp, ruido, fps = 60) => { const f = lpm / 60; return Array.from({ length: Math.round(seg * fps) }, (_, i) => { const t = i / fps, ph = 2 * Math.PI * f * t; return [i * 1000 / fps, 200 - amp * (Math.sin(ph) + .35 * Math.sin(2 * ph)) + gauss() * ruido] }) };
+  const pon = datos => { ev(`pg.ts=${J(datos.map(x => x[0]))};pg.rgb=${J(datos.map(x => [x[1], 40, 40]))}`) };
+  tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=pulso]');
+  T('medir: sin haber empezado no se enseña ningún pulso ni resultado', /Medir pulso en reposo/.test(d.getElementById('pmbox').textContent) && !d.querySelector('.pmres') && ev('pm.res') === null && ev('pm.estado') == 'ini');
+  LOG = []; w.__cam.modo = 'ok'; w.__cam.torch = true; w.__cam.parar = 0; clk('[data-a=ppgmed]'); await esp(40);
+  T('medir: pide la cámara y empieza la cuenta atrás de 10 s con la cámara y el flash encendidos', ev('pm.estado') == 'cuenta' && ev('pg.estado') == 'activo' && LOG.some(l => l[0] == 'gum') && LOG.some(l => l[0] == 'apply' && /"torch":true/.test(l[1])) && d.getElementById('pmn').textContent == '10' && !!d.querySelector('[data-a=ppgmedx]'));
+  T('cuenta atrás: explica poner el móvil boca abajo y cubrir cámara y flash, y avisa de los pitidos', /boca abajo/.test(d.getElementById('pmbox').textContent) && /3 pitidos/.test(d.getElementById('pmbox').textContent) && /silencio/.test(d.getElementById('pmbox').textContent));
+  // Pitidos de 3, 2, 1 y largo al empezar
+  w.__pip.length = 0; const ahora = () => ev('performance.now()');
+  for (const r of [3, 2, 1]) { ev(`pm.tc=performance.now()+${r * 1000 - 100}`); ev('pmTic()') } ev('pmTic()');
+  T('cuenta atrás: un pitido corto en el 3, el 2 y el 1 (y no se repiten dentro del mismo segundo)', J(w.__pip) == J([660, 660, 660]));
+  ev('pm.tc=performance.now()-5'); ev('pmTic()');
+  T('al llegar a 0: un pitido largo y pasa a «buscando la señal»', w.__pip[3] == 1000 && ev('pm.estado') == 'espera' && /Buscando la señal/.test(d.getElementById('pmbox').textContent));
+  // Señal inestable: sigue esperando y no cuenta nada
+  ev("Object.defineProperty(pg.vid,'videoWidth',{value:640});Object.defineProperty(pg.vid,'videoHeight',{value:480})");
+  pon(Array.from({ length: 240 }, (_, i) => [i * 1000 / 60, 130 + 60 * Math.sin(i / 7)]));
+  ev('pmTic()'); T('imagen que cambia mucho (dedo aún moviéndose): sigue esperando, no empieza a contar', ev('pm.estado') == 'espera');
+  pon(Array.from({ length: 240 }, (_, i) => [i * 1000 / 60, 30]));
+  ev('pmTic()'); T('sin dedo (imagen poco roja): sigue esperando', ev('pm.estado') == 'espera');
+  // Señal estable → mide
+  const bueno = pulso(66, 44, 3, .4); pon(bueno.slice(0, 240)); w.__pip.length = 0; ev('pmTic()');
+  T('con el dedo quieto y la imagen estable: empieza a medir (con un pitido) y enseña el progreso', ev('pm.estado') == 'midiendo' && w.__pip[0] == 880 && !!d.getElementById('pmb') && /Midiendo/.test(d.getElementById('pmbox').textContent) && d.getElementById('pmn').textContent == '38');
+  const antes = d.querySelector('[data-a=ppgmedx]'); pon(bueno.slice(0, 1200)); ev('pmTic()');
+  T('mientras mide, solo se actualiza el número y la barra (el botón Cancelar no se sustituye mientras se pulsa)', ev('pm.estado') == 'midiendo' && d.querySelector('[data-a=ppgmedx]') === antes && Number(d.getElementById('pmn').textContent) < 38);
+  // Fin: 38 s después de la estabilidad → resultado
+  w.__pip.length = 0; w.__cam.parar = 0; pon(bueno); ev('pmTic()'); await esp(1000);
+  const R = ev('pm.res');
+  T('al terminar: pulso medio ≈ 66, calidad buena y la cámara y el flash se apagan solos', ev('pm.estado') == 'fin' && R.lpm >= 65 && R.lpm <= 67 && R.calidad == 'buena' && ev('pg.estado') == 'ini' && w.__cam.parar >= 1 && ev('pg.stream') === null);
+  T('al terminar suenan dos pitidos y se cierra el audio', w.__pip.filter(x => typeof x == 'number').length == 2 && w.__pip.includes('cerrado'));
+  T('resultado en pantalla: número, «lpm», calidad, aviso de que no se guarda y botón «Medir otra vez»', new RegExp(R.lpm + '\\s*lpm').test(d.querySelector('.pmres').textContent) && /Calidad buena/.test(d.querySelector('.pmres').textContent) && /no se guarda en la ficha/.test(d.querySelector('.pmres').textContent) && /Medir otra vez/.test(d.getElementById('pmbox').textContent));
+  T('no se calcula ni enseña variabilidad (RMSSD, SDNN, intervalos)', !/RMSSD|SDNN|variabilidad|intervalo/i.test(d.getElementById('pmbox').textContent));
+  T('el resultado no se guarda en los datos del paciente ni en st', !/pulso|ppg|lpm|pm\b/.test(J(S().clients.find(c => c.id == 'k2'))) && !/lpm/.test(J(S())));
+  T('CSV de la medición: lleva la línea «medicion (fase 2)» con el pulso y la calidad', /# medicion \(fase 2\): \d+ lpm, calidad buena/.test(ev('ppgCsvTexto()')) && /laboratorio de camara para pulso \(fase 2\)/.test(ev('ppgCsvTexto()')));
+  // El resultado no pasa a otro paciente
+  tab('cli'); clk('#plist [data-a=selc][data-id=k1]'); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=pulso]');
+  T('el resultado de un paciente no aparece en otro (se vuelve al inicio)', ev('pm.estado') == 'ini' && !d.querySelector('.pmres') && ev('pm.res') === null);
+  // Señal mala → medición no fiable
+  const ruido = Array.from({ length: 2640 }, (_, i) => [i * 1000 / 60, 200 + gauss() * 3]);
+  clk('[data-a=ppgmed]'); await esp(40); ev('pm.tc=performance.now()-5'); ev('pmTic()');
+  ev("Object.defineProperty(pg.vid,'videoWidth',{value:640});Object.defineProperty(pg.vid,'videoHeight',{value:480})");
+  pon(ruido.slice(0, 240)); ev('pmTic()'); T('(estable pero solo ruido: empieza a medir)', ev('pm.estado') == 'midiendo');
+  w.__pip.length = 0; pon(ruido); ev('pmTic()'); await esp(1000);
+  const Rn = ev('pm.res');
+  T('solo ruido: «Medición no fiable», sin número y con el motivo', ev('pm.estado') == 'fin' && Rn.lpm === null && Rn.calidad == 'no fiable' && Rn.motivos.length > 0 && /Medición no fiable/.test(d.querySelector('.pmres').textContent) && !/\d+\s*lpm/.test(d.querySelector('.pmres').textContent) && /No te doy un número/.test(d.querySelector('.pmres').textContent));
+  T('no fiable: pitidos graves (300 Hz) al terminar y cámara apagada', w.__pip.filter(x => x == 300).length == 2 && ev('pg.estado') == 'ini');
+  // Dedo levantado a mitad
+  clk('[data-a=ppgmed]'); await esp(40); ev('pm.tc=performance.now()-5'); ev('pmTic()');
+  ev("Object.defineProperty(pg.vid,'videoWidth',{value:640});Object.defineProperty(pg.vid,'videoHeight',{value:480})");
+  const mitad = pulso(66, 44, 3, .4); pon(mitad.slice(0, 240)); ev('pmTic()');
+  pon(mitad.map((x, i) => [x[0], i > 1000 && i < 1300 ? 120 : x[1]]).map((x, i) => x)); ev('pg.rgb=pg.rgb.map((p,i)=>i>1000&&i<1300?[120,120,120]:p)'); ev('pmTic()'); await esp(1000);
+  T('si el dedo se levanta durante la medición: no fiable y lo dice', ev('pm.res.lpm') === null && /dedo/.test(ev('pm.res.motivos.join(" ")')));
+  // No se detecta dedo nunca
+  clk('[data-a=ppgmed]'); await esp(40); ev('pm.tc=performance.now()-5'); ev('pmTic()');
+  pon(Array.from({ length: 240 }, (_, i) => [i * 1000 / 60, 20])); ev('pm.te=performance.now()-31000'); ev('pmTic()'); await esp(300);
+  T('si en 30 s no hay señal estable con dedo: «no fiable» y la cámara se apaga', ev('pm.estado') == 'fin' && ev('pm.res.lpm') === null && /no se ha detectado el dedo/.test(d.querySelector('.pmres').textContent) && ev('pg.estado') == 'ini');
+  // Cancelar
+  w.__cam.parar = 0; clk('[data-a=ppgmed]'); await esp(40); clk('[data-a=ppgmedx]'); await esp(30);
+  T('cancelar durante la cuenta atrás: apaga la cámara y vuelve al inicio sin resultado', ev('pm.estado') == 'ini' && ev('pg.estado') == 'ini' && w.__cam.parar == 1 && !d.querySelector('.pmres') && !!d.querySelector('[data-a=ppgmed]'));
+  // Salir de la pantalla durante la cuenta atrás
+  clk('[data-a=ppgmed]'); await esp(40); w.__cam.parar = 0; clk('[data-a=tstback]'); await esp(400);
+  T('salir de la pantalla durante la cuenta atrás: se cancela y se apaga la cámara', ev('pm.estado') == 'ini' && ev('pg.estado') == 'ini' && w.__cam.parar == 1 && ev('pm.tmr') === null);
+  // Ocultar la app durante la medición
+  clk('[data-a=tstgo][data-v=pulso]'); clk('[data-a=ppgmed]'); await esp(40);
+  Object.defineProperty(d, 'visibilityState', { configurable: true, value: 'hidden' }); d.dispatchEvent(new w.Event('visibilitychange'));
+  T('ocultar la app durante la cuenta atrás: se cancela', ev('pm.estado') == 'ini' && ev('pg.estado') == 'ini');
+  Object.defineProperty(d, 'visibilityState', { configurable: true, value: 'visible' });
+  // Permiso denegado
+  w.__cam.modo = 'denegado'; clk('[data-a=ppgmed]'); await esp(40);
+  T('medir con permiso denegado: mensaje claro, no hay cuenta atrás y se puede reintentar', ev('pm.estado') == 'ini' && /No se ha dado permiso a la cámara/.test(P()) && !!d.querySelector('[data-a=ppgmed]')); w.__cam.modo = 'ok';
+  // Sin soporte de audio: sigue funcionando
+  w.AudioContext = undefined; w.webkitAudioContext = undefined; ev('pm.aud=null'); clk('[data-a=ppgmed]'); await esp(40);
+  T('sin audio en el navegador: la medición sigue, solo sin pitidos', ev('pm.estado') == 'cuenta'); clk('[data-a=ppgmedx]');
+  T('la medición no deja nada en los datos del paciente', !/pulso|ppg|lpm/.test(J(S().clients)));
 
   // ---- 6. Gesto y sin errores ----
   T('el laboratorio no deja datos en la ficha del paciente (sin claves nuevas en el registro)', J(Object.keys(S().clients.find(c => c.id == 'k2')).sort()) == J(Object.keys(S().clients.find(c => c.id == 'k2')).filter(k => !/pulso|ppg/.test(k)).sort()));
