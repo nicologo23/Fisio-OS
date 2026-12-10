@@ -149,7 +149,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   // ---- 7. Progreso: variables, unidades, cajones, emparejado, lesión de referencia y sin duplicar datos ----
   const copia = J(S()), regsAntes = (await ev('Datos').registros(0)).length;
-  const PV = (les = '') => ev(`prVars(cc(),${J(les)})`).filter(z => z.t == 'salto'), nom = (z) => z.s + ' (' + z.u + ')';
+  const PV = (les = '', ori = '') => ev(`prVars(cc(),${J(les)},${J(ori)})`).filter(z => z.t == 'salto'), nom = (z) => z.s + ' (' + z.u + ')';
   let V = PV(); const por = n => V.find(z => z.s == n);
   const esperadas = [['Altura SJ', 'cm'], ['Altura CMJ', 'cm'], ['Altura Abalakov', 'cm'], ['Altura Drop jump · cajón 40 cm', 'cm'], ['Altura Drop jump · cajón 30 cm', 'cm'], ['Altura Drop jump · cajón 50 cm', 'cm'], ['Altura Drop jump · cajón sin registrar', 'cm'],
     ['Tiempo de vuelo · CMJ', 'ms'], ['Tiempo de vuelo · SJ', 'ms'], ['Tiempo de contacto · cajón 40 cm', 'ms'], ['Tiempo hasta el despegue · CMJ', 'ms'], ['Índice de elasticidad', '%'], ['Índice de utilización de brazos', '%'],
@@ -180,10 +180,11 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   T('con otra variable de salto en X, el gráfico dibuja y rotula ambos ejes con su unidad', /X: Salto — Tiempo de contacto · cajón 40 cm \(ms\)/.test(el.innerHTML) && /Y: Salto — RSI · cajón 40 cm \(m\/s\)/.test(el.innerHTML));
   // Lesión de referencia: solo los saltos del periodo, sin afirmar que sean del tratamiento
   ev("cc().cases=(cc().cases||[]).concat([{id:'les-p',name:'Periodo',status:'Alta',opened:'2026-11-15',closed:'2026-11-30',dx:'',type:'',act:'',contact:'',moment:'',zones:[],entries:[]}])");
-  V = PV('les-p');
-  T('lesión de referencia: solo los saltos de su periodo (15–30 nov: el día 20, no el 10)', V.length > 0 && V.every(z => z.p.every(q => q.d >= '2026-11-15' && q.d <= '2026-11-30')) && V.some(z => z.s == 'Altura CMJ' && z.p.length == 1) && !V.some(z => z.s == 'Altura SJ'));
-  ev("prg.les='les-p';prg.k='salto';prg.d=prVars(cc(),'les-p').find(z=>z.s=='Altura CMJ').id;prg.xk='fecha';prPintar()"); el = d.getElementById('prg');
-  T('con una lesión elegida avisa de que los saltos son datos generales del paciente', /Los saltos son datos generales del paciente/.test(el.textContent) && /sin afirmar que correspondan a su tratamiento/.test(el.textContent) && /Drop jumps desde distintas alturas de cajón/.test(el.textContent));
+  V = PV('les-p', 'vp');
+  T('con la misma lesión y el modo por defecto salen todos los registros de la variable (también los de fuera de su periodo)', PV('les-p').some(z => z.s == 'Altura CMJ' && z.p.length > 1));
+  T('lesión de referencia, modo «esta lesión + su periodo»: solo los saltos de su periodo (15–30 nov: el día 20, no el 10)', V.length > 0 && V.every(z => z.p.every(q => q.d >= '2026-11-15' && q.d <= '2026-11-30')) && V.some(z => z.s == 'Altura CMJ' && z.p.length == 1) && !V.some(z => z.s == 'Altura SJ'));
+  ev("prg.les='les-p';prg.ori='vp';prg.k='salto';prg.d=prVars(cc(),'les-p','vp').find(z=>z.s=='Altura CMJ').id;prg.xk='fecha';prPintar()"); el = d.getElementById('prg');
+  T('con una lesión elegida (modo «esta lesión + su periodo») avisa de qué procedencia se ve (vinculados + los de su periodo) sin afirmar que sean de su tratamiento', /registrados durante su periodo/.test(el.textContent) && /no significa que corresponda a su tratamiento/.test(el.textContent) && /Drop jumps desde distintas alturas de cajón/.test(el.textContent));
   ev("prg.les='';cc().cases=cc().cases.filter(c=>c.id!='les-p')");
   T('sin errores de JavaScript en toda la prueba', errs.length == 0, errs.join(' | '));
 });

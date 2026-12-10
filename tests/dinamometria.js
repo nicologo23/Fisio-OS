@@ -136,8 +136,8 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   ev("prg.xk='fecha';prPintar()");
   // lesión de referencia: solo el periodo
   ev("cc().cases.push({id:'les-dm',name:'Lesión prueba',status:'Alta',opened:'2026-09-25',closed:'2026-10-05',entries:[],zones:[]})");
-  const ds = ev("prVars(cc(),'les-dm')").filter(z => z.t == 'dinamo');
-  T('con lesión de referencia solo entran los tests de su periodo (el del 1-10-2026)', ds.length > 0 && ds.every(z => z.p.every(q => q.d >= '2026-09-25' && q.d <= '2026-10-05')) && ds.find(z => /fuerza izquierda/.test(z.s)).p.length == 1);
+  const ds = ev("prVars(cc(),'les-dm','vp')").filter(z => z.t == 'dinamo');
+  T('con lesión de referencia y el modo «esta lesión + su periodo» solo entran los tests de su periodo (el del 1-10-2026)', ds.length > 0 && ds.every(z => z.p.every(q => q.d >= '2026-09-25' && q.d <= '2026-10-05')) && ds.find(z => /fuerza izquierda/.test(z.s)).p.length == 1);
   ev("cc().cases=cc().cases.filter(c=>c.id!='les-dm');prg.les=''");
 
   // ---- 6b. Asimetría en rojo en Progreso y umbral general en Ajustes ----
