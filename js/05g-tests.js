@@ -1,0 +1,41 @@
+// Vínculo entre los tests guardados (Salto, Dinamometría y los que vengan) y las LESIONES del mismo paciente (v-42, bloque 2; decisión del usuario, 10/12/2026).
+// Dato: clave OPCIONAL «les» (id de la lesión) en el registro del test (client.saltos[] / client.dinamos[]). Sin «les» = evaluación GENERAL del paciente.
+//   - Nunca se asocia por fecha ni solo: la elige el usuario (al guardar o después, desde el historial) y puede quitarla o cambiarla cuando quiera.
+//   - Una lesión es siempre del MISMO paciente (el selector solo ofrece las suyas y al guardar se vuelve a comprobar).
+//   - Borrar una lesión QUITA el vínculo de sus tests (los tests se conservan como evaluaciones generales). Si por una carrera entre dispositivos queda un «les» colgante, al leer se trata como general (no se escribe nada).
+//   - No se guarda ningún valor derivado: quien necesite los tests de una lesión los consulta con tsDeLesion().
+// Todos los nombres de este archivo empiezan por «ts».
+const TS_REG={dinamo:{l:'dinamos',n:'Dinamometría'},salto:{l:'saltos',n:'Salto'}};   // tipos de test que guardan resultados y se pueden vincular
+const tsLista=(c,kind)=>(TS_REG[kind]&&c&&c[TS_REG[kind].l])||[];
+const tsLesOk=(c,id)=>id&&(c.cases||[]).some(f=>f.id==id)?id:'';                         // id de lesión válido de ESTE paciente, o ''
+const tsLes=(c,r)=>{const id=r&&r.les;return id?(c.cases||[]).find(f=>f.id==id)||null:null};   // la lesión vinculada (de este paciente) o null = general
+const tsLesTxt=f=>(f.name||'Lesión')+' · '+(f.status=='Alta'?'de alta':'activa');
+const tsLesOpt=(f,sel)=>`<option value="${esc(f.id)}"${f.id==sel?' selected':''}>${esc((f.name||'Lesión')+(f.opened?' · desde '+(fmtC(f.opened)||f.opened):''))}</option>`;
+// Desplegable de lesiones del paciente: «Evaluación general» + lesiones activas + lesiones de alta (en grupos distintos)
+function tsSelHTML(c,sel,dato){
+  const ac=(c.cases||[]).filter(f=>f.status!='Alta'),al=(c.cases||[]).filter(f=>f.status=='Alta'),s=tsLesOk(c,sel);
+  return`<select data-ts="${esc(dato)}" aria-label="Lesión a la que se vincula"><option value="">Evaluación general (sin lesión)</option>${ac.length?`<optgroup label="Lesiones activas">${ac.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}${al.length?`<optgroup label="Lesiones de alta">${al.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}</select>`}
+// Selector del formulario de un test NUEVO (por defecto, ninguna lesión)
+const tsNuevoHTML=(c,kind,sel)=>`<label class="lb sjnl tsn">Lesión a la que se vincula (opcional)${tsSelHTML(c,sel,'n:'+kind)}</label><p class="mut sjhint dmhint">Sin lesión, el resultado es una evaluación general del paciente. Después puedes vincularlo, cambiarlo o quitarlo desde la lista de resultados guardados.</p>`;
+// Selector de una fila de «guardados»
+const tsFilaHTML=(c,kind,r)=>`<div class="tsv${tsLes(c,r)?' on':''}"><span>Lesión:</span>${tsSelHTML(c,r.les,'r:'+kind+':'+r.id)}</div>`;
+// Cambiar el vínculo de un resultado ya guardado (lesId '' = general)
+function tsVincula(c,kind,id,lesId){
+  const r=tsLista(c,kind).find(x=>x.id==id);if(!r)return false;
+  const n=tsLesOk(c,lesId),a=tsLes(c,r)?r.les:'';if(n==a)return false;
+  if(n)r.les=n;else delete r.les;save();return true}
+// Al borrar una lesión, sus tests pasan a ser generales (no se borran)
+function tsDesvincula(c,lesId){let n=0;Object.keys(TS_REG).forEach(k=>tsLista(c,k).forEach(r=>{if(r.les==lesId){delete r.les;n++}}));if(n)save();return n}
+// Los resultados vinculados a una lesión (solo lectura; punto único de consulta para Clínica, Progreso y widgets)
+const tsDeLesion=(c,lesId)=>{const o=[];Object.keys(TS_REG).forEach(k=>tsLista(c,k).forEach(r=>{if(lesId&&r.les==lesId&&(c.cases||[]).some(f=>f.id==lesId))o.push({kind:k,r})}));return o};
+const tsLado=kind=>kind=='dinamo'?dm:kind=='salto'?sj:null;
+const tsRepinta=kind=>{const c=cc();if(!c)return;if(kind=='dinamo'){const e=$('#dmlist');if(e)e.innerHTML=dmListaHTML(c)}else if(kind=='salto')sjListasPintar()};
+// Campos del vínculo (data-ts): «n:<test>» = formulario nuevo; «r:<test>:<id>» = fila guardada
+function tsInput(t){
+  const k=t&&t.dataset&&t.dataset.ts;if(!k)return false;
+  const c=cc();if(!c)return true;const p=k.split(':'),m=p[0],kind=p[1];
+  if(m=='n'){const o=tsLado(kind);if(o)o.les=tsLesOk(c,t.value);return true}
+  if(m=='r'){const id=p.slice(2).join(':'),f=(c.cases||[]).find(x=>x.id==t.value);
+    if(tsVincula(c,kind,id,t.value)){flash(f?'Vinculado a «'+(f.name||'Lesión')+'»':'Ahora es una evaluación general');tsRepinta(kind)}
+    return true}
+  return true}

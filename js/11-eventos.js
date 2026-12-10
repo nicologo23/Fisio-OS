@@ -42,7 +42,7 @@ else if(a=='faltaq'){falq=!falq;render();if(falq)setTimeout(()=>{const i=$('#fcl
 else if(a=='fecancel'){fe=null;fmn=null;fed=null;render()}
 else if(a=='fesave'){const f=fcase(),e=f&&f.entries.find(x=>x.id==b.dataset.id);if(!e||!fed||fed.id!=e.id)return;const er=fedValida();if(er){flash(er);return}e.text=fed.x;e.date=fed.d||e.date;e.type=fed.t;e.pain=String(fed.p).trim();e.meas=fed.m.map(m=>({k:m.k,l:String(m.l).trim(),s:m.s,v:+m.v,u:m.u}));fe=null;fmn=null;fed=null;save();render();flash('Anotación guardada')}
 else if(a=='fedel'){const f=fcase(),id=b.dataset.id;if(delArm!='e'+id){delArm='e'+id;render();return}f.entries=f.entries.filter(x=>x.id!=id);delArm=null;fmn=null;save();render()}
-else if(a=='fcdel'){const f=fcase();if(!f)return;if(delArm!='fc'+f.id){delArm='fc'+f.id;render();return}const L=cs_(cc());L.splice(L.indexOf(f),1);delArm=null;st.fcase=null;ples=false;plv=false;delete fdMap[f.id];if(fdId===f.id){fdId=null;fdraft=newDraft()}save();render();window.scrollTo(0,0)}
+else if(a=='fcdel'){const f=fcase();if(!f)return;if(delArm!='fc'+f.id){delArm='fc'+f.id;render();return}const L=cs_(cc());tsDesvincula(cc(),f.id);L.splice(L.indexOf(f),1);delArm=null;st.fcase=null;ples=false;plv=false;delete fdMap[f.id];if(fdId===f.id){fdId=null;fdraft=newDraft()}save();render();window.scrollTo(0,0)}
 else if(a=='ppdf'){const c=cc(),p=c.plans[i];pdfSave(specPlan(c,p),pdfName(c,p.name))}
 else if(a=='wpdf'){const c=cc(),w=cw(c)[i];pdfSave(specWeek(c,w),pdfName(c,w.name))}
 else if(a=='falta'){const f=fcase();if(!f)return;const cl=($('#fcl')&&$('#fcl').value)||today(),er=fFechasMal(f.opened,cl);if(er){flash(er);return}f.status='Alta';f.closed=cl;falq=false;fsum='';save();render();flash('Lesión dada de alta')}
@@ -105,7 +105,7 @@ else if(a=='dn'&&i<r.items.length-1){[r.items[i+1],r.items[i]]=[r.items[i],r.ite
 else if(a=='exp'){if(!confirm(CONF_EXP))return;bkTouch();$('#bk').value=JSON.stringify(st);$('#bk').select();flash('Copia generada')}
 else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();save();flash('Importado')}catch(e){flash('JSON no válido')}}
 else if(a=='theme'){const h=document.documentElement;const dark=h.dataset.theme?h.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'}});
-document.addEventListener('input',ev=>{const t=ev.target;if(aeInput(t))return;if(fedInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
+document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(aeInput(t))return;if(fedInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
 if(t.id=='ws'){wsStart=t.value;return}
 if(t.id=='q'){fq=t.value;lim=60;list()}
 else if(t.id=='psq'){psq=t.value;paPintar()}
@@ -127,7 +127,7 @@ else if(t.dataset.wn!==undefined){cw(cc())[+t.dataset.wn].note=t.value;save()}
 else if(t.dataset.pn!==undefined){cc().plans[+t.dataset.pn].note=t.value;save()}
 else if(t.id=='rn'){cur().name=t.value;save()}
 else if(t.dataset.f){cur().items[+t.dataset.i][t.dataset.f]=t.value;save()}});
-document.addEventListener('change',ev=>{const t=ev.target;if(aeInput(t)){if(t.id=='aef')render();return}
+document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(aeInput(t)){if(t.id=='aef')render();return}
 if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;
