@@ -1,7 +1,7 @@
 // Pestañas, render() y manejo de eventos (click / input / change)
 const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m'};   // campos del formulario «Nueva lesión» → borrador
 const V={hoy,lib,rut,sem,cli,grp,dat};
-function render(){nav();$('#app').innerHTML=V[tab]();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
+function render(){nav();$('#app').innerHTML=V[tab]();ftlRest();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
 if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';tstOn=null;pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
 if(a=='mas'){masOn=!masOn;nav();return}
@@ -37,6 +37,7 @@ else if(a=='fkpi'){const s=+b.dataset.s||2;fkpiOn=fkpiOn==s?0:s;render()}
 else if(a=='feedit'){fe=b.dataset.id;const f=fcase(),e=f&&f.entries.find(x=>x.id==fe);fed=e?fedIni(e):null;render()}
 else if(a=='emadd'){if(fed){fed.m.push({k:'Rango de movimiento',l:'',s:'',v:'',u:'°'});render()}}
 else if(a=='emrm'){if(fed){fed.m.splice(+b.dataset.i,1);render()}}
+else if(a=='ftst'){ftsOn=ftsOn==b.dataset.id?null:b.dataset.id;render()}
 else if(a=='fmn'){fmn=fmn==b.dataset.id?null:b.dataset.id;delArm=null;render()}
 else if(a=='faltaq'){falq=!falq;render();if(falq)setTimeout(()=>{const i=$('#fcl');if(i)i.scrollIntoView({block:'center'})},40)}
 else if(a=='fecancel'){fe=null;fmn=null;fed=null;render()}
@@ -206,3 +207,9 @@ else if(t.dataset.a=='wk'){st.week[t.dataset.d]=t.value;delArm=null;save();rende
  document.addEventListener('pointerup',()=>fin(true));
  document.addEventListener('pointercancel',()=>fin(false))})();
 document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&masOn){masOn=false;nav()}});
+
+// Línea de tiempo de la lesión: rueda del ratón = desplazar de lado (solo si hay scroll y mientras pueda moverse en esa dirección; si no, la página sigue con su scroll); y se recuerda la posición
+document.addEventListener('wheel',e=>{const t=e.target,sc=t&&t.closest?t.closest('.ftls'):null;if(!sc||e.ctrlKey||sc.scrollWidth<=sc.clientWidth+2)return;
+  if(Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const dx=e.deltaY*(e.deltaMode==1?16:1),mx=sc.scrollWidth-sc.clientWidth;
+  if((dx<0&&sc.scrollLeft<=0)||(dx>0&&sc.scrollLeft>=mx-1))return;e.preventDefault();sc.scrollLeft+=dx},{passive:false});
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('ftls'))ftlX[t.dataset.id]=t.scrollLeft},true);

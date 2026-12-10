@@ -432,3 +432,14 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 /* Dinamometría (Tests): reutiliza las clases del formulario y las listas de Salto */
 .dmrs small{line-height:1.3}.dmch,.dmpr{flex-wrap:wrap;gap:6px;margin:4px 0 10px}.dmrojo,.dmrojo b{color:#e5484d;font-weight:700}.tsv{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mut)}.tsv select{flex:1;min-width:0;max-width:100%;font-size:13px;padding:4px 6px}.tsv.on{color:var(--tx)}.tsv.on select{font-weight:600}
 .dmhint{font-size:13px}.sjla .sjsub b{font-size:inherit}.dmrs b{font-size:19px}
+
+.ftdt{border-radius:3px;transform:rotate(45deg) scale(.82)}.ftlg i.ftdt{width:8px;height:8px;transform:rotate(45deg) scale(.9)}
+.fdot.ftsd{border-radius:3px;transform:rotate(45deg) scale(.82)}
+.fcl .fbody{background:color-mix(in srgb,var(--c) 9%,transparent);border-left:3px solid var(--c);border-radius:8px;padding:4px 8px;margin-top:-2px}
+.ftsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;min-height:36px;padding:2px 0;background:transparent;border:0;color:inherit;text-align:left;font:inherit}
+.ftsn{font-weight:600;color:#378ADD}.ftss{flex:1 1 100%;font-size:13px}.ftsc{margin-left:auto;display:inline-flex;transition:transform .15s}.ftsh[aria-expanded=true] .ftsc{transform:rotate(90deg)}
+.ftsdet{padding:2px 0 6px;font-size:13px}.ftsr{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--bd)}.ftsr:last-of-type{border-bottom:0}.ftsp{font-size:12px;margin-top:6px}
+
+.ftls{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:2px}
+.ftls .ftlb{position:relative;margin:0}.ftls .ftln{left:28px;right:28px}
+.ftll{position:absolute;transform:translateX(-50%);font-size:11px;white-space:nowrap;line-height:14px}

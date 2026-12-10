@@ -20,28 +20,28 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('cabecera: desde cuándo, estado «En curso» y días en tratamiento en grande', /Desde el/.test(txt('.fhero')) && /En curso/.test(txt('.fhero .fst')) && /^20/.test(txt('.fdias b')) && /días en tratamiento/.test(txt('.fdias')));
   T('cabecera: tipo, acción, contacto y momento como etiquetas de solo lectura', ['Ligamentosa', 'Giro / COD', 'Sin contacto', 'Temporada'].every(x => qa('.fhero .tag').some(t => t.textContent == x)) && !q('.fhero select') && !q('#fcn'));
   T('cabecera: el diagnóstico aparece como texto breve', /Inversión forzada/.test(txt('.fhero .fdx')));
-  T('línea de tiempo: un punto por anotación, de inicio a hoy, con la leyenda de colores', qa('.ftl .ftd').length == 3 && /Hoy/.test(txt('.ftlt')) && /Evaluación/.test(txt('.ftlg')) && qa('.ftd').map(x => parseFloat(x.style.left)).join() == '0,50,90');
+  T('línea de tiempo: un punto por anotación, en su fecha real (proporcional), con la fecha de cada punto debajo y la leyenda de colores', qa('.ftl .ftd').length == 3 && /Hoy/.test(txt('.ftlb')) && /Evaluación/.test(txt('.ftlg') ) && qa('.ftd').map(x => parseFloat(x.style.left.replace(/.*\+ /, ''))).join() == '0,0.5,0.9' && qa('.ftll').filter(x => !x.classList.contains('mut')).length == 3);
   T('dos números: dolor actual con su cambio desde el inicio y la última medida', /3\/10/.test(txt('.fkpis')) && /4 desde el inicio/.test(txt('.fkpis .fok')) && /Flexión dorsal/.test(txt('.fkpis')) && /22°/.test(txt('.fkpis')) && /\+12°/.test(txt('.fkpis')));
   T('zona y evolución: figura corporal pequeña (no editable) con la zona coloreada y su etiqueta', qa('.fmsv').length == 2 && !q('.fmini [data-a=fz]') && /#f2c200/.test(q('.fmini .bz.on').getAttribute('style')) && qa('.fzev .tag').some(t => /Tobillo derecho/.test(t.textContent)) && !!q('.fzev svg[viewBox^="0 0 300"]'));
   T('«Editar zona» abre el mapa interactivo y «Listo» lo recoge', (clk('[data-a=fsec][data-k=mapa]'), !!q('.bodies [data-a=fz]') && !q('.fmini')) && (clk('[data-a=fsec][data-k=mapa]'), !q('.bodies') && !!q('.fmini')));
-  T('anotaciones: línea de tiempo con un punto de color por tipo, más recientes arriba', qa('.fent').length == 3 && !/Progreso/.test(txt('.fent')) && qa('.fdot').map(x => x.style.background).length == 3);
+  T('anotaciones: línea de tiempo con un punto de color por tipo, de la más antigua a la más reciente', qa('.fent').length == 3 && !/Progreso/.test(txt('.fent')) && qa('.fdot').map(x => x.style.background).length == 3);
   T('anotaciones: editar y borrar quedan tras «⋯» (no hay botones grandes en cada tarjeta)', !q('[data-a=feedit]') && !q('[data-a=fedel]') && qa('.fmore').length == 3);
   // Tipos de anotación (02/12/2026): solo Evaluación, Tratamiento y Nota; el dato antiguo «Progreso» (e3 del ejemplo) se convierte en «Tratamiento» al abrir
   T('«Progreso» ya no existe: la anotación antigua e3 pasó a «Tratamiento» (solo cambió el tipo; texto, fecha, dolor y medida intactos)', ev(`(()=>{const e=cc().cases.find(f=>f.id=='L1').entries.find(e=>e.id=='e3');return e.type=='Tratamiento'&&e.text=='Marcha sin dolor'&&e.pain=='3'&&e.meas[0].v==22})()`) && ev(`!st.clients.some(c=>(c.cases||[]).some(f=>f.entries.some(e=>e.type=='Progreso')))`));
-  clk('.fent .fmore'); T('«⋯» enseña Editar y Borrar de esa anotación; otra pulsación lo recoge', qa('[data-a=feedit]').length == 1 && qa('[data-a=fedel]').length == 1 && (clk('.fent .fmore'), !q('[data-a=feedit]')));
-  clk('.fent .fmore'); clk('[data-a=feedit]'); set('#fetxt', 'Marcha normal'); clk('[data-a=fesave]');
+  clk('.fmore[data-id=e3]'); T('«⋯» enseña Editar y Borrar de esa anotación; otra pulsación lo recoge', qa('[data-a=feedit]').length == 1 && qa('[data-a=fedel]').length == 1 && (clk('.fmore[data-id=e3]'), !q('[data-a=feedit]')));
+  clk('.fmore[data-id=e3]'); clk('[data-a=feedit]'); set('#fetxt', 'Marcha normal'); clk('[data-a=fesave]');
   T('editar desde el menú guarda y cierra el menú', L1().entries.find(e => e.id == 'e3').text == 'Marcha normal' && !q('[data-a=feedit]'));
   // ---- Editar una anotación (04/12/2026): fecha, tipo, EVA, texto y medidas ----
   const E3 = () => L1().entries.find(e => e.id == 'e3'), E3j = () => JSON.stringify(E3()), otras = () => JSON.stringify(L1().entries.filter(e => e.id != 'e3'));
   const ant0 = E3j(), otrasAntes = otras(), nAntes = E3().n;
-  clk('.fent .fmore'); clk('[data-a=feedit]');
+  clk('.fmore[data-id=e3]'); clk('[data-a=feedit]');
   T('editar: el formulario trae fecha, tipo, EVA, texto y la medida de la anotación', q('#fedate').value == E3().date && q('#fet').value == 'Tratamiento' && q('#fep').value == '3' && q('#fetxt').value == 'Marcha normal' && qa('.fedm').length == 1 && q('[data-em="0"][data-ef=l]').value == 'Flexión dorsal' && q('[data-em="0"][data-ef=v]').value == '22' && q('[data-em="0"][data-ef=s]').value == 'Dcho' && q('[data-em="0"][data-ef=u]').value == '°');
   T('editar: el tipo ofrece solo Evaluación, Tratamiento y Nota', qa('#fet option').map(o => o.textContent).join('|') == 'Evaluación|Tratamiento|Nota');
   set('#fet', 'Nota'); set('#fep', '8'); set('#fetxt', 'Texto a medias'); set('[data-em="0"][data-ef=v]', '99'); set('[data-em="0"][data-ef=l]', 'Otra cosa');
   T('editar: mientras no se guarda, la anotación no cambia', E3j() == ant0);
   clk('[data-a=fecancel]');
   T('cancelar descarta todo lo escrito y cierra el formulario', E3j() == ant0 && !q('#fetxt') && !q('[data-a=fesave]'));
-  clk('.fent .fmore'); clk('[data-a=feedit]');
+  clk('.fmore[data-id=e3]'); clk('[data-a=feedit]');
   T('al volver a editar, el borrador empieza desde lo guardado (no de lo descartado)', q('#fep').value == '3' && q('[data-em="0"][data-ef=v]').value == '22');
   set('#fep', '11'); clk('[data-a=fesave]');
   T('EVA fuera de 0–10: no guarda y el formulario sigue abierto', E3j() == ant0 && !!q('#fetxt'));
@@ -64,19 +64,19 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   clk('[data-a=fesave]');
   T('guardar: cambia fecha, tipo, EVA, texto y las dos medidas', E3().date == dia(3) && E3().type == 'Nota' && E3().pain == '8' && E3().text == 'Marcha con ligera cojera' && E3().meas.length == 2 && JSON.stringify(E3().meas[0]) == JSON.stringify({ k: 'Fuerza', l: 'Flexión dorsal', s: 'Izq', v: 30, u: 'kg' }) && JSON.stringify(E3().meas[1]) == JSON.stringify({ k: 'EVA', l: 'Al correr', s: '', v: 4, u: '/10' }));
   T('guardar: el id y el número de orden no cambian, y las demás anotaciones quedan idénticas', E3().id == 'e3' && E3().n == nAntes && otras() == otrasAntes && L1().entries.length == 3);
-  T('guardar: se cierra el formulario y la anotación sale con lo nuevo', !q('#fetxt') && /Nota/.test(txt('.fent .fh')) && /EVA 8/.test(txt('.fent .fh')) && /Fuerza Flexión dorsal Izq: 30kg/.test(txt('.fent')) && /EVA Al correr: 4\/10/.test(txt('.fent')));
+  T('guardar: se cierra el formulario y la anotación sale con lo nuevo', !q('#fetxt') && /Nota/.test((q('.fmore[data-id=e3]').closest('.fent').querySelector('.fh').textContent)) && /EVA 8/.test((q('.fmore[data-id=e3]').closest('.fent').querySelector('.fh').textContent)) && /Fuerza Flexión dorsal Izq: 30kg/.test(q('.fmore[data-id=e3]').closest('.fent').textContent) && /EVA Al correr: 4\/10/.test(q('.fmore[data-id=e3]').closest('.fent').textContent));
   T('guardar: los valores de las medidas son números (no texto)', E3().meas.every(m => typeof m.v == 'number'));
-  clk('.fent .fmore'); clk('[data-a=feedit]'); clk('[data-a=emrm][data-i="1"]'); set('#fep', '');
+  clk('.fmore[data-id=e3]'); clk('[data-a=feedit]'); clk('[data-a=emrm][data-i="1"]'); set('#fep', '');
   T('quitar una medida (✕) y vaciar el EVA se refleja en el formulario', qa('.fedm').length == 1 && q('#fep').value == '');
   clk('[data-a=fesave]');
-  T('guardar: queda 1 medida y sin EVA (la anotación ya no enseña etiqueta EVA)', E3().meas.length == 1 && E3().pain === '' && !/EVA 8/.test(txt('.fent .fh')));
-  clk('.fent .fmore'); clk('[data-a=feedit]'); clk('[data-a=emrm][data-i="0"]'); set('#fetxt', '   ');
+  T('guardar: queda 1 medida y sin EVA (la anotación ya no enseña etiqueta EVA)', E3().meas.length == 1 && E3().pain === '' && !/EVA 8/.test((q('.fmore[data-id=e3]').closest('.fent').querySelector('.fh').textContent)));
+  clk('.fmore[data-id=e3]'); clk('[data-a=feedit]'); clk('[data-a=emrm][data-i="0"]'); set('#fetxt', '   ');
   clk('[data-a=fesave]');
   T('sin texto, sin medidas y sin EVA: no se guarda una anotación vacía', E3().meas.length == 1 && !!q('#fetxt'));
   set('#fep', '2'); clk('[data-a=fesave]');
   T('solo con EVA sí se puede guardar (vaciar texto y medidas)', E3().pain == '2' && E3().text == '   ' && E3().meas.length == 0);
   T('con las nuevas ediciones sigue sin haber errores y sin ids repetidos', errs.length == 0 && new Set(qa('[id]').map(x => x.id)).size == qa('[id]').length);
-  clk('.fent .fmore'); clk('[data-a=fedel]'); T('borrar pide confirmar antes de borrar', L1().entries.length == 3 && /Seguro/.test(txt('[data-a=fedel]')));
+  clk('.fmore[data-id=e3]'); clk('[data-a=fedel]'); T('borrar pide confirmar antes de borrar', L1().entries.length == 3 && /Seguro/.test(txt('[data-a=fedel]')));
   clk('[data-a=fedel]'); T('al confirmar se borra solo esa anotación', L1().entries.length == 2 && !L1().entries.some(e => e.id == 'e3'));
   // «Nueva anotación»: panel que se abre con el botón
   T('«Nueva anotación» empieza cerrada: sin formulario en pantalla', !q('#fx') && !q('[data-a=fadd]') && /Nueva anotación/.test(txt('.fanot > .row button')));
@@ -107,7 +107,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   clk('[data-a=faltaq]'); T('«Cancelar» la recoge sin cambiar nada', !q('.falta') && L1().status == 'Activa');
   clk('[data-a=faltaq]'); set('#fcl', dia(1)); clk('[data-a=falta]');
   T('confirmar da de alta con la fecha elegida; la cabecera pasa a «De alta» y ofrece «Reabrir lesión»', L1().status == 'Alta' && L1().closed == dia(1) && /De alta/.test(txt('.fhero .fst')) && /alta el/.test(txt('.fhero')) && /severidad/.test(txt('.fdias')) && !!q('[data-a=freopen]') && !q('[data-a=faltaq]'));
-  T('línea de tiempo en una lesión de alta: termina en la fecha de alta', /Alta /.test(txt('.ftlt')) && !/Hoy/.test(txt('.ftlt')));
+  T('línea de tiempo en una lesión de alta: termina en la fecha de alta', /Alta/.test(txt('.ftlb')) && !/Hoy/.test(txt('.ftlb')));
   clk('[data-a=freopen]'); T('reabrir vuelve a «En curso»', L1().status == 'Activa' && !L1().closed && /En curso/.test(txt('.fhero .fst')));
   // Editar datos
   T('«Editar datos» abre el formulario con todos los campos (nombre, estado, tipo, recaída, diagnóstico)', (clk('.fhero [data-a=fsec][data-k=datos]'), ['#fcn', '#fcs', '#ftp', '#fac', '#fco', '#fmo', '#fop', '#fcd', '#frc'].every(s => !!q(s))));
