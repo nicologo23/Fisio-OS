@@ -38,7 +38,7 @@ const dmUmbG=()=>{const n=dmUm(dmCfg().g);return n==null?DM_ASIM:n};
 const dmUmbralDe=k=>{const p=(dmCfg().p||{})[k],n=p?dmUm(p.u):null;return n==null?dmUmbG():n};
 const dmUmbProto=k=>{const p=(dmCfg().p||{})[k],n=p?dmUm(p.u):null;return n};                       // el umbral propio del protocolo, o null
 const dmAlta=(a,k)=>a!=null&&isFinite(a)&&a>=dmUmbralDe(k)-1e-9;                                         // ¿asimetría para marcar en rojo? Compara el valor SIN redondear (la tolerancia solo absorbe el error de los decimales binarios)
-const dmAsimTxt=a=>(Math.floor(a*100+1e-7)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});   // asimetría SIEMPRE con dos decimales y redondeada a la baja (9,96 se ve «9,96», nunca «10»; decisión del usuario, 10/12/2026)
+const dmAsimTxt=a=>(Math.floor(a*100+1e-7)/100).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2});   // asimetría redondeada a la BAJA con hasta dos decimales: el segundo solo si aporta (9,96 → «9,96», 12,5 → «12,5», 10 → «10»; decisión del usuario, 10/12/2026)
 const dmAsimHTML=(a,k)=>a==null||!isFinite(a)?'':'<span class="'+(dmAlta(a,k)?'dmrojo':'')+'">'+dmAsimTxt(a)+' %</span>';   // número + símbolo %, solo el texto en rojo (nunca fondos ni mensajes)
 function dmUmbGuarda(fn){const c=Object.assign({},dmCfg());c.p=Object.assign({},c.p||{});fn(c);st.dmCfg=c;save()}
 
