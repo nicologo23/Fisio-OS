@@ -148,7 +148,7 @@ const abrir = (idb, o) => open(Object.assign({ idb, wait: 500, seed: false }, o 
 
   // 11. Copias manuales: la copia incluye TODO, importar SUSTITUYE todo y ambos avisan antes
   const idb7 = new IDBFactory(); let K = abrir(idb7, { seed: true }); await K.ready();
-  K.w.eval("st.custom.push({id:uid('c'),g:'x',f:'y',a:[1],c:[],n:'Ejercicio propio ficticio'});st.ov.ex1={iso:true};st.week[2]='r1';st.groups.push({id:uid('g'),name:'Grupo ficticio',members:['k1']});st.conflicts=[{id:'xc1',rk:'client/k1',kind:'client',rid:'k1',parent:null,ord:0,data:{id:'k1',name:'Otra versión'},fecha:5}];save()");
+  K.w.eval("st.custom.push({id:uid('c'),g:'x',f:'y',a:[1],c:[],n:'Ejercicio propio ficticio'});st.dmCfg={g:17,p:{kx:{u:12,t:'Protocolo ficticio'}}};st.ov.ex1={iso:true};st.week[2]='r1';st.groups.push({id:uid('g'),name:'Grupo ficticio',members:['k1']});st.conflicts=[{id:'xc1',rk:'client/k1',kind:'client',rid:'k1',parent:null,ord:0,data:{id:'k1',name:'Otra versión'},fecha:5}];save()");
   await K.flush();
   K.tab('dat'); K.clk('[data-a=exp]'); const bkTxt = K.d.querySelector('#bk').value;
   T('exportar: avisa antes y explica que incluye todo', K.w.__confirms.length == 1 && /TODOS tus datos/.test(K.w.__confirms[0]));
@@ -162,8 +162,9 @@ const abrir = (idb, o) => open(Object.assign({ idb, wait: 500, seed: false }, o 
   T('importar: si se cancela no cambia nada', JSON.stringify(canon(JSON.parse(bkTxt))) == JSON.stringify(canon(K.S())));
   K.w.__ok = true; K.clk('[data-a=imp]'); await K.flush();
   T('importar: al aceptar sustituye TODO (lo que no está en la copia desaparece)', K.S().clients.length == 1 && K.S().clients[0].id == 'solo1' && K.S().custom.length == 0 && K.S().groups.length == 0 && K.S().routines.length == 0);
+  T('importar una copia antigua (sin umbral de asimetría): vuelve al 10 % por defecto y no hay clave', K.S().dmCfg === undefined && K.w.eval('dmUmbralDe("kx")') === 10);
   K.set('#bk', bkTxt); K.clk('[data-a=imp]'); await K.flush();
-  T('importar la copia completa devuelve todo tal cual', JSON.stringify(canon(JSON.parse(bkTxt))) == JSON.stringify(canon(K.S())));
+  T('importar la copia completa devuelve todo tal cual (incluido el umbral de asimetría: 17 % general y 12 % del protocolo)', JSON.stringify(canon(JSON.parse(bkTxt))) == JSON.stringify(canon(K.S())) && K.w.eval('dmUmbralDe("kx")') === 12 && K.w.eval('dmUmbralDe("otro")') === 17);
   K.close();
   let K2 = abrir(idb7); await K2.ready();
   T('importar: lo importado se guarda y sobrevive a cerrar y abrir', JSON.stringify(canon(JSON.parse(bkTxt))) == JSON.stringify(canon(K2.S())));

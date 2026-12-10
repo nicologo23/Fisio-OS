@@ -394,6 +394,12 @@ function crearNube() {
     await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
     T('dinamometría: edición simultánea: los dos terminan igual y la otra versión queda como conflicto «Dinamometría»', C0(P).dinamos[0].note == C0(Q).dinamos[0].note && [P, Q].some(D => (D.S().conflicts || []).some(x => x.kind == 'dinamo')));
     T('dinamometría: P y Q quedan iguales y sin errores', norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
+    // Umbral de asimetría (v-41): clave opcional st.dmCfg; viaja con el resto de ajustes
+    T('umbral: sin configurar, los dos usan el 10 % por defecto y no existe la clave', P.w.eval('dmUmbralDe("x")') === 10 && Q.w.eval('dmUmbralDe("x")') === 10 && P.S().dmCfg === undefined);
+    await edit(P, "dmUmbGuarda(c=>{c.g=15;c.p['k|1']={u:12,t:'Extensión de rodilla · 90º · Sentado'}})"); await P.flush(); await sync(P); await sync(Q);
+    T('umbral: el general (15 %) y el de un protocolo (12 %) llegan al otro dispositivo', Q.w.eval('dmUmbralDe("x")') === 15 && Q.w.eval('dmUmbralDe("k|1")') === 12 && Q.S().dmCfg.p['k|1'].t == 'Extensión de rodilla · 90º · Sentado');
+    await edit(Q, "dmUmbGuarda(c=>{c.g=20})"); await Q.flush(); await sync(Q); await sync(P);
+    T('umbral: cambiarlo en el otro dispositivo se replica y todo queda igual', P.w.eval('dmUmbralDe("x")') === 20 && norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());
