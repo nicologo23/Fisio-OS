@@ -125,7 +125,7 @@ function dmAccion(a,b){
     const r={id:uid('dm'),date:dm.date,gesto:dm.gesto,seg:dm.seg,u:dm.u};
     if(ang!=null)r.ang=ang;if(dm.cuerpo)r.cuerpo=dm.cuerpo;
     if(i!=null)r.izq=i;if(d!=null)r.der=d;if(pe!=null)r.peso=pe;if(dm.note.trim())r.note=dm.note.trim();
-    const les=tsLesOk(c,dm.les);if(les)r.les=les;
+    const les=tsLesOk(c,tsFija()||dm.les);if(les)r.les=les;
     (c.dinamos=c.dinamos||[]).push(r);save();dm.izq=dm.der='';dm.note='';dm.del='';render();flash('Test guardado');return true}
   return false}
 function dmInput(t){

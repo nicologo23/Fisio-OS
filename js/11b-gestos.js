@@ -62,7 +62,7 @@ function gsAccion(dir,zona){
  if(zona=='main'){
   // con una lesión abierta dentro de la ficha: a la izquierda no hace nada (no se salta a otra pantalla principal) y a la derecha vuelve a Clínica (en cualquier ancho)
   if(dir>0&&tab=='cli'&&ples)return false;
-  if(dir<0&&tab=='cli'&&ples&&cc())return gsClic('[data-a=fback]');
+  if(dir<0&&tab=='cli'&&ples&&cc())return gsClic(tstLesOn()?(tstOn?'[data-a=tstback]':'[data-a=tstlvol]'):'[data-a=fback]');   // «Realizar test» desde una lesión: test → lista de tests → lesión
   // iPhone/iPad vertical con la ficha de un paciente abierta: a la derecha primero vuelve a la lista de pacientes; si se repite, va a la pantalla anterior (Hoy)
   if(dir<0&&tab=='cli'&&!ancho&&pdet&&cc())return gsClic('[data-a=pback]');
   return gsMain(dir)}
@@ -79,12 +79,12 @@ function gsAccion(dir,zona){
   return ancho?(pcol?gsClic('[data-a=ptog]'):false):gsClic('[data-a=pback]')}
  if(zona=='det'){
   if(dir>0||!ples)return false;
-  return gsClic('[data-a=fback]')}   // dentro de una lesión: a la derecha = volver a Clínica
+  return gsClic(tstLesOn()?(tstOn?'[data-a=tstback]':'[data-a=tstlvol]'):'[data-a=fback]')}   // dentro de una lesión: a la derecha = volver a Clínica
  return false}
 // ---- Pantalla vecina y movimiento que sigue al dedo ----
 // Estado de pantalla que pueden tocar las acciones de navegación (para dejarlo igual tras preparar la vecina)
-const gsSnap=()=>({tstOn,tab,pdet,pcol,ptab,pedit,ples,plv,pmedQ,hoyPick,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
-function gsRest(s){tstOn=s.tstOn;tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;ples=s.ples;plv=s.plv;pmedQ=s.pmedQ;hoyPick=s.hoyPick;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
+const gsSnap=()=>({tstOn,tstLes,tab,pdet,pcol,ptab,pedit,ples,plv,pmedQ,hoyPick,showTxt,fsum,delArm,masOn,fcase:st.fcase,cc:st.cc,bt:document.body.dataset.tab});
+function gsRest(s){tstOn=s.tstOn;tstLes=s.tstLes;tab=s.tab;pdet=s.pdet;pcol=s.pcol;ptab=s.ptab;pedit=s.pedit;ples=s.ples;plv=s.plv;pmedQ=s.pmedQ;hoyPick=s.hoyPick;showTxt=s.showTxt;fsum=s.fsum;delArm=s.delArm;masOn=s.masOn;st.fcase=s.fcase;st.cc=s.cc;if(s.bt===undefined)delete document.body.dataset.tab;else document.body.dataset.tab=s.bt}
 // Pinta la pantalla que saldría al hacer la acción `sel` en un «taller» oculto (copia de la estructura de la página) y devuelve una copia lista para colocar
 // al lado de la real. La pantalla real, las variables y la posición de scroll quedan intactas.
 function gsVecinoDOM(sel,k){

@@ -62,6 +62,8 @@ else if(a=='fgo2'){const c=st.clients.find(x=>x.id==b.dataset.c);if(!c||!cs_(c).
 else if(a=='selc'){st.cc=b.dataset.id;tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
 else if(a=='tstgo'){if(TSTS.some(x=>x[0]==b.dataset.v)){tstOn=b.dataset.v;render();window.scrollTo(0,0)}}
 else if(a=='tstback'){tstOn=null;render();window.scrollTo(0,0)}
+else if(a=='tstles'){const f=fcase();if(!f||!cc())return;tstLes=f.id;tstOn=null;fkpiOn=0;fmn=null;render();window.scrollTo(0,0)}   // «Realizar test» dentro de la lesión: abre la lista de tests con esta lesión fija
+else if(a=='tstlvol'){tstLes=null;tstOn=null;render();window.scrollTo(0,0)}   // «‹ Volver a la lesión»
 else if(a=='pback'){tstOn=null;pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
 else if(a=='psx'){const c=cc();if(c){const v=b.dataset.v;if(v=='f'||v=='m')c.sex=v;else delete c.sex;save();render()}}
 else if(a=='spt'){const l=$('#csl');if(l&&!l.hidden)cbxCerrar();else cbxAbrir('')}
@@ -80,7 +82,7 @@ else if(a=='pfl'){pfl=b.dataset.v=='treat'?'treat':'all';render()}
 else if(a=='pnew'){const p=$('#pnewp');if(p){pnewOn=p.hidden;p.hidden=!pnewOn;if(pnewOn){try{p.scrollIntoView({block:'center'})}catch(e){}const i=$('#cn');if(i)i.focus()}}}
 else if(a=='selr'){st.active=b.dataset.id;save();render()}
 else if(a=='fsec'){fsec[b.dataset.k]=!secOn(b.dataset.k);render();if(b.dataset.k=='nueva'&&secOn('nueva'))setTimeout(()=>{const x=$('#fx');if(x)x.scrollIntoView({block:'center'})},40)}
-else if(a=='fback'){fkpiOn=0;ples=false;plv=false;st.fcase=null;fe=null;fsum='';delArm=null;save();render();window.scrollTo(0,0)}   // vuelve a Clínica del mismo paciente (el borrador de la anotación se conserva)
+else if(a=='fback'){fkpiOn=0;tstLes=null;ples=false;plv=false;st.fcase=null;fe=null;fsum='';delArm=null;save();render();window.scrollTo(0,0)}   // vuelve a Clínica del mismo paciente (el borrador de la anotación se conserva)
 else if(a=='expf'){if(confirm(CONF_EXP))expFile()}
 else if(a=='gobk'){tab='dat';render()}
 else if(a=='pdfshare'){pdfGo()}

@@ -79,28 +79,28 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   clk('.fmore[data-id=e3]'); clk('[data-a=fedel]'); T('borrar pide confirmar antes de borrar', L1().entries.length == 3 && /Seguro/.test(txt('[data-a=fedel]')));
   clk('[data-a=fedel]'); T('al confirmar se borra solo esa anotación', L1().entries.length == 2 && !L1().entries.some(e => e.id == 'e3'));
   // «Nueva anotación»: panel que se abre con el botón
-  T('«Nueva anotación» empieza cerrada: sin formulario en pantalla', !q('#fx') && !q('[data-a=fadd]') && /Nueva anotación/.test(txt('.fanot > .row button')));
-  clk('.fanot > .row button'); T('al pulsar, aparece el formulario y el botón pasa a «Cerrar»', !!q('.fnew #fx') && !!q('[data-a=fadd]') && /Cerrar/.test(txt('.fanot > .row button')));
+  T('«Nueva anotación» empieza cerrada: sin formulario en pantalla', !q('#fx') && !q('[data-a=fadd]') && /Nueva anotación/.test(txt('.fanot > .row [data-k=nueva]')));
+  clk('.fanot > .row [data-k=nueva]'); T('al pulsar, aparece el formulario y el botón pasa a «Cerrar»', !!q('.fnew #fx') && !!q('[data-a=fadd]') && /Cerrar/.test(txt('.fanot > .row [data-k=nueva]')));
   T('el formulario solo ofrece los tipos Evaluación, Tratamiento y Nota (sin «Progreso»)', qa('#ft option').map(o => o.textContent).join('|') == 'Evaluación|Tratamiento|Nota');
-  set('#fx', 'Primera carrera'); set('#fp', '2'); clk('.fanot > .row button');
+  set('#fx', 'Primera carrera'); set('#fp', '2'); clk('.fanot > .row [data-k=nueva]');
   T('cerrar el panel no pierde lo escrito (borrador)', !q('#fx') && ev('fdraft.x') == 'Primera carrera');
-  clk('.fanot > .row button'); T('al reabrir, el borrador sigue ahí', q('#fx').value == 'Primera carrera' && q('#fp').value == '2');
+  clk('.fanot > .row [data-k=nueva]'); T('al reabrir, el borrador sigue ahí', q('#fx').value == 'Primera carrera' && q('#fp').value == '2');
   clk('[data-a=fadd]'); T('guardar añade la anotación y cierra el panel', L1().entries.some(e => e.text == 'Primera carrera' && e.pain == '2') && !q('#fx'));
   // Crear y editar comparten la misma validación (anotValida)
   const nEnt = () => L1().entries.length, avisoMsg = () => d.querySelector('#msg').textContent;
-  const base = nEnt(); clk('.fanot > .row button');
+  const base = nEnt(); clk('.fanot > .row [data-k=nueva]');
   set('#fx', 'Prueba EVA'); set('#fp', '11'); const n0 = nEnt(); clk('[data-a=fadd]');
   T('crear con EVA 11: no guarda, avisa igual que al editar y conserva el borrador', nEnt() == n0 && avisoMsg() == 'El dolor (EVA) va de 0 a 10' && q('#fx').value == 'Prueba EVA');
   set('#fp', '-1'); clk('[data-a=fadd]'); T('crear con EVA -1: no guarda', nEnt() == n0 && avisoMsg() == 'El dolor (EVA) va de 0 a 10');
   set('#fp', '10'); clk('[data-a=fadd]'); T('crear con EVA 10 (límite): sí guarda', nEnt() == n0 + 1 && L1().entries.some(e => e.text == 'Prueba EVA' && e.pain == '10'));
-  clk('.fanot > .row button'); set('#fx', 'Medida a medias'); set('#ml', 'Flexión'); set('#mv', ''); const n1 = nEnt(); clk('[data-a=fadd]');
+  clk('.fanot > .row [data-k=nueva]'); set('#fx', 'Medida a medias'); set('#ml', 'Flexión'); set('#mv', ''); const n1 = nEnt(); clk('[data-a=fadd]');
   T('crear con una medida a medias (nombre sin valor): no se pierde en silencio, avisa y no guarda', nEnt() == n1 && /Cada medida necesita/.test(avisoMsg()));
   set('#ml', 'Flexión'); set('#mv', '15'); set('#mk', 'EVA'); clk('[data-a=fadd]'); T('crear con una medida EVA de 15: no guarda', nEnt() == n1 && avisoMsg() == 'EVA: de 0 a 10');
   set('#mk', 'Rango de movimiento'); set('#mv', '30'); clk('[data-a=fadd]'); T('medida completa: guarda con el valor numérico', nEnt() == n1 + 1 && L1().entries.some(e => e.text == 'Medida a medias' && e.meas.length == 1 && e.meas[0].v === 30));
-  clk('.fanot > .row button'); set('#fx', ''); set('#fp', '4'); const n2 = nEnt(); clk('[data-a=fadd]');
+  clk('.fanot > .row [data-k=nueva]'); set('#fx', ''); set('#fp', '4'); const n2 = nEnt(); clk('[data-a=fadd]');
   T('solo dolor (sin texto ni medida) vale igual al crear que al editar', nEnt() == n2 + 1 && L1().entries[L1().entries.length - 1].pain == '4');
-  clk('.fanot > .row button'); const n3 = nEnt(); clk('[data-a=fadd]'); T('totalmente vacía: no guarda y avisa', nEnt() == n3 && /Escribe la anotación/.test(avisoMsg()));
-  clk('.fanot > .row button'); T('(se cierra el panel para seguir)', !q('#fx'));
+  clk('.fanot > .row [data-k=nueva]'); const n3 = nEnt(); clk('[data-a=fadd]'); T('totalmente vacía: no guarda y avisa', nEnt() == n3 && /Escribe la anotación/.test(avisoMsg()));
+  clk('.fanot > .row [data-k=nueva]'); T('(se cierra el panel para seguir)', !q('#fx'));
   w.eval('fcase().entries.length=' + base + ';render()');   // deja la lesión como estaba para las pruebas siguientes
   // Alta con confirmación
   T('«Dar de alta» no da de alta a la primera: abre la fecha de alta con «Confirmar alta»', (clk('[data-a=faltaq]'), L1().status == 'Activa' && !!q('.falta #fcl') && !!q('[data-a=falta]')));
