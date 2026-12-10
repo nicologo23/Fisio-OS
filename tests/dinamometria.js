@@ -22,9 +22,10 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   T('peso fuera de 1–400 kg no vale', ev("dmRes({izq:300,peso:0,u:'N'})").ri === null && ev("dmRes({izq:300,peso:500,u:'N'})").ri === null);
   T('protocolo: mismo gesto, articulación, grados y posición (sin mayúsculas, tildes ni espacios de más) = misma clave', ev("dmClave({gesto:'Extensión',seg:'Rodilla',ang:90,cuerpo:'Sentado'})") == ev("dmClave({gesto:' extension',seg:'RODILLA ',ang:'90',cuerpo:'sentado'})") && ev("dmClave({gesto:'Extensión',seg:'Rodilla',ang:90})") != ev("dmClave({gesto:'Extensión',seg:'Rodilla',ang:45})") && ev("dmClave({gesto:'Extensión',seg:'Rodilla'})") != ev("dmClave({gesto:'Extensión',seg:'Codo'})"));
   T('nombre del protocolo: «Extensión de rodilla · 90º · Sentado»; sin grados ni posición, solo «Flexión de hombro»; los registros con la forma anterior se siguen mostrando', ev("dmProto({gesto:'Extensión',seg:'Rodilla',ang:90,cuerpo:'Sentado'})") == 'Extensión de rodilla · 90º · Sentado' && ev("dmProto({gesto:'Flexión',seg:'Hombro'})") == 'Flexión de hombro' && ev("dmProto({gesto:'Extensión de rodilla',art:'Rodilla a 90º',cuerpo:'Sentado'})") == 'Extensión de rodilla · Rodilla a 90º · Sentado');
-  T('umbral: 9,9 no, 10 sí, 25 sí, sin dato no; compara el valor SIN redondear (9,96 no se marca aunque se vea «10»)', !ev('dmAlta(9.9)') && ev('dmAlta(10)') && ev('dmAlta(100*32/320)') && ev('dmAlta(100*(320-288)/320)') && ev('dmAlta(25)') && !ev('dmAlta(9.96)') && !ev('dmAlta(null)') && !ev('dmAlta(NaN)') && ev('dmUmbralDe("x")') === 10);
+  T('umbral: 9,9 no, 10 sí, 25 sí, sin dato no; compara el valor SIN redondear (9,96 no se marca y se ve «9,96»)', !ev('dmAlta(9.9)') && ev('dmAlta(10)') && ev('dmAlta(100*32/320)') && ev('dmAlta(100*(320-288)/320)') && ev('dmAlta(25)') && !ev('dmAlta(9.96)') && !ev('dmAlta(null)') && !ev('dmAlta(NaN)') && ev('dmUmbralDe("x")') === 10);
   T('un lado a 0 y el otro con fuerza: asimetría 100 %; los dos a 0: sin asimetría (nunca NaN ni Infinity); 0 y 300 → el lado a 0 es el más débil', near(ev('dmAsim(0,300)'), 100) && ev('dmAsim(0,0)') === null && ev("dmRes({izq:0,der:300,u:'N'})").debil == 'izquierdo' && ev("dmRes({izq:0,der:300,peso:75,u:'N'})").ri === 0);
-  T('dmAsimHTML: solo el texto va en rojo (número y %), sin tarjeta ni mensaje; bajo el umbral, color normal; sin dato, vacío', /^<span class="dmrojo">12,5 %<\/span>$/.test(ev('dmAsimHTML(12.5,"x")')) && /^<span class="">6,3 %<\/span>$/.test(ev('dmAsimHTML(6.25,"x")')) && ev('dmAsimHTML(null,"x")') === '');
+  T('dmAsimHTML: solo el texto va en rojo (número y %), sin tarjeta ni mensaje; bajo el umbral, color normal; sin dato, vacío', /^<span class="dmrojo">12,50 %<\/span>$/.test(ev('dmAsimHTML(12.5,"x")')) && /^<span class="">6,25 %<\/span>$/.test(ev('dmAsimHTML(6.25,"x")')) && ev('dmAsimHTML(null,"x")') === '');
+  T('la asimetría se ve siempre con dos decimales y redondeada a la BAJA: 9,96 → «9,96 %» (sin marcar), 9,999 → «9,99 %», 10 → «10,00 %» (marcada), 16,666 → «16,66 %», 100 → «100,00 %»', ev('dmAsimTxt(9.96)') === '9,96' && ev('dmAsimTxt(9.999)') === '9,99' && ev('dmAsimTxt(10)') === '10,00' && ev('dmAsimTxt(100*50/300)') === '16,66' && ev('dmAsimTxt(100)') === '100,00' && ev('dmAsimTxt(0)') === '0,00' && !ev('dmAsimHTML(9.96,"x")').includes('dmrojo') && ev('dmAsimHTML(10,"x")').includes('dmrojo'));
 
   // ---- 2. Pantalla ----
   ev("st.clients.find(x=>x.id=='k2').weight='80'");
@@ -45,11 +46,11 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   set('#dmi', '320'); set('#dmr', '280');
   const rs = d.getElementById('dmres').textContent;
-  T('resultado en vivo: 4,00 N/kg el izquierdo, 3,50 N/kg el derecho, asimetría 12,5 % y derecho más débil', /4,00 N\/kg/.test(rs) && /3,50 N\/kg/.test(rs) && /12,5 %/.test(rs) && /derecho más débil/.test(rs));
+  T('resultado en vivo: 4,00 N/kg el izquierdo, 3,50 N/kg el derecho, asimetría 12,5 % y derecho más débil', /4,00 N\/kg/.test(rs) && /3,50 N\/kg/.test(rs) && /12,50 %/.test(rs) && /derecho más débil/.test(rs));
   T('resultado: también el equivalente en kgf/kg y % del peso corporal (4,00 N/kg = 0,41 kgf/kg = 41 %)', /0,41 kgf\/kg/.test(rs) && /41 % del peso corporal/.test(rs));
 
-  T('asimetría del 12,5 %: el número y el % salen en rojo, sin fondo ni mensaje añadido', !!d.querySelector('#dmres .dmrs b .dmrojo') && /12,5 %/.test(d.querySelector('#dmres .dmrojo').textContent) && !d.querySelector('#dmres .dmal') && !/≥/.test(d.getElementById('dmres').textContent));
-  set('#dmr', '300'); T('asimetría del 6,25 % (320 y 300): sin rojo', !d.querySelector('#dmres .dmrojo') && /6,3 %|6,2 %/.test(d.getElementById('dmres').textContent)); set('#dmr', '288'); T('asimetría justo del 10 % (320 y 288): en rojo', !!d.querySelector('#dmres .dmrojo')); set('#dmr', '280');
+  T('asimetría del 12,5 %: el número y el % salen en rojo, sin fondo ni mensaje añadido', !!d.querySelector('#dmres .dmrs b .dmrojo') && /12,50 %/.test(d.querySelector('#dmres .dmrojo').textContent) && !d.querySelector('#dmres .dmal') && !/≥/.test(d.getElementById('dmres').textContent));
+  set('#dmr', '300'); T('asimetría del 6,25 % (320 y 300): sin rojo', !d.querySelector('#dmres .dmrojo') && /6,25 %/.test(d.getElementById('dmres').textContent)); set('#dmr', '288'); T('asimetría justo del 10 % (320 y 288): en rojo', !!d.querySelector('#dmres .dmrojo')); set('#dmr', '280');
   set('#dmu', 'kgf'); T('al cambiar a kgf el resultado se recalcula (320 kgf = 3138 N → 39,23 N/kg)', /39,23 N\/kg/.test(d.getElementById('dmres').textContent));
   set('#dmu', 'N');
   set('#dmi', 'abc'); T('texto no numérico en un lado: avisa y no calcula ese lado', /no es un número válido/.test(d.getElementById('dmres').textContent));
@@ -81,7 +82,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   pick('gesto', 'Extensión'); clk('[data-a=dmsave]'); T('sin articulación no guarda', n0() == 0);
   pick('seg', 'Rodilla'); pick('cuerpo', 'Sentado'); set('#dma', 'abc'); clk('[data-a=dmsave]'); T('grados que no son un número: no guarda', n0() == 0); set('#dma', '400'); clk('[data-a=dmsave]'); T('grados fuera de 0–360: no guarda', n0() == 0); set('#dma', '90');
   set('#dmi', '-5'); clk('[data-a=dmsave]'); T('fuerza negativa no guarda', n0() == 0);
-  set('#dmi', '0'); set('#dmr', '300'); T('una fuerza de 0 medida es válida (no se confunde con «sin dato»): asimetría 100 % en rojo y el izquierdo más débil, sin NaN', /100 %/.test(d.getElementById('dmres').textContent) && /izquierdo más débil/.test(d.getElementById('dmres').textContent) && !!d.querySelector('#dmres .dmrojo') && !/NaN|Infinity/.test(d.getElementById('dmres').textContent) && /0 N/.test(d.getElementById('dmres').textContent));
+  set('#dmi', '0'); set('#dmr', '300'); T('una fuerza de 0 medida es válida (no se confunde con «sin dato»): asimetría 100 % en rojo y el izquierdo más débil, sin NaN', /100,00 %/.test(d.getElementById('dmres').textContent) && /izquierdo más débil/.test(d.getElementById('dmres').textContent) && !!d.querySelector('#dmres .dmrojo') && !/NaN|Infinity/.test(d.getElementById('dmres').textContent) && /0 N/.test(d.getElementById('dmres').textContent));
   set('#dmr', '0'); T('los dos lados a 0: se enseña la fuerza (0 N) pero no hay asimetría (denominador 0) ni NaN', !/Asimetría/.test(d.getElementById('dmres').textContent) && !/NaN|Infinity/.test(d.getElementById('dmres').textContent));
   set('#dmi', ''); set('#dmr', ''); clk('[data-a=dmsave]'); T('sin ninguna fuerza no guarda', n0() == 0);
   set('#dmi', '320'); set('#dmr', '280'); set('#dmp', '0'); clk('[data-a=dmsave]'); T('peso 0 no guarda (avisa)', n0() == 0);
@@ -91,7 +92,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   let g = S().clients.find(x => x.id == 'k2').dinamos || [];
   T('guarda un registro con SOLO lo medido (sin N/kg ni asimetría guardados) y con grados como número', g.length == 1 && J(Object.keys(g[0]).sort()) == J(['ang', 'cuerpo', 'date', 'der', 'gesto', 'id', 'izq', 'note', 'peso', 'seg', 'u']) && g[0].izq === 320 && g[0].der === 280 && g[0].peso === 80 && g[0].u == 'N' && g[0].gesto == 'Extensión' && g[0].seg == 'Rodilla' && g[0].ang === 90 && g[0].cuerpo == 'Sentado');
   T('tras guardar se vacían los valores y la nota; se conservan el gesto, la articulación, los grados, la posición y el peso', d.getElementById('dmi').value == '' && d.getElementById('dmr').value == '' && d.getElementById('dmnote').value == '' && on('gesto') == 'Extensión' && on('seg') == 'Rodilla' && on('cuerpo') == 'Sentado' && d.getElementById('dma').value == '90' && d.getElementById('dmp').value == '80');
-  T('aparece en «Tests guardados» con N/kg, asimetría en rojo, peso y nota', (() => { const t = d.getElementById('dmlist').textContent; return /Extensión de rodilla · 90º · Sentado/.test(t) && /320 N/.test(t) && /4,00 N\/kg/.test(t) && /280 N/.test(t) && /3,50 N\/kg/.test(t) && /12,5 %/.test(t) && /peso 80 kg/.test(t) && /Dinamómetro fijo/.test(t) && !!d.querySelector('#dmlist .dmrojo') })());
+  T('aparece en «Tests guardados» con N/kg, asimetría en rojo, peso y nota', (() => { const t = d.getElementById('dmlist').textContent; return /Extensión de rodilla · 90º · Sentado/.test(t) && /320 N/.test(t) && /4,00 N\/kg/.test(t) && /280 N/.test(t) && /3,50 N\/kg/.test(t) && /12,50 %/.test(t) && /peso 80 kg/.test(t) && /Dinamómetro fijo/.test(t) && !!d.querySelector('#dmlist .dmrojo') })());
   // un solo lado, en kgf, y sin peso (peso borrado a propósito)
   pick('gesto', 'Extensión'); pick('gesto', 'Flexión'); pick('seg', 'Rodilla'); pick('seg', 'Codo'); pick('cuerpo', 'Sentado'); set('#dma', ''); set('#dmu', 'kgf'); set('#dmi', '35,5'); set('#dmr', ''); set('#dmp', ''); clk('[data-a=dmsave]');
   g = S().clients.find(x => x.id == 'k2').dinamos;
@@ -141,7 +142,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   // ---- 6b. Asimetría en rojo en Progreso y umbral general en Ajustes ----
   ev("prg.k='dinamo';prg.d=prVars(cc(),'').find(z=>/Sentado · asimetría/.test(z.s)).id;prg.xk='fecha';prPintar()");
-  T('Progreso: en la tabla de datos la asimetría ≥ 10 % (16,7 %) sale en rojo, solo el texto', !!d.querySelector('#prg .prdet .dmrojo') && /16,7 %/.test(d.querySelector('#prg .prdet .dmrojo').textContent));
+  T('Progreso: en la tabla de datos la asimetría ≥ 10 % (16,66 %) sale en rojo, solo el texto', !!d.querySelector('#prg .prdet .dmrojo') && /16,66 %/.test(d.querySelector('#prg .prdet .dmrojo').textContent));
   tab('dat');
   T('Ajustes: hay un campo del umbral general con el 10 % por defecto y sin umbrales propios', d.getElementById('dmug') && d.getElementById('dmug').value === '10' && !d.querySelector('[data-a=dmuq]'));
   set('#dmug', '20'); T('umbral general 20 %: se guarda en st.dmCfg.g y 15 ya no se marca, 20 sí', ev('st.dmCfg.g') === 20 && !ev('dmAlta(15)') && ev('dmAlta(20)') && ev('dmUmbralDe("cualquiera")') === 20);
