@@ -22,7 +22,7 @@ const ppgDedo=(r,g,b)=>r>100&&r>1.6*g&&r>1.8*b;
 // Variación relativa del rojo en una ventana (máx−mín)/media, en %: con buena señal el pulso asoma como una variación pequeña pero constante
 function ppgVar(v){if(v.length<10)return null;let a=1e9,b=-1e9,s=0;for(const x of v){if(x<a)a=x;if(x>b)b=x;s+=x}const m=s/v.length;return m>0?(b-a)/m*100:null}
 const ppgFin=()=>pg.estado=='activo'||pg.estado=='pidiendo';
-const ppgAqui=()=>typeof tab!='undefined'&&tab=='cli'&&ptab=='sal'&&tstOn=='pulso'&&!!document.getElementById('ppginfo');   // ¿se está mirando esta pantalla?
+const ppgAqui=()=>typeof tab!='undefined'&&tab=='cli'&&tstAqui()&&tstOn=='pulso'&&!!document.getElementById('ppginfo');   // ¿se está mirando esta pantalla?
 function ppgInfoHTML(){const i=pg.info,s=ppgStats(pg.ts.slice(-300)),u=pg.rgb[pg.rgb.length-1],ts=pg.ts;
  const t5=[];for(let k=ts.length-1;k>=0&&ts[ts.length-1]-ts[k]<=5000;k--)t5.push(pg.rgb[k][0]);const va=ppgVar(t5.reverse());
  const f=(l,v)=>`<div class="ppgr"><span class="mut">${l}</span><b>${v}</b></div>`;

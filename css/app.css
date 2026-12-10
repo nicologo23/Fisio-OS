@@ -443,3 +443,5 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .ftls{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:2px}
 .ftls .ftlb{position:relative;margin:0}.ftls .ftln{left:28px;right:28px}
 .ftll{position:absolute;transform:translateX(-50%);font-size:11px;white-space:nowrap;line-height:14px}
+
+.fanb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tsfix{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ac,#378ADD) 10%,transparent)}.tsfix span{font-size:12px;opacity:.7}

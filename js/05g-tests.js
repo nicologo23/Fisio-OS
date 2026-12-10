@@ -22,7 +22,9 @@ function tsSelHTML(c,sel,dato){
   const ac=(c.cases||[]).filter(f=>f.status!='Alta'),al=(c.cases||[]).filter(f=>f.status=='Alta'),s=tsLesOk(c,sel);
   return`<select data-ts="${esc(dato)}" aria-label="Lesión a la que se vincula"><option value="">Evaluación general (sin lesión)</option>${ac.length?`<optgroup label="Lesiones activas">${ac.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}${al.length?`<optgroup label="Lesiones de alta">${al.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}</select>`}
 // Selector del formulario de un test NUEVO (por defecto, ninguna lesión)
-const tsNuevoHTML=(c,kind,sel)=>`<label class="lb sjnl tsn">Lesión a la que se vincula (opcional)${tsSelHTML(c,sel,'n:'+kind)}</label><p class="mut sjhint dmhint">Sin lesión, el resultado es una evaluación general del paciente. Después puedes vincularlo, cambiarlo o quitarlo desde la lista de resultados guardados.</p>`;
+// Lesión FIJA cuando el test se abre desde una lesión («Realizar test», v-46): no hay desplegable y el resultado se guarda vinculado a esa lesión
+const tsFija=()=>{try{return typeof tstLesOn=='function'&&tstLesOn()?tstLes:''}catch(e){return ''}};
+const tsNuevoHTML=(c,kind,sel)=>tsFija()&&tsLesOk(c,tsFija())?`<div class="lb sjnl tsn tsfix"><span>Lesión a la que se vincula</span><b>«${esc((tsLes(c,{les:tsFija()})||{}).name||'Lesión')}»</b></div><p class="mut sjhint dmhint">Este test se guardará en esta lesión. Para otra lesión o una evaluación general, hazlo desde la pestaña Tests del paciente.</p>`:`<label class="lb sjnl tsn">Lesión a la que se vincula (opcional)${tsSelHTML(c,sel,'n:'+kind)}</label><p class="mut sjhint dmhint">Sin lesión, el resultado es una evaluación general del paciente. Después puedes vincularlo, cambiarlo o quitarlo desde la lista de resultados guardados.</p>`;
 // Selector de una fila de «guardados»
 const tsFilaHTML=(c,kind,r)=>`<div class="tsv${tsLes(c,r)?' on':''}"><span>Lesión:</span>${tsSelHTML(c,r.les,'r:'+kind+':'+r.id)}</div>`;
 // Cambiar el vínculo de un resultado ya guardado (lesId '' = general)
@@ -40,7 +42,7 @@ const tsRepinta=kind=>{const c=cc();if(!c)return;if(kind=='dinamo'){const e=$('#
 function tsInput(t){
   const k=t&&t.dataset&&t.dataset.ts;if(!k)return false;
   const c=cc();if(!c)return true;const p=k.split(':'),m=p[0],kind=p[1];
-  if(m=='n'){const o=tsLado(kind);if(o)o.les=tsLesOk(c,t.value);return true}
+  if(m=='n'){if(tsFija())return true;const o=tsLado(kind);if(o)o.les=tsLesOk(c,t.value);return true}
   if(m=='r'){const id=p.slice(2).join(':'),f=(c.cases||[]).find(x=>x.id==t.value);
     if(tsVincula(c,kind,id,t.value)){flash(f?'Vinculado a «'+(f.name||'Lesión')+'»':'Ahora es una evaluación general');tsRepinta(kind)}
     return true}
