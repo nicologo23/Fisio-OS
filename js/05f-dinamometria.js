@@ -14,7 +14,7 @@ const DM_GESTOS=['Extensión','Flexión','Flexión horizontal','Extensión horiz
 const DM_SEG=['Cuello','Hombro','Codo','Muñeca','Tronco','Cadera','Rodilla','Tobillo'];
 const DM_POS=['Decúbito supino','Decúbito prono','Sentado','Decúbito lateral','Bipedestación'];
 const DM_ASIM=10;   // umbral GENERAL por defecto: asimetría igual o superior a este % se marca en rojo (criterio del usuario, no un punto de corte validado). Editable en Ajustes y, opcional, por protocolo
-let dm={c:'',gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:'',note:'',del:''};
+let dm={c:'',gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:'',note:'',del:'',les:''};
 
 // ---- Cálculos puros (sin redondear; null si falta un dato o el denominador no vale) ----
 const dmNum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=0&&n<=100000?n:null};   // un 0 medido es un valor válido (no es «sin dato»)
@@ -38,7 +38,7 @@ const dmUmbG=()=>{const n=dmUm(dmCfg().g);return n==null?DM_ASIM:n};
 const dmUmbralDe=k=>{const p=(dmCfg().p||{})[k],n=p?dmUm(p.u):null;return n==null?dmUmbG():n};
 const dmUmbProto=k=>{const p=(dmCfg().p||{})[k],n=p?dmUm(p.u):null;return n};                       // el umbral propio del protocolo, o null
 const dmAlta=(a,k)=>a!=null&&isFinite(a)&&a>=dmUmbralDe(k)-1e-9;                                         // ¿asimetría para marcar en rojo? Compara el valor SIN redondear (la tolerancia solo absorbe el error de los decimales binarios)
-const dmAsimTxt=a=>(Math.floor(a*100+1e-7)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});   // asimetría SIEMPRE con dos decimales y redondeada a la baja (9,96 se ve «9,96», nunca «10»; decisión del usuario, 10/12/2026)
+const dmAsimTxt=a=>(Math.floor(a*100+1e-7)/100).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2});   // asimetría redondeada a la BAJA con hasta dos decimales: el segundo solo si aporta (9,96 → «9,96», 12,5 → «12,5», 10 → «10»; decisión del usuario, 10/12/2026)
 const dmAsimHTML=(a,k)=>a==null||!isFinite(a)?'':'<span class="'+(dmAlta(a,k)?'dmrojo':'')+'">'+dmAsimTxt(a)+' %</span>';   // número + símbolo %, solo el texto en rojo (nunca fondos ni mensajes)
 function dmUmbGuarda(fn){const c=Object.assign({},dmCfg());c.p=Object.assign({},c.p||{});fn(c);st.dmCfg=c;save()}
 
@@ -54,7 +54,7 @@ const dmDe=c=>(c.dinamos||[]).map((r,i)=>[r,i]).sort((a,b)=>(b[0].date||'').loca
 function dmProtos(c){const v=new Set(),L=[];dmDe(c).forEach(r=>{const k=dmClave(r);if(!v.has(k)&&r.gesto){v.add(k);L.push({g:r.gesto,s:r.seg||'',a:r.ang!=null?String(r.ang).replace('.',','):'',c:r.cuerpo||'',t:dmProto(r)})}});return L.slice(0,6)}
 const dmPesoFicha=c=>{const n=paNum(c.weight,1,400);return n==null?'':String(n).replace('.',',')};
 function dmAjustar(c){
-  if(dm.c!=c.id){dm={c:c.id,gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:today(),note:'',del:''}}
+  if(dm.c!=c.id){dm={c:c.id,gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:today(),note:'',del:'',les:''}}
   if(!dm.date)dm.date=today();
   if(!dm.pesoEd)dm.peso=dmPesoFicha(c)}
 
@@ -71,7 +71,7 @@ function dmListaHTML(c){
     const det=[lado('Izq',s.izq,r.ri),lado('Der',s.der,r.rd)].filter(Boolean);
     if(r.asim!=null)det.push('<span>asimetría <b>'+dmAsimHTML(r.asim,dmClave(s))+'</b>'+(r.debil?' (más débil: '+r.debil+')':'')+'</span>');
     if(r.pe!=null)det.push('peso '+dmFr(r.pe)+' kg');else det.push('sin peso');
-    return`<li><div class="sjla"><b>${esc(dmProto(s)||'—')}</b> <span class="mut sjsub">${esc(fmtC(s.date)||s.date)}</span><div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}</div>${s.id==dm.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="dmdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="dmdelx">No</button></div>`:`<button class="chip" data-a="dmdel" data-id="${esc(s.id)}" aria-label="Eliminar test">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
+    return`<li><div class="sjla"><b>${esc(dmProto(s)||'—')}</b> <span class="mut sjsub">${esc(fmtC(s.date)||s.date)}</span><div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'dinamo',s)}</div>${s.id==dm.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="dmdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="dmdelx">No</button></div>`:`<button class="chip" data-a="dmdel" data-id="${esc(s.id)}" aria-label="Eliminar test">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
 const dmChips=(k,L,cur)=>`<div class="row dmch" data-k="${k}" role="group">${L.map(x=>`<button type="button" class="chip${x==cur?' on':''}" aria-pressed="${x==cur}" data-a="dmsel" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 function dmUmbHTML(){
   const r={gesto:dm.gesto,seg:dm.seg,ang:dm.ang,cuerpo:dm.cuerpo};if(!dm.gesto||!dm.seg)return'';
@@ -99,6 +99,7 @@ function paDinamo(c){
   <div id="dmres">${dmResHTML()}</div>
   <div id="dmumb">${dmUmbHTML()}</div>
   <label class="lb sjnl">Nota (opcional)<input id="dmnote" maxlength="200" autocomplete="off" value="${esc(dm.note)}"></label>
+  ${tsNuevoHTML(c,'dinamo',dm.les)}
   <div class="row sjgd"><button class="pri" data-a="dmsave">Guardar test</button></div></div>
   <div class="card pcd"><div class="pct">${ic('clock',20)}<b>Tests guardados</b></div><div id="dmlist">${dmListaHTML(c)}</div></div>`}
 
@@ -124,6 +125,7 @@ function dmAccion(a,b){
     const r={id:uid('dm'),date:dm.date,gesto:dm.gesto,seg:dm.seg,u:dm.u};
     if(ang!=null)r.ang=ang;if(dm.cuerpo)r.cuerpo=dm.cuerpo;
     if(i!=null)r.izq=i;if(d!=null)r.der=d;if(pe!=null)r.peso=pe;if(dm.note.trim())r.note=dm.note.trim();
+    const les=tsLesOk(c,dm.les);if(les)r.les=les;
     (c.dinamos=c.dinamos||[]).push(r);save();dm.izq=dm.der='';dm.note='';dm.del='';render();flash('Test guardado');return true}
   return false}
 function dmInput(t){

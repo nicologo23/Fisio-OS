@@ -400,6 +400,18 @@ function crearNube() {
     T('umbral: el general (15 %) y el de un protocolo (12 %) llegan al otro dispositivo', Q.w.eval('dmUmbralDe("x")') === 15 && Q.w.eval('dmUmbralDe("k|1")') === 12 && Q.S().dmCfg.p['k|1'].t == 'Extensión de rodilla · 90º · Sentado');
     await edit(Q, "dmUmbGuarda(c=>{c.g=20})"); await Q.flush(); await sync(Q); await sync(P);
     T('umbral: cambiarlo en el otro dispositivo se replica y todo queda igual', P.w.eval('dmUmbralDe("x")') === 20 && norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
+    // Vínculo test ↔ lesión (v-42): clave opcional «les» dentro del propio test
+    await edit(P, "st.clients[0].cases=st.clients[0].cases||[];st.clients[0].cases.push({id:'lesV',name:'Lesión vínculo',status:'Activa',opened:'2026-12-01',zones:[],entries:[]});st.clients[0].dinamos.find(s=>s.id=='dmB').les='lesV';save()"); await P.flush(); await sync(P); await sync(Q);
+    T('vínculo: el test vinculado llega al otro dispositivo con su lesión', C0(Q).dinamos.find(s => s.id == 'dmB').les == 'lesV' && C0(Q).cases.some(f => f.id == 'lesV') && Q.w.eval("tsDeLesion(st.clients[0],'lesV').length") === 1);
+    await edit(Q, "delete st.clients[0].dinamos.find(s=>s.id=='dmB').les;save()"); await Q.flush(); await sync(Q); await sync(P);
+    T('vínculo: quitar el vínculo en el otro dispositivo se replica (la clave desaparece) y todo queda igual', !('les' in C0(P).dinamos.find(s => s.id == 'dmB')) && norm(P.S()) == norm(Q.S()));
+    await edit(P, "st.clients[0].dinamos.find(s=>s.id=='dmB').les='lesV';save()"); await P.flush(); await sync(P); await sync(Q);
+    await edit(Q, "tsDesvincula(st.clients[0],'lesV');st.clients[0].cases=st.clients[0].cases.filter(f=>f.id!='lesV');save()"); await Q.flush(); await sync(Q); await sync(P);
+    T('vínculo: borrar la lesión en un dispositivo deja el test en el otro como general, sin borrarlo', C0(P).dinamos.some(s => s.id == 'dmB') && !('les' in C0(P).dinamos.find(s => s.id == 'dmB')) && !C0(P).cases.some(f => f.id == 'lesV') && norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
+    // carrera: P vincula a una lesión justo cuando Q ya la había borrado → referencia colgante; se lee como general
+    await edit(P, "st.clients[0].dinamos.find(s=>s.id=='dmB').les='lesV';save()"); await P.flush(); await sync(P); await sync(Q);
+    T('vínculo colgante (lesión ya borrada): no rompe nada y se trata como general', P.w.eval("tsLes(st.clients[0],st.clients[0].dinamos.find(s=>s.id=='dmB'))") === null && P.w.eval("tsDeLesion(st.clients[0],'lesV').length") === 0 && P.errs.length == 0 && Q.errs.length == 0);
+    await edit(P, "delete st.clients[0].dinamos.find(s=>s.id=='dmB').les;save()"); await P.flush(); await sync(P); await sync(Q);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());

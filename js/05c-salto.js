@@ -8,7 +8,7 @@ const SJ_TIPOS=['CMJ','SJ','Abalakov','Drop jump','Otro'];
 const SJ_G=9.81;
 const sjRecordado=()=>{try{const n=Number(localStorage.getItem('plan_sjfps'));return n>=1&&n<=2000?n:0}catch(e){return 0}};   // último valor elegido en este dispositivo (clave opcional)
 const sjGuardaFps=n=>{try{localStorage.setItem('plan_sjfps',String(n))}catch(e){}};
-let sj={conf:false,c:'',url:'',name:'',est:'',ok:false,cabOk:null,meta:false,id:0,auto:null,dt:0,irr:false,n:0,fps:240,tipo:'CMJ',date:'',fd:null,fa:null,fc:null,fi:null,cajon:null,note:'',dur:0,real:null,err:'',del:'',cmp:''};
+let sj={conf:false,c:'',url:'',name:'',est:'',ok:false,cabOk:null,meta:false,id:0,auto:null,dt:0,irr:false,n:0,fps:240,tipo:'CMJ',date:'',fd:null,fa:null,fc:null,fi:null,cajon:null,note:'',dur:0,real:null,err:'',del:'',cmp:'',les:''};
 sj.fps=sjRecordado()||240;
 
 const sjFr=(x,d=1)=>(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -150,7 +150,7 @@ const SJ_INFO={
   rsim:{n:'Reactive Strength Index modificado',a:'RSI-mod',u:'m/s',d:'Relaciona la altura alcanzada en el CMJ con el tiempo que necesita el deportista para ejecutar el contramovimiento y despegar. Permite detectar cambios en la estrategia de salto incluso cuando la altura alcanzada permanece constante.',e:'Tiempo hasta el despegue = (fotograma de despegue − fotograma de inicio del contramovimiento) / FPS · RSI-mod = altura del CMJ (m) / tiempo hasta el despegue (s)',acl:'No es una medida directa de la tasa de producción de fuerza (RFD). El inicio del contramovimiento es el primer fotograma con movimiento descendente desde la posición inicial estática, no el de máxima flexión.'},
   dri:{n:'Dynamic Rebound Index (estimado)',a:'DRI',u:'sin unidad',d:'Índice de rendimiento reactivo que incorpora la demanda de la caída previa al rebote, la altura alcanzada y el tiempo de contacto al cuadrado.',e:'DRI = (altura del salto + altura de caída) / (g × tiempo de contacto²) · alturas en m, tiempo en s, g = 9,81 m/s² · sin factor ½',acl:'Sin plataforma de fuerzas se usa la altura nominal del cajón como altura de caída, sin correcciones: por eso se llama «DRI estimado». Hoy no hay baremos poblacionales validados. Al estar el contacto elevado al cuadrado, el índice es más sensible tanto a cambios reales como a errores al elegir fotogramas; no se afirma que sea más fiable ni más reproducible que el RSI.'}};
 
-function sjAjustar(c){if(sj.c!=c.id){sjSoltar();sj.c=c.id;sj.date=today();sj.tipo='CMJ';sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;sj.note='';sj.del='';sj.cmp=''}if(!sj.date)sj.date=today()}
+function sjAjustar(c){if(sj.c!=c.id){sjSoltar();sj.c=c.id;sj.date=today();sj.tipo='CMJ';sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;sj.note='';sj.del='';sj.cmp='';sj.les=''}if(!sj.date)sj.date=today()}
 function sjSoltar(){if(sj.url){try{URL.revokeObjectURL(sj.url)}catch(e){}}sj.url='';sj.name='';sj.est='';sj.ok=false;clearTimeout(sj.tm);sj.medido=false;sj.cabOk=null;sj.meta=false;sj.dt=0;sj.irr=false;sj.auto=null;sj.conf=false;sj.id++;sj.n=0;sj.dur=0;sj.real=null;sj.err=''}
 const sjV=()=>$('#sjv');
 // Dos relojes distintos: la LÍNEA DE TIEMPO DEL VÍDEO (sj.dt = segundos del vídeo entre un fotograma y el siguiente, medido) y el TIEMPO REAL
@@ -245,7 +245,7 @@ function sjListaHTML(c){
     const det=[esc(fmtC(s.date)||s.date),r.ok?'vuelo '+ms(r.t*1000):'sin resultado',sjFr(s.fps,0)+' fps'];
     if(r.tc!=null){det.push('contacto '+ms(r.tcms),'RSI '+sjFr(r.rsi,2)+' m/s');if(r.dri!=null)det.push('DRI estimado '+sjFr(r.dri,2))}
     if(r.rsim!=null)det.push('hasta el despegue '+ms(r.tims),'RSI-mod '+sjFr(r.rsim,2)+' m/s');
-    return`<li><div class="sjla"><b>${r.ok?sjFr(r.h)+' cm':'—'}</b> <span class="sjtp">${esc(s.tipo)}${s.tipo=='Drop jump'&&sjPos(s.cajon)?' · cajón '+esc(sjCajTxt(s.cajon)):''}</span>${x&&x.nt>1?` <span class="mut sjsub">intento ${x.n} de ${x.nt}</span>`:''}<div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}</div>${s.id==sj.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="sjdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="sjdelx">No</button></div>`:`<button class="chip" data-a="sjdel" data-id="${esc(s.id)}" aria-label="Eliminar salto">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
+    return`<li><div class="sjla"><b>${r.ok?sjFr(r.h)+' cm':'—'}</b> <span class="sjtp">${esc(s.tipo)}${s.tipo=='Drop jump'&&sjPos(s.cajon)?' · cajón '+esc(sjCajTxt(s.cajon)):''}</span>${x&&x.nt>1?` <span class="mut sjsub">intento ${x.n} de ${x.nt}</span>`:''}<div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'salto',s)}</div>${s.id==sj.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="sjdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="sjdelx">No</button></div>`:`<button class="chip" data-a="sjdel" data-id="${esc(s.id)}" aria-label="Eliminar salto">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
 // ---- Comentarios descriptivos de los índices con tiempo (RSI, RSI-mod, DRI): un único intento, comparado con el intento comparable anterior ----
 function sjTxtRSI(a,p){const r=a.r,F=[],ms=sjFr(r.tcms,0);
   F.push(r.tcms<250?`Contacto de ${ms} ms: breve, compatible con una tarea reactiva rápida según la clasificación convencional.`:`Contacto de ${ms} ms: mayor tiempo disponible para generar impulso. Valorar la estrategia de rebote.`);
@@ -343,6 +343,7 @@ function paSalto(c){
   <div class="sjpar"><label class="lb">Tipo de salto<select id="sjtipo">${SJ_TIPOS.map(t=>`<option${t==sj.tipo?' selected':''}>${t}</option>`).join('')}</select></label><label class="lb">Fecha<input id="sjd" type="date" max="${today()}" value="${esc(sj.date)}"></label></div>
   <div id="sjcj">${sjCajHTML()}</div>
   <label class="lb sjnl">Nota (opcional)<input id="sjnote" maxlength="200" autocomplete="off" value="${esc(sj.note)}"></label>
+  ${tsNuevoHTML(c,'salto',sj.les)}
   <div class="row sjgd"><button class="pri" data-a="sjsave">Guardar salto</button></div></div>
   <div class="card pcd"><div class="pct">${ic('clock',20)}<b>Saltos guardados</b></div><div id="sjlist">${sjListaHTML(c)}</div></div>
   <div class="card pcd"><div class="pct">${ic('file',20)}<b>Comparativas</b></div><div id="sjind">${sjIndHTML(c)}</div></div>`}
@@ -371,6 +372,7 @@ function sjAccion(a,b){
     if(sj.tipo=='Drop jump'){s.fc=sj.fc;if(sjPos(sj.cajon))s.cajon=sj.cajon}   // el cajón solo se guarda si el usuario lo indicó
     if(sj.tipo=='CMJ'&&sj.fi!=null)s.fi=sj.fi;
     if(sj.note.trim())s.note=sj.note.trim();if(sj.name)s.video=sj.name;
+    const les=tsLesOk(c,sj.les);if(les)s.les=les;
     (c.saltos=c.saltos||[]).push(s);save();
     sj.fd=sj.fa=sj.fc=sj.fi=null;sj.note='';const n=$('#sjnote');if(n)n.value='';
     sjPintar();sjListasPintar();flash('Salto guardado: '+sjFr(r.h)+' cm');return true}
