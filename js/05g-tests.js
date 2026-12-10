@@ -7,10 +7,10 @@
 // Todos los nombres de este archivo empiezan por «ts».
 // REGISTRO COMÚN DE TESTS (v-43): cada test que guarda resultados se da de alta aquí UNA vez y con eso entra en el vínculo con lesiones, en Progreso y (bloques siguientes) en la cronología y las tarjetas destacadas.
 //   n = nombre; l = clave del array del paciente; pt = tipo en el desplegable de Progreso (también hay que darlo de alta en PR_T/PR_D de 05b);
-//   vars(pseudoPaciente, ()=>true) = variables numéricas del test, formato común [{id, rk, s detalle, u unidad, p:[{d fecha, v valor, ent id del registro, n, src}]}] (se calculan al vuelo, nada se guarda duplicado).
+//   ord = comparador para ordenar sus variables; vars(pseudoPaciente, ()=>true) = variables numéricas del test, formato común [{id, rk, s detalle, u unidad, p:[{d fecha, v valor, ent id del registro, n, src}]}] (se calculan al vuelo, nada se guarda duplicado).
 const TESTREG={
-  salto:{n:'Salto',l:'saltos',pt:'salto',vars:(c,f)=>sjVariables(c,f)},
-  dinamo:{n:'Dinamometría',l:'dinamos',pt:'dinamo',vars:(c,f)=>dmVariables(c,f)}};
+  salto:{n:'Salto',l:'saltos',pt:'salto',vars:(c,f)=>sjVariables(c,f),ord:(a,b)=>a.rk-b.rk||a.s.localeCompare(b.s,'es')},
+  dinamo:{n:'Dinamometría',l:'dinamos',pt:'dinamo',vars:(c,f)=>dmVariables(c,f),ord:(a,b)=>String(a.pr||'').localeCompare(String(b.pr||''),'es')||a.rk-b.rk}};
 const TS_REG=TESTREG;   // (nombre anterior)
 const tsLista=(c,kind)=>(TS_REG[kind]&&c&&c[TS_REG[kind].l])||[];
 const tsLesOk=(c,id)=>id&&(c.cases||[]).some(f=>f.id==id)?id:'';                         // id de lesión válido de ESTE paciente, o ''
@@ -49,7 +49,7 @@ function tsInput(t){
 // ---- Procedencia de los resultados (v-43, Progreso) ----
 // Respecto a una lesión de referencia, cada resultado es: «v» vinculado a ESA lesión · «p» sin vincular y registrado durante su periodo · «g» general (sin vincular, fuera de su periodo) · «o» vinculado a OTRA lesión.
 // Sin lesión de referencia: «v» vinculado a alguna lesión · «g» general. Nunca se mezclan resultados de otra lesión con los de la elegida.
-const TS_MODOS_L=[['vp','Vinculados a esta lesión + los de su periodo sin vincular'],['v','Solo los vinculados a esta lesión'],['p','Solo los del periodo de la lesión sin vincular'],['g','Solo evaluaciones generales (sin lesión)'],['t','Todos los resultados del paciente']];
+const TS_MODOS_L=[['t','Todos los registros de la variable: esta lesión, otras lesiones y sin vincular (cada uno en su color)'],['vpo','Sin los sin vincular de fuera del periodo (esta lesión + su periodo + otras lesiones)'],['vp','Esta lesión + su periodo sin vincular (sin otras lesiones)'],['v','Solo los vinculados a esta lesión'],['p','Solo los del periodo de la lesión sin vincular'],['g','Solo los sin vincular a ninguna lesión']];
 const TS_MODOS_G=[['t','Todos los resultados del paciente'],['g','Solo evaluaciones generales (sin lesión)'],['v','Solo los vinculados a alguna lesión']];
 const tsModo=(les,ori)=>{const L=les?TS_MODOS_L:TS_MODOS_G;return L.some(x=>x[0]==ori)?ori:L[0][0]};
 const tsHay=c=>Object.keys(TESTREG).some(k=>tsLista(c,k).length>0);
@@ -59,21 +59,39 @@ function tsCat(c,r,f,per){const lk=tsLes(c,r);
   return PR_ISO.test(r.date||'')&&r.date>=per[0]&&r.date<=per[1]?'p':'g'}
 const tsOriTxt=(c,r,cat)=>{const lk=tsLes(c,r);return cat=='p'?'sin vincular, durante el periodo de la lesión':lk?'vinculado a «'+(lk.name||'Lesión')+'»':'evaluación general'};
 // Variables de TODOS los tests con la procedencia pedida (la lesión de referencia es opcional). Es el único sitio que filtra: Progreso (y los bloques siguientes) lo reutilizan.
-// Cada intento/test se filtra ANTES de calcular, así los índices (IE, IUB, RSI…) salen solo de los resultados que entran (nunca mezclan otras lesiones).
+// Los resultados se calculan POR GRUPOS (esta lesión + su periodo sin vincular / cada otra lesión por separado / generales) y luego se unen punto a punto por variable:
+// así un índice (IE, IUB…) nunca mezcla intentos de lesiones distintas, pero la misma variable (mismo protocolo, modalidad, cajón…) se ve junta y cada punto lleva su serie (q.ser, q.so) para dibujarlo con su propio color.
+const tsNm=f=>(f&&f.name)||'Lesión';
+function tsSerTxt(x,f){const lk=x.lk;
+  if(x.cat=='v')return f&&lk.id==f.id?'«'+tsNm(lk)+'» (esta lesión)':'«'+tsNm(lk)+'»';
+  if(x.cat=='o')return '«'+tsNm(lk)+'» (otra lesión)';
+  return x.cat=='p'?'Sin vincular · periodo de la lesión':f?'Sin vincular · fuera de su periodo':'General (sin lesión)'}
 function tsVariables(c,ori,les){
-  const f=les?(c.cases||[]).find(x=>x.id==les)||null:null,m=tsModo(f?les:'',ori),per=f?prPeriodo(f):null;
-  const pasa=f?{vp:['v','p'],v:['v'],p:['p'],g:['g','p'],t:['v','p','g','o']}[m]:{t:['v','g'],g:['g'],v:['v']}[m],out=[];
-  Object.keys(TESTREG).forEach(k=>{const R=TESTREG[k],lista=tsLista(c,k).filter(r=>pasa.includes(tsCat(c,r,f,per)));if(!lista.length)return;
-    const pc={};pc[R.l]=lista;const por={};lista.forEach(r=>{por[r.id]=r});
-    R.vars(pc,()=>true).forEach(z=>{z.p.forEach(q=>{const r=por[q.ent];if(r)q.src=(q.src||R.n)+' · '+tsOriTxt(c,r,tsCat(c,r,f,per))});out.push(Object.assign({t:R.pt},z))})});
-  return out}
-
+  const f=les?(c.cases||[]).find(x=>x.id==les)||null:null,m=tsModo(f?les:'',ori),per=f?prPeriodo(f):null,cas=c.cases||[],ix=id=>cas.findIndex(x=>x.id==id);
+  const pasa=f?{vpo:['v','p','o'],vp:['v','p'],v:['v'],p:['p'],g:['g','p'],t:['v','p','g','o']}[m]:{t:['v','g'],g:['g'],v:['v']}[m],res=[];
+  Object.keys(TESTREG).forEach(k=>{const R=TESTREG[k],G=new Map(),M=new Map();
+    tsLista(c,k).forEach(r=>{const cat=tsCat(c,r,f,per);if(!pasa.includes(cat))return;const lk=tsLes(c,r);
+      const gk=f?(cat=='v'||cat=='p'?'M':cat=='o'?'L:'+lk.id:'G'):(cat=='v'?'L:'+lk.id:'G');
+      (G.get(gk)||G.set(gk,[]).get(gk)).push({r,cat,lk})});
+    G.forEach((arr,gk)=>{const pc={};pc[R.l]=arr.map(x=>x.r);const por={};arr.forEach(x=>{por[x.r.id]=x});
+      // serie de los puntos que no son de un solo test (índices del día): la del grupo
+      const gl=gk=='M'?'«'+tsNm(f)+'» (esta lesión y su periodo)':gk=='G'?(f?'Sin vincular · fuera de su periodo':'General (sin lesión)'):tsSerTxt({cat:f?'o':'v',lk:cas.find(x=>x.id==gk.slice(2))||{}},f),
+            gs=gk=='M'?0:gk=='G'?91:1+ix(gk.slice(2));
+      R.vars(pc,()=>true).forEach(z=>{z.p.forEach(q=>{const x=por[q.ent];
+          if(x){q.src=(q.src||R.n)+' · '+tsOriTxt(c,x.r,x.cat);q.ser=tsSerTxt(x,f);q.so=f?(x.cat=='v'?0:x.cat=='o'?1+ix(x.lk.id):x.cat=='p'?90:91):(x.cat=='v'?ix(x.lk.id):91)}
+          else{q.ser=gl;q.so=gs}});
+        let v=M.get(z.id);if(!v){v=Object.assign({t:R.pt},z,{p:[]});M.set(z.id,v)}v.p.push(...z.p)})});
+    const L=[...M.values()];L.sort(R.ord||(()=>0));
+    L.forEach(v=>{v.p.sort((a,b)=>a.d.localeCompare(b.d)||(a.n-b.n));v.p.forEach((q,i)=>{q.n=i})});
+    res.push(...L)});
+  return res}
 // Nota que acompaña a un gráfico de tests: qué procedencia se está viendo
 function tsNotaOri(les,ori,f){const m=tsModo(f?les:'',ori);
-  if(!f)return{t:'Se muestran todos los resultados de tests del paciente: los generales y los vinculados a lesiones.',g:'Solo se muestran las evaluaciones generales (tests sin lesión vinculada).',v:'Solo se muestran los tests vinculados a alguna lesión.'}[m];
+  if(!f)return{t:'Se muestran todos los resultados de tests del paciente: los generales y los vinculados a lesiones, cada lesión con su color.',g:'Solo se muestran las evaluaciones generales (tests sin lesión vinculada).',v:'Solo se muestran los tests vinculados a alguna lesión.'}[m];
   const per=prPeriodo(f),pe=esc(fmtD(per[0]))+' – '+esc(fmtD(per[1]));
-  return{vp:'Se muestran los tests vinculados a esta lesión y los registrados durante su periodo ('+pe+') que no están vinculados a ninguna; en la tabla de datos se indica de cuál se trata. Nunca se mezclan con los vinculados a otras lesiones, y que un test sea del periodo no significa que corresponda a su tratamiento.',
+  return{vpo:'Se muestran los tests vinculados a esta lesión, los registrados durante su periodo ('+pe+') sin vincular y los vinculados a otras lesiones (mismo test o protocolo), cada grupo con su color y su marcador; en la tabla de datos se indica la procedencia de cada punto. Los índices que combinan varios intentos (elasticidad, brazos) se calculan dentro de cada grupo, nunca mezclando lesiones. Que un test sea del periodo no significa que corresponda a su tratamiento.',
+    vp:'Se muestran los tests vinculados a esta lesión y los registrados durante su periodo ('+pe+') que no están vinculados a ninguna; en la tabla de datos se indica de cuál se trata. Los vinculados a otras lesiones no se incluyen, y que un test sea del periodo no significa que corresponda a su tratamiento.',
     v:'Solo se muestran los tests vinculados a esta lesión, de cualquier fecha.',
     p:'Solo se muestran los tests sin vincular registrados durante el periodo de esta lesión ('+pe+'), sin afirmar que correspondan a su tratamiento.',
-    g:'Solo se muestran las evaluaciones generales (tests sin lesión vinculada), de cualquier fecha.',
-    t:'Se muestran todos los resultados de tests del paciente, estén o no vinculados a una lesión.'}[m]}
+    g:'Solo se muestran los tests sin vincular a ninguna lesión y fuera del periodo de esta, de cualquier fecha.',
+    t:'Se muestran todos los registros de la variable elegida: los de esta lesión, los vinculados a otras lesiones y los sin vincular (incluidos los de antes o después de esta lesión), cada grupo con su color. Los índices que combinan varios intentos se calculan dentro de cada grupo. Que un test sea del periodo no significa que corresponda a su tratamiento.'}[m]}
