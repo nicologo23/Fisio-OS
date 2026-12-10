@@ -5,7 +5,13 @@
 //   - Borrar una lesión QUITA el vínculo de sus tests (los tests se conservan como evaluaciones generales). Si por una carrera entre dispositivos queda un «les» colgante, al leer se trata como general (no se escribe nada).
 //   - No se guarda ningún valor derivado: quien necesite los tests de una lesión los consulta con tsDeLesion().
 // Todos los nombres de este archivo empiezan por «ts».
-const TS_REG={dinamo:{l:'dinamos',n:'Dinamometría'},salto:{l:'saltos',n:'Salto'}};   // tipos de test que guardan resultados y se pueden vincular
+// REGISTRO COMÚN DE TESTS (v-43): cada test que guarda resultados se da de alta aquí UNA vez y con eso entra en el vínculo con lesiones, en Progreso y (bloques siguientes) en la cronología y las tarjetas destacadas.
+//   n = nombre; l = clave del array del paciente; pt = tipo en el desplegable de Progreso (también hay que darlo de alta en PR_T/PR_D de 05b);
+//   vars(pseudoPaciente, ()=>true) = variables numéricas del test, formato común [{id, rk, s detalle, u unidad, p:[{d fecha, v valor, ent id del registro, n, src}]}] (se calculan al vuelo, nada se guarda duplicado).
+const TESTREG={
+  salto:{n:'Salto',l:'saltos',pt:'salto',vars:(c,f)=>sjVariables(c,f)},
+  dinamo:{n:'Dinamometría',l:'dinamos',pt:'dinamo',vars:(c,f)=>dmVariables(c,f)}};
+const TS_REG=TESTREG;   // (nombre anterior)
 const tsLista=(c,kind)=>(TS_REG[kind]&&c&&c[TS_REG[kind].l])||[];
 const tsLesOk=(c,id)=>id&&(c.cases||[]).some(f=>f.id==id)?id:'';                         // id de lesión válido de ESTE paciente, o ''
 const tsLes=(c,r)=>{const id=r&&r.les;return id?(c.cases||[]).find(f=>f.id==id)||null:null};   // la lesión vinculada (de este paciente) o null = general
@@ -39,3 +45,35 @@ function tsInput(t){
     if(tsVincula(c,kind,id,t.value)){flash(f?'Vinculado a «'+(f.name||'Lesión')+'»':'Ahora es una evaluación general');tsRepinta(kind)}
     return true}
   return true}
+
+// ---- Procedencia de los resultados (v-43, Progreso) ----
+// Respecto a una lesión de referencia, cada resultado es: «v» vinculado a ESA lesión · «p» sin vincular y registrado durante su periodo · «g» general (sin vincular, fuera de su periodo) · «o» vinculado a OTRA lesión.
+// Sin lesión de referencia: «v» vinculado a alguna lesión · «g» general. Nunca se mezclan resultados de otra lesión con los de la elegida.
+const TS_MODOS_L=[['vp','Vinculados a esta lesión + los de su periodo sin vincular'],['v','Solo los vinculados a esta lesión'],['p','Solo los del periodo de la lesión sin vincular'],['g','Solo evaluaciones generales (sin lesión)'],['t','Todos los resultados del paciente']];
+const TS_MODOS_G=[['t','Todos los resultados del paciente'],['g','Solo evaluaciones generales (sin lesión)'],['v','Solo los vinculados a alguna lesión']];
+const tsModo=(les,ori)=>{const L=les?TS_MODOS_L:TS_MODOS_G;return L.some(x=>x[0]==ori)?ori:L[0][0]};
+const tsHay=c=>Object.keys(TESTREG).some(k=>tsLista(c,k).length>0);
+function tsCat(c,r,f,per){const lk=tsLes(c,r);
+  if(!f)return lk?'v':'g';
+  if(lk)return lk.id==f.id?'v':'o';
+  return PR_ISO.test(r.date||'')&&r.date>=per[0]&&r.date<=per[1]?'p':'g'}
+const tsOriTxt=(c,r,cat)=>{const lk=tsLes(c,r);return cat=='p'?'sin vincular, durante el periodo de la lesión':lk?'vinculado a «'+(lk.name||'Lesión')+'»':'evaluación general'};
+// Variables de TODOS los tests con la procedencia pedida (la lesión de referencia es opcional). Es el único sitio que filtra: Progreso (y los bloques siguientes) lo reutilizan.
+// Cada intento/test se filtra ANTES de calcular, así los índices (IE, IUB, RSI…) salen solo de los resultados que entran (nunca mezclan otras lesiones).
+function tsVariables(c,ori,les){
+  const f=les?(c.cases||[]).find(x=>x.id==les)||null:null,m=tsModo(f?les:'',ori),per=f?prPeriodo(f):null;
+  const pasa=f?{vp:['v','p'],v:['v'],p:['p'],g:['g','p'],t:['v','p','g','o']}[m]:{t:['v','g'],g:['g'],v:['v']}[m],out=[];
+  Object.keys(TESTREG).forEach(k=>{const R=TESTREG[k],lista=tsLista(c,k).filter(r=>pasa.includes(tsCat(c,r,f,per)));if(!lista.length)return;
+    const pc={};pc[R.l]=lista;const por={};lista.forEach(r=>{por[r.id]=r});
+    R.vars(pc,()=>true).forEach(z=>{z.p.forEach(q=>{const r=por[q.ent];if(r)q.src=(q.src||R.n)+' · '+tsOriTxt(c,r,tsCat(c,r,f,per))});out.push(Object.assign({t:R.pt},z))})});
+  return out}
+
+// Nota que acompaña a un gráfico de tests: qué procedencia se está viendo
+function tsNotaOri(les,ori,f){const m=tsModo(f?les:'',ori);
+  if(!f)return{t:'Se muestran todos los resultados de tests del paciente: los generales y los vinculados a lesiones.',g:'Solo se muestran las evaluaciones generales (tests sin lesión vinculada).',v:'Solo se muestran los tests vinculados a alguna lesión.'}[m];
+  const per=prPeriodo(f),pe=esc(fmtD(per[0]))+' – '+esc(fmtD(per[1]));
+  return{vp:'Se muestran los tests vinculados a esta lesión y los registrados durante su periodo ('+pe+') que no están vinculados a ninguna; en la tabla de datos se indica de cuál se trata. Nunca se mezclan con los vinculados a otras lesiones, y que un test sea del periodo no significa que corresponda a su tratamiento.',
+    v:'Solo se muestran los tests vinculados a esta lesión, de cualquier fecha.',
+    p:'Solo se muestran los tests sin vincular registrados durante el periodo de esta lesión ('+pe+'), sin afirmar que correspondan a su tratamiento.',
+    g:'Solo se muestran las evaluaciones generales (tests sin lesión vinculada), de cualquier fecha.',
+    t:'Se muestran todos los resultados de tests del paciente, estén o no vinculados a una lesión.'}[m]}

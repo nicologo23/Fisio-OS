@@ -183,7 +183,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   V = PV('les-p');
   T('lesión de referencia: solo los saltos de su periodo (15–30 nov: el día 20, no el 10)', V.length > 0 && V.every(z => z.p.every(q => q.d >= '2026-11-15' && q.d <= '2026-11-30')) && V.some(z => z.s == 'Altura CMJ' && z.p.length == 1) && !V.some(z => z.s == 'Altura SJ'));
   ev("prg.les='les-p';prg.k='salto';prg.d=prVars(cc(),'les-p').find(z=>z.s=='Altura CMJ').id;prg.xk='fecha';prPintar()"); el = d.getElementById('prg');
-  T('con una lesión elegida avisa de que los saltos son datos generales del paciente', /Los saltos son datos generales del paciente/.test(el.textContent) && /sin afirmar que correspondan a su tratamiento/.test(el.textContent) && /Drop jumps desde distintas alturas de cajón/.test(el.textContent));
+  T('con una lesión elegida avisa de qué procedencia se ve (vinculados + los de su periodo) sin afirmar que sean de su tratamiento', /registrados durante su periodo/.test(el.textContent) && /no significa que corresponda a su tratamiento/.test(el.textContent) && /Drop jumps desde distintas alturas de cajón/.test(el.textContent));
   ev("prg.les='';cc().cases=cc().cases.filter(c=>c.id!='les-p')");
   T('sin errores de JavaScript en toda la prueba', errs.length == 0, errs.join(' | '));
 });

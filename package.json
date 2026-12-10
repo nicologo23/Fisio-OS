@@ -3,7 +3,7 @@
   "private": true,
   "description": "Planificador de entrenamiento y seguimiento de fisioterapia (PWA de un solo archivo). Este package.json es solo para las pruebas.",
   "scripts": {
-    "test": "node tests/version.js && node tests/fecha.js && node tests/smoke.js && node tests/flows.js && node tests/nav.js && node tests/pacientes.js && node tests/clinica.js && node tests/lesion.js && node tests/biblioteca-propia.js && node tests/traduccion.js && node tests/editor-dibujo.js && node tests/cargas.js && node tests/progreso.js && node tests/salto.js && node tests/salto-indices.js && node tests/pulso.js && node tests/pulso-calculo.js && node tests/dinamometria.js && node tests/vinculo.js && node tests/gestos.js && node tests/asignadas.js && node tests/datos.js && node tests/sync.js"
+    "test": "node tests/version.js && node tests/fecha.js && node tests/smoke.js && node tests/flows.js && node tests/nav.js && node tests/pacientes.js && node tests/clinica.js && node tests/lesion.js && node tests/biblioteca-propia.js && node tests/traduccion.js && node tests/editor-dibujo.js && node tests/cargas.js && node tests/progreso.js && node tests/salto.js && node tests/salto-indices.js && node tests/pulso.js && node tests/pulso-calculo.js && node tests/dinamometria.js && node tests/vinculo.js && node tests/progreso-tests.js && node tests/gestos.js && node tests/asignadas.js && node tests/datos.js && node tests/sync.js"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.8",

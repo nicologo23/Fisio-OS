@@ -132,7 +132,8 @@ if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;
 if(t.id=='ws'){wsStart=t.value;return}
-if(t.id=='prles'){prg.les=t.value;prPintar();return}
+if(t.id=='prles'){prg.les=t.value;prg.ori='';prPintar();return}
+if(t.id=='prori'){prg.ori=t.value;prPintar();return}
 if(t.id=='pry'){prg.k=t.value;prg.d='';prPintar();return}
 if(t.id=='pryd'){prg.d=t.value;prPintar();return}
 if(t.id=='prx'){prg.xk=t.value;prg.xd='';prPintar();return}
