@@ -428,3 +428,7 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .pmbar{height:8px;border-radius:6px;background:var(--fill);overflow:hidden;margin:4px 0 10px}.pmbar i{display:block;height:100%;background:var(--ac);transition:width .25s linear}
 .pmres{margin-top:4px;text-align:center}.pmres .pcn{text-align:left}.pmno{font-size:20px}.pmq{color:var(--ac)}
 .ppgbd{margin-top:16px;padding-top:12px;border-top:1px solid var(--bd)}.ppgbd .ppgacc{margin-top:8px}.ppgbd button[disabled]{opacity:.6}
+
+/* Dinamometría (Tests): reutiliza las clases del formulario y las listas de Salto */
+.dmrs small{line-height:1.3}.dmch,.dmpr{flex-wrap:wrap;gap:6px;margin:4px 0 10px}.dmrojo,.dmrojo b{color:#e5484d;font-weight:700}.dmrs>div.dmal{background:rgba(229,72,77,.14);box-shadow:inset 0 0 0 1.5px #e5484d}.dmrs>div.dmal b,.dmrs>div.dmal small{color:#e5484d}
+.dmhint{font-size:13px}.sjla .sjsub b{font-size:inherit}.dmrs b{font-size:19px}

@@ -381,6 +381,20 @@ function crearNube() {
     await edit(Q, "st.clients[0].saltos.find(s=>s.id=='sjCj').cajon=50;save()"); await Q.flush(); await sync(Q); await sync(P);
     T('saltos: cambiar la altura del cajón en un dispositivo se replica al otro y todo queda igual', C0(P).saltos.find(s => s.id == 'sjCj').cajon === 50 && norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
   }
+  // Dinamometría (v-40): cada test es su propio registro «dinamo», igual que los saltos
+  {
+    const nD = D => (C0(D).dinamos || []).length;
+    await edit(P, "st.clients[0].dinamos=[{id:'dmA',date:'2026-12-10',gesto:'Extensión de rodilla',art:'Rodilla a 90º',cuerpo:'Sentado',u:'N',izq:320,der:280,peso:80},{id:'dmB',date:'2026-12-10',gesto:'Cuádriceps',u:'kgf',izq:35.5,note:'de P'}];save()"); await P.flush();
+    T('dinamometría: 2 registros pendientes (los 2 tests; el paciente no cambia porque no los lleva dentro)', pend(P) == 2);
+    await sync(P); await sync(Q);
+    T('dinamometría: Q recibe los 2 tests con todos sus datos', nD(Q) == 2 && C0(Q).dinamos.find(s => s.id == 'dmA').peso === 80 && C0(Q).dinamos.find(s => s.id == 'dmA').art == 'Rodilla a 90º' && C0(Q).dinamos.find(s => s.id == 'dmB').u == 'kgf' && !('der' in C0(Q).dinamos.find(s => s.id == 'dmB')));
+    await edit(P, "st.clients[0].dinamos.splice(0,1);save()"); await P.flush(); await sync(P); await sync(Q);
+    T('dinamometría: eliminar un test en P lo elimina en Q y no toca los demás', nD(Q) == 1 && C0(Q).dinamos[0].id == 'dmB');
+    await edit(P, "st.clients[0].dinamos.find(s=>s.id=='dmB').note='nota P';save()"); await edit(Q, "st.clients[0].dinamos.find(s=>s.id=='dmB').note='nota Q';save()");
+    await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
+    T('dinamometría: edición simultánea: los dos terminan igual y la otra versión queda como conflicto «Dinamometría»', C0(P).dinamos[0].note == C0(Q).dinamos[0].note && [P, Q].some(D => (D.S().conflicts || []).some(x => x.kind == 'dinamo')));
+    T('dinamometría: P y Q quedan iguales y sin errores', norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
+  }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());
   H0.finish();

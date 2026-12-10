@@ -34,7 +34,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
 
   // ---- 2. Pantalla ----
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=sal]');
-  T('en Tests hay dos tarjetas: Salto y Frecuencia cardiaca', d.querySelectorAll('.tsti').length == 2 && /Frecuencia cardiaca/.test(d.querySelectorAll('.tsti')[1].textContent));
+  T('en Tests hay tres tarjetas: Salto, Dinamometría y Frecuencia cardiaca', d.querySelectorAll('.tsti').length == 3 && /Frecuencia cardiaca/.test(d.querySelectorAll('.tsti')[2].textContent));
   clk('[data-a=tstgo][data-v=pulso]');
   const P = () => d.getElementById('ptabc').textContent;
   T('abrir: «Medir pulso en reposo», laboratorio de la cámara (no calcula nada), barra «‹ Tests» y botón «Iniciar prueba»', /Medir pulso en reposo/.test(P()) && /Laboratorio de la cámara/.test(P()) && /No calcula nada/.test(P()) && !!d.querySelector('[data-a=ppgmed]') && !!d.querySelector('.tstbar [data-a=tstback]') && !!d.querySelector('[data-a=ppgini]') && !d.querySelector('[data-a=ppgstop]') && !d.querySelector('[data-a=ppgshare]') && !d.querySelector('[data-a=ppgluz]'));

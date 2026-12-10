@@ -32,6 +32,9 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   clk('[data-a=tstgo][data-v=salto]'); T('(abierto el Salto dentro de Tests)', ev('tstOn') == 'salto');
   izq(); T('Salto abierto: deslizar a la izquierda no hace nada', pt() == 'sal' && ev('tstOn') == 'salto');
   der(); T('Salto abierto: deslizar a la derecha vuelve a la lista de tests (no a Progreso)', pt() == 'sal' && ev('tstOn') === null);
+  clk('[data-a=tstgo][data-v=dinamo]'); T('(abierta la Dinamometría dentro de Tests)', ev('tstOn') == 'dinamo');
+  izq(); T('Dinamometría abierta: deslizar a la izquierda no hace nada', pt() == 'sal' && ev('tstOn') == 'dinamo');
+  der(); T('Dinamometría abierta: deslizar a la derecha vuelve a la lista de tests (no a Progreso)', pt() == 'sal' && ev('tstOn') === null);
   clk('[data-a=tstgo][data-v=salto]');
   der(); der(); T('otra vez a la derecha desde la lista: Progreso', pt() == 'pro' && ev('tstOn') === null);
   clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]');
