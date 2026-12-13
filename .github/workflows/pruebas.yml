@@ -1,0 +1,25 @@
+# Pruebas automáticas de Fisio-OS: se ejecutan en cada Pull Request y en cada cambio de main.
+# Son las mismas que `npm test` en local (jsdom + fake-indexeddb, solo datos ficticios).
+# No publica nada ni toca la app: solo da una marca verde (todo bien) o roja (algo falla) antes de pulsar «Merge».
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
