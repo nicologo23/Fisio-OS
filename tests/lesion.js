@@ -17,7 +17,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const q = s => d.querySelector(s), qa = s => [...d.querySelectorAll(s)], txt = s => (q(s) || {}).textContent || '';
   const antes = JSON.stringify(L1());
   abre('L1');
-  T('cabecera: desde cuándo, estado «En curso» y días en tratamiento en grande', /Desde el/.test(txt('.fhero')) && /En curso/.test(txt('.fhero .fst')) && /^20/.test(txt('.fdias b')) && /días en tratamiento/.test(txt('.fdias')));
+  T('cabecera: desde cuándo, estado «Baja» y días en tratamiento en grande', /Desde el/.test(txt('.fhero')) && /^Baja$/.test(txt('.fhero .fst')) && /^20/.test(txt('.fdias b')) && /días en tratamiento/.test(txt('.fdias')));
   T('cabecera: tipo, acción, contacto y momento como etiquetas de solo lectura', ['Ligamentosa', 'Giro / COD', 'Sin contacto', 'Temporada'].every(x => qa('.fhero .tag').some(t => t.textContent == x)) && !q('.fhero select') && !q('#fcn'));
   T('cabecera: el diagnóstico aparece como texto breve', /Inversión forzada/.test(txt('.fhero .fdx')));
   T('línea de tiempo: un punto por anotación, en su fecha real (proporcional), con la fecha de cada punto debajo y la leyenda de colores', qa('.ftl .ftd').length == 3 && /Hoy/.test(txt('.ftlb')) && /Evaluación/.test(txt('.ftlg') ) && qa('.ftd').map(x => parseFloat(x.style.left.replace(/.*\+ /, ''))).join() == '0,0.5,0.9' && qa('.ftll').filter(x => !x.classList.contains('mut')).length == 3);
@@ -106,9 +106,9 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('«Dar de alta» no da de alta a la primera: abre la fecha de alta con «Confirmar alta»', (clk('[data-a=faltaq]'), L1().status == 'Activa' && !!q('.falta #fcl') && !!q('[data-a=falta]')));
   clk('[data-a=faltaq]'); T('«Cancelar» la recoge sin cambiar nada', !q('.falta') && L1().status == 'Activa');
   clk('[data-a=faltaq]'); set('#fcl', dia(1)); clk('[data-a=falta]');
-  T('confirmar da de alta con la fecha elegida; la cabecera pasa a «De alta» y ofrece «Reabrir lesión»', L1().status == 'Alta' && L1().closed == dia(1) && /De alta/.test(txt('.fhero .fst')) && /alta el/.test(txt('.fhero')) && /severidad/.test(txt('.fdias')) && !!q('[data-a=freopen]') && !q('[data-a=faltaq]'));
+  T('confirmar da de alta con la fecha elegida; la cabecera pasa a «Alta» y ofrece «Reabrir lesión»', L1().status == 'Alta' && L1().closed == dia(1) && /^Alta$/.test(txt('.fhero .fst')) && /alta el/.test(txt('.fhero')) && /severidad/.test(txt('.fdias')) && !!q('[data-a=freopen]') && !q('[data-a=faltaq]'));
   T('línea de tiempo en una lesión de alta: termina en la fecha de alta', /Alta/.test(txt('.ftlb')) && !/Hoy/.test(txt('.ftlb')));
-  clk('[data-a=freopen]'); T('reabrir vuelve a «En curso»', L1().status == 'Activa' && !L1().closed && /En curso/.test(txt('.fhero .fst')));
+  clk('[data-a=freopen]'); T('reabrir vuelve a «Baja»', L1().status == 'Activa' && !L1().closed && /^Baja$/.test(txt('.fhero .fst')));
   // Editar datos
   T('«Editar datos» abre el formulario con todos los campos (nombre, estado, tipo, recaída, diagnóstico)', (clk('.fhero [data-a=fsec][data-k=datos]'), ['#fcn', '#fcs', '#ftp', '#fac', '#fco', '#fmo', '#fop', '#fcd', '#frc'].every(s => !!q(s))));
   set('#fcn', 'Esguince de tobillo (dcho.)'); T('los campos siguen guardando como antes', L1().name == 'Esguince de tobillo (dcho.)');
