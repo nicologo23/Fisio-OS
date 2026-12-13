@@ -116,8 +116,8 @@ else if(t.id=='cbirth'){const c=cc();if(c){const v=t.value,ok=/^\d{4}-\d{2}-\d{2
 else if(t.id=='csport'){const c=cc();if(c){const v=t.value.trim();if(v)c.sport=v;else delete c.sport;save();paFichaPintar();cbxAbrir(v)}}
 else if(t.id=='chist'){const c=cc();if(c){const v=t.value.trim();if(v)c.hist=t.value;else delete c.hist;save();paFichaPintar()}}
 else if(t.id=='cnotes'){cc().notes=t.value;save();paFichaPintar()}
-else if(t.id=='cweight'){const c=cc();if(c){const n=paNum(t.value,1,400);if(n==null)delete c.weight;else c.weight=n;save();paFichaPintar()}}
-else if(t.id=='cheight'){const c=cc();if(c){const n=paCm(t.value);if(n==null)delete c.height;else c.height=n;save();paFichaPintar()}}
+else if(t.id=='cweight'){const c=cc();if(c){const n=paNum(t.value,1,400);if(String(t.value).trim()==='')delete c.weight;else if(n!=null)c.weight=n;if(String(t.value).trim()===''||n!=null){save();paFichaPintar()}paAviso('cweightw',t.value,n)}}   // vacío quita la clave; un valor no válido no cambia nada y avisa
+else if(t.id=='cheight'){const c=cc();if(c){const n=paCm(t.value);if(String(t.value).trim()==='')delete c.height;else if(n!=null)c.height=n;if(String(t.value).trim()===''||n!=null){save();paFichaPintar()}paAviso('cheightw',t.value,n)}}
 else if(t.id=='cgoal'){const c=cc();if(c){const v=t.value.trim();if(v)c.goal=v;else delete c.goal;save();paFichaPintar()}}
 else if(t.id=='cname'){const c=cc();if(c){const v=t.value.trim();if(v){c.name=v;save();paFichaPintar()}}}   // un nombre vacío no se guarda (se conserva el anterior)
 else if(t.id=='fd'||t.id=='ft'||t.id=='fp'||t.id=='fx'){snapDraft()}

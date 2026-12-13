@@ -160,7 +160,29 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S }) => {
   T('editar salto: el fotograma 0 se acepta; un contacto igual al despegue lo rechaza el orden de fotogramas (no la validación numérica)', !!q('.sjedli') && C('k2').saltos[a].fd === 100);
   clk('[data-a=sjedx]');
 
-  // ================= 8. Nada más ha cambiado =================
+  // ================= 8. Peso y altura de la ficha del paciente (v-49) =================
+  clk('[data-a=ptab][data-v=res]'); if (!ev('pedit')) clk('[data-a=pedit]');
+  const K2 = () => C('k2'), vis = id => (q('#' + id) || {}).style.display == '';
+  const peso = v => { set('#cweight', v); return K2().weight };
+  const alt = v => { set('#cheight', v); return K2().height };
+  T('paNum/paCm: la misma función común (numEst); los límites no cambian', ev("paNum('1',1,400)") === 1 && ev("paNum('400',1,400)") === 400 && ev("paNum('400,1',1,400)") === null && ev("paNum('0,9',1,400)") === null && ev("paNum('78,55',1,400)") === 78.6 && ev("paCm('30')") === 30 && ev("paCm('260')") === 260 && ev("paCm('261')") === null && ev("paCm('29')") === null && ev("paCm('1,86')") === 186 && ev("paCm('1.86')") === 186);
+  T('un número ya guardado sigue valiendo (peso 78,5 y altura 186)', ev('paNum(78.5,1,400)') === 78.5 && ev('paCm(186)') === 186);
+  T('el cero y lo vacío no valen como peso ni altura (fuera de rango), sin que nada reviente', ev("paNum('0',1,400)") === null && ev("paNum('',1,400)") === null && ev("paCm('0')") === null && ev("paCm('')") === null && ev('paNum(null,1,400)') === null && ev('paCm(undefined)') === null);
+  T('peso «78,5» y «78.5» se guardan; la altura «186», «1,86» y «1.86» también', peso('78,5') === 78.5 && peso('78.5') === 78.5 && alt('186') === 186 && alt('1,86') === 186 && alt('1.86') === 186);
+  const MALP = ['78abc', '7,8,5', '1.000,5', '78,', ',5', '1e2', '0x10', '-70', '+70', '7 8', '78 kg', 'abc', '500', '0', '0,5'];
+  MALP.forEach(v => { peso('80'); const r = peso(v); T(`peso «${v}» no se interpreta: no cambia lo guardado (80), avisa y conserva lo escrito`, r === 80 && vis('cweightw') && q('#cweight').value === v) });
+  const MALA = ['186abc', '1,8,6', '1.860,5', '186,', ',5', '1e2', '0x10', '-180', '+180', '18 6', '186 cm', 'abc', '999', '0', '29'];
+  MALA.forEach(v => { alt('180'); const r = alt(v); T(`altura «${v}» no se interpreta: no cambia lo guardado (180), avisa y conserva lo escrito`, r === 180 && vis('cheightw') && q('#cheight').value === v) });
+  peso('78,5'); T('al corregir el peso a algo válido se guarda y el aviso desaparece', K2().weight === 78.5 && !vis('cweightw'));
+  alt('1,86'); T('al corregir la altura a algo válido se guarda y el aviso desaparece', K2().height === 186 && !vis('cheightw'));
+  T('vaciar quita la clave (no queda vacía ni a 0) y no avisa', peso('') === undefined && !('weight' in K2()) && !vis('cweightw') && alt('') === undefined && !('height' in K2()) && !vis('cheightw'));
+  peso('78,5'); alt('186'); peso('78abc'); alt('186abc');
+  T('con la ficha ya guardada, una entrada mal escrita nunca borra ni cambia el dato', K2().weight === 78.5 && K2().height === 186);
+  T('la cabecera sigue enseñando el último dato válido', (d.querySelector('#pcab').textContent || '').includes('78,5 kg') && (d.querySelector('#pcab').textContent || '').includes('1,86 m'));
+  T('el peso de la ficha sigue alimentando a Dinamometría (peso copiado) sin cambios', ev('dmPesoFicha(st.clients.find(x=>x.id=="k2"))') === '78,5');
+  peso('78,5'); alt('186');
+
+  // ================= 9. Nada más ha cambiado =================
   T('las fórmulas no cambian (altura, IE, IUB, RSI, RSI-mod, DRI, asimetría, N/kg)', Math.abs(ev('sjRes({fps:240,tipo:"CMJ",fd:300,fa:437}).h') - 100 * 9.81 * (137 / 240) ** 2 / 8) < 1e-9 && Math.abs(ev('sjIE(40,35)') - 100 / 7) < 1e-9 && ev('sjIUB(48,40)') === 20 && ev('sjRSI(0.4,0.2)') === 2 && Math.abs(ev('sjDRI(0.4,0.4,0.2)') - 2.038736) < 1e-6 && Math.abs(ev('dmAsim(300,200)') - 100 / 3) < 1e-9 && ev('dmRel(800,80)') === 10);
   T('sin errores de JavaScript en toda la prueba', errs.length == 0, errs.join(' | '));
 });
