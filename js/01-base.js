@@ -23,7 +23,11 @@ const all=()=>_all||(_all=seed.concat(st.custom).map(e=>st.ov[e.id]?Object.assig
 const byId=id=>all().find(e=>e.id===id);
 const cur=()=>st.routines.find(r=>r.id===st.active)||st.routines[0];
 const $=s=>document.querySelector(s);
+// Número escrito a mano, ESTRICTO (usado por Dinamometría y Salto): solo cifras con, como mucho, UN separador decimal (coma o punto) con cifras a los dos lados.
+// Se rechaza todo lo demás en vez de interpretarlo a medias: «12abc», «1,2,3», «1.000,5», «5,», «,5», «1e3», «0x10», «-3», «+3», «3 4», «Infinity». Espacios solo al principio o al final.
+// Devuelve el número o null; los límites de cada campo los pone quien lo llama (un 0 escrito es 0, nunca null). Un número ya guardado (tipo number) se acepta si es finito.
+const numEst=v=>{if(typeof v=='number')return isFinite(v)?v:null;if(typeof v!='string')return null;const s=v.trim();if(!/^\d+(?:[.,]\d+)?$/.test(s))return null;const n=Number(s.replace(',','.'));return isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${esc(x)}</option>`).join('');
 function flash(t){const m=$('#msg');m.textContent=t;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,1400)}
-const APPV='2026.12.13-47';
+const APPV='2026.12.13-48';
