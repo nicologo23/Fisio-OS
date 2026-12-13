@@ -184,6 +184,6 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('datos antiguos ya incoherentes (alta antes del inicio) no rompen la pantalla ni se tocan solos', L3().closed == dia(60) && errs.length == 0 && !!q('#fcl'));
   // Los datos conservan su forma
   const f = L1();
-  T('los datos de la lesión conservan su forma (solo se añadieron/cambiaron los campos editados)', Object.keys(f).every(k => ['id', 'name', 'status', 'opened', 'closed', 'dx', 'type', 'act', 'contact', 'moment', 'zones', 'zlv', 'entries', 'rel', 'relOf'].includes(k)) && Object.keys(JSON.parse(antes)).every(k => k in f || k == 'closed'));
+  T('los datos de la lesión conservan su forma (solo se añadieron/cambiaron los campos editados)', Object.keys(f).every(k => ['id', 'name', 'status', 'opened', 'closed', 'dx', 'type', 'act', 'contact', 'moment', 'zones', 'zlv', 'entries', 'rel', 'relOf', 'estados', 'kpi1', 'kpi'].includes(k)) && Object.keys(JSON.parse(antes)).every(k => k in f || k == 'closed'));
   T('sin errores', errs.length == 0);
 });

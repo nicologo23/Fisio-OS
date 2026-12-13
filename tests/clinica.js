@@ -119,7 +119,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const nueva = casos('k2').find(f => f.name == 'Lesión nueva Luis');
   T('guardar: la lesión se crea SOLO en el paciente de la ficha, con los datos del formulario, y los demás pacientes no cambian', !!nueva && nueva.status == 'Activa' && nueva.type == 'Muscular' && nueva.opened == '2026-11-20' && casos('k2').length == 3 && otros('k2') == antesCrear);
   T('guardar: se abre la ficha de la lesión nueva (dentro de Pacientes)', ev('ples') === true && S().fcase == nueva.id && /Lesión nueva Luis/.test(d.querySelector('.lestit').textContent) && ev('pnlOn') === null);
-  T('la lesión nueva solo tiene las claves de siempre (nada nuevo en el modelo de datos)', JSON.stringify(Object.keys(nueva).sort()) == JSON.stringify(['act', 'area', 'contact', 'dx', 'entries', 'id', 'moment', 'name', 'opened', 'status', 'type']));
+  T('la lesión nueva solo tiene las claves de siempre y el historial de estados (`estados`, opcional, v-50)', JSON.stringify(Object.keys(nueva).sort()) == JSON.stringify(['act', 'area', 'contact', 'dx', 'entries', 'estados', 'id', 'moment', 'name', 'opened', 'status', 'type']));
   clk('[data-a=fback]'); clk('[data-a=pnl]'); T('al guardar, el borrador queda vacío (la siguiente vez, formulario limpio)', d.getElementById('fn').value == ''); clk('[data-a=fnewx]');
 
   // ---- 7. Borrar y alta actualizan las demás pantallas ----
