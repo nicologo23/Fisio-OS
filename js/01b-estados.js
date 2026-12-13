@@ -105,3 +105,5 @@ const lesFecha=(f,o)=>{
   if(o.opened!==undefined){f.opened=o.opened;if(n)E[0].t=o.opened+'T00:00'}
   if(o.closed!==undefined){f.closed=o.closed;if(n>1&&E[n-1].a=='Alta')E[n-1].t=o.closed+'T00:00'}
   return ''};
+// Suma de duraciones de varias lesiones (para estadísticas e informes futuros; solo lee): {n, baja, seg, abierto, crono, alta} en días acumulados. Las lesiones sin fecha de inicio no cuentan
+function lesDurSuma(fs,hoy){const R={n:0,baja:0,seg:0,abierto:0,crono:0,alta:0};(fs||[]).forEach(f=>{const d=lesDur(f,hoy);if(!d)return;R.n++;R.baja+=d.baja;R.seg+=d.seg;R.abierto+=d.abierto;R.crono+=d.crono;R.alta+=d.alta});return R}

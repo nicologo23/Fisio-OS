@@ -161,8 +161,8 @@ body.arrastrando-ya{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ps,.pls{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pls{display:flex;align-items:center;gap:6px}
 .pln{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdias{flex:none;white-space:nowrap;font-weight:500;opacity:.85}.pls.multi{flex-wrap:wrap;row-gap:0}.pls.multi .pdias{flex-basis:100%;margin-left:13px}.pedad{font-size:13px;color:var(--mut);min-height:1.3em}
-.pls.act{color:var(--warn);font-weight:600}
-.pdot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.pls.act{color:var(--sc,var(--warn));font-weight:600}
+.pdot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--sc,var(--warn))}
 .ptags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .ptag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;line-height:1.5;padding:1px 8px;border-radius:99px;background:var(--fill);background:color-mix(in srgb,hsl(var(--h) 55% 50%) 16%,var(--card));color:var(--tx)}
 .ptag i{width:7px;height:7px;border-radius:50%;background:hsl(var(--h) 60% 50%)}
@@ -200,7 +200,7 @@ button.av .nvi .dot{display:block}
 .pcab-t{min-width:0}
 .pcab-n{margin:0;font-size:24px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
 .pcab-s{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:5px;font-size:14px;color:var(--mut)}
-.pchip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--warn);background:var(--fill)}
+.pchip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;color:var(--sc,var(--warn));background:var(--fill)}
 .pcab-d{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pcab-g{margin-top:7px}
 .pcab-id{flex:1 1 auto}
@@ -232,9 +232,9 @@ button.plink{min-height:0;padding:0;background:transparent;color:var(--ac);font-
 .pnt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 .prs.mute b{color:var(--mut);font-weight:500}
 @supports (background:color-mix(in srgb,red,blue)){
- .prs.act{background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+ .prs.act{background:color-mix(in srgb,var(--sc,var(--warn)) 14%,var(--card))}
  .prs.goal,.prs.ok{background:color-mix(in srgb,var(--ac) 11%,var(--card))}}
-.prs.act svg,.prs.act .prl{color:var(--warn)}.prs.goal svg,.prs.ok svg{color:var(--ac)}
+.prs.act svg,.prs.act .prl{color:var(--sc,var(--warn))}.prs.goal svg,.prs.ok svg{color:var(--ac)}
 .pcr{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pcrt{display:flex;flex-direction:column;gap:2px;min-width:0}.pcrt b{overflow-wrap:anywhere}.pcrt span{font-size:13px}
 .pcr button{flex:none}

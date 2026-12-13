@@ -140,7 +140,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   ev("cc().sex='f'"); t = refH(); T('con sexo «mujer»: tabla de mujeres', /Tabla de mujeres/.test(t) && /0,497/.test(t) && !/0,630/.test(t));
   ev(`cc().birth='${new Date().getFullYear() - 15}-01-01'`); t = refH(); T('menor de 18 años: la referencia no se aplica', /menor de 18 años/.test(t) && !/Tabla de mujeres/.test(t));
   ev(`cc().birth='${new Date().getFullYear() - 30}-01-01'`); ev("cc().cases=(cc().cases||[]).concat([{id:'zz-act',name:'Prueba',status:'Activa',opened:'2026-11-05',dx:'',type:'',act:'',contact:'',moment:'',zones:[],entries:[]}])"); t = refH();
-  T('paciente con una lesión activa: se avisa de que la referencia no está pensada para lesionados', /lesión activa/.test(t) && /Tabla de mujeres/.test(t));
+  T('paciente con una lesión activa: se avisa de que la referencia no está pensada para lesionados', /lesión abierta/.test(t) && /Tabla de mujeres/.test(t));
   ev("cc().cases=cc().cases.filter(c=>c.id!='zz-act')");
 
   // ---- 6. Sin bibliografía en pantalla (decisión del usuario, 28/11/2026) ----

@@ -34,12 +34,12 @@ const prCorta=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const prCasos=c=>(c.cases||[]).slice();
 // Periodo clínico de una lesión: inicio → alta (o hasta hoy si sigue activa). Sin fecha de inicio válida no hay periodo (no se mostrará ninguna carga).
 function prPeriodo(x){if(!PR_ISO.test(x.opened||''))return['9','0'];let b;
- if(x.status=='Alta'){const fe=(x.entries||[]).map(e=>e.date).filter(d=>PR_ISO.test(d||'')).sort();b=PR_ISO.test(x.closed||'')?x.closed:(fe.length?fe[fe.length-1]:x.opened)}else b=today();
+ if(!lesAbierta(x)){const fe=(x.entries||[]).map(e=>e.date).filter(d=>PR_ISO.test(d||'')).sort();b=PR_ISO.test(x.closed||'')?x.closed:(fe.length?fe[fe.length-1]:x.opened)}else b=today();
  return[x.opened,b<x.opened?x.opened:b]}
 const prLesTxt=x=>(x.name||'Lesión')+' ('+(PR_ISO.test(x.opened||'')?fmtD(x.opened):'sin fecha de inicio')+')';
-function prLesOpts(c){const L=prCasos(c),srt=a=>a.sort((p,q)=>(q.opened||'').localeCompare(p.opened||'')),act=srt(L.filter(x=>x.status!='Alta')),alt=srt(L.filter(x=>x.status=='Alta'));
- const o=x=>`<option value="${esc(x.id)}"${x.id==prg.les?' selected':''}>${esc((x.status=='Alta'?'✓ ':'● ')+(x.name||'Lesión')+' · '+(PR_ISO.test(x.opened||'')?'inicio '+fmtD(x.opened):'sin fecha de inicio')+(x.status=='Alta'?' → alta'+(PR_ISO.test(x.closed||'')?' '+fmtD(x.closed):''):''))}</option>`;
- return`<option value=""${prg.les==''?' selected':''}>Todas las lesiones</option>${act.length?`<optgroup label="Lesiones activas">${act.map(o).join('')}</optgroup>`:''}${alt.length?`<optgroup label="Lesiones dadas de alta">${alt.map(o).join('')}</optgroup>`:''}`}
+function prLesOpts(c){const L=prCasos(c),srt=a=>a.sort((p,q)=>(q.opened||'').localeCompare(p.opened||'')),act=srt(L.filter(x=>lesId(x)=='Activa')),seg=srt(L.filter(x=>lesId(x)=='Seguimiento')),alt=srt(L.filter(x=>!lesAbierta(x)));
+ const o=x=>`<option value="${esc(x.id)}"${x.id==prg.les?' selected':''}>${esc((!lesAbierta(x)?'✓ ':lesId(x)=='Seguimiento'?'◐ ':'● ')+(x.name||'Lesión')+' · '+(PR_ISO.test(x.opened||'')?'inicio '+fmtD(x.opened):'sin fecha de inicio')+(!lesAbierta(x)?' → alta'+(PR_ISO.test(x.closed||'')?' '+fmtD(x.closed):''):''))}</option>`;
+ return`<option value=""${prg.les==''?' selected':''}>Todas las lesiones</option>${act.length?`<optgroup label="Lesiones en baja">${act.map(o).join('')}</optgroup>`:''}${seg.length?`<optgroup label="Lesiones en seguimiento">${seg.map(o).join('')}</optgroup>`:''}${alt.length?`<optgroup label="Lesiones dadas de alta">${alt.map(o).join('')}</optgroup>`:''}`}
 
 // ---- Variables ----
 // {id, t tipo, s detalle, l nombre completo, u unidad registrada, p registros [{d fecha, v valor, ent anotación, les lesión, raw texto original, src origen, ded}], fix escala fija}

@@ -41,7 +41,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   // Resumen de lesiones
   const res = f => f.querySelector('.pls');
   T('una lesión activa: su nombre, color de advertencia', res(ana).querySelector('.pln').textContent == 'Esguince tobillo derecho' && res(ana).classList.contains('act') && !!res(ana).querySelector('.pdot'));
-  T('varias lesiones activas: el número', res(alv).querySelector('.pln').textContent == '2 lesiones activas' && res(alv).classList.contains('act'));
+  T('varias lesiones activas: el número', res(alv).querySelector('.pln').textContent == '2 lesiones en baja' && res(alv).classList.contains('act'));
   const diasAna = ev("sev(paActivas(st.clients.find(c=>c.id=='k1'))[0]).days");
   T('una activa: días en tratamiento junto al nombre', res(ana).querySelector('.pdias').textContent == '· ' + (diasAna < 1 ? 'hoy' : diasAna == 1 ? '1 día' : diasAna + ' días'));
   T('varias activas: días de la más antigua (40)', res(alv).querySelector('.pdias').textContent == 'la más antigua: 40 días' && res(alv).classList.contains('multi'));
@@ -229,7 +229,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   // Resumen: lesiones
   clk('[data-a=pback]'); clk('#plist [data-a=selc][data-id=k4]');
   T('Resumen: siempre 4 tarjetas (Lesión · Objetivo · Antecedentes · Notas)', d.querySelectorAll('#pres .prs').length == 4 && JSON.stringify([...d.querySelectorAll('#pres .prl')].map(e => e.textContent)) == '["Lesiones","Objetivo","Antecedentes","Notas"]');
-  T('con dos lesiones activas: una sola tarjeta con «2 lesiones activas», cuáles son y los días', d.querySelectorAll('#pres .prs.act').length == 1 && /2 lesiones activas/.test(rs().textContent) && /Tendinopatía rotuliana · 40 días/.test(rs().textContent) && /Sobrecarga lumbar · 12 días/.test(rs().textContent) && /lesión activa/.test(cab()));
+  T('con dos lesiones activas: una sola tarjeta con «2 lesiones en baja», cuáles son y los días', d.querySelectorAll('#pres .prs.act').length == 1 && /2 lesiones en baja/.test(rs().textContent) && /Tendinopatía rotuliana · Baja · 40 días/.test(rs().textContent) && /Sobrecarga lumbar · Baja · 12 días/.test(rs().textContent) && /2 lesiones en baja/.test(cab()));
   clk('#pres .prs.act'); T('tocar esa tarjeta lleva al apartado de lesiones (pestaña Clínica) del paciente', w.eval('ptab') == 'cli' && w.eval('tab') == 'cli' && d.querySelectorAll('#ptabc .prs').length == 2);
   clk('#ptabc [data-a=fgo][data-id=c1]'); T('y desde ahí se entra en la lesión que se quiera (dentro de la ficha, sigue en Pacientes)', w.eval('tab') == 'cli' && w.eval('ples') === true && S().fcase == 'c1' && S().cc == 'k4');
   tab('cli'); clk('#plist [data-a=selc][data-id=k1]');
