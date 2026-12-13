@@ -188,7 +188,9 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   T('peso y altura se guardan (kg y cm) y la cabecera los muestra', pc('k1').weight == 78.5 && pc('k1').height == 186 && dato('Peso') == '78,5 kg' && dato('Altura') == '1,86 m');
   set('#cheight', '1,86'); T('la altura también se entiende en metros', pc('k1').height == 186);
   set('#cweight', '500'); set('#cheight', '999');
-  T('valores imposibles no se guardan y quitan la clave', !('weight' in pc('k1')) && !('height' in pc('k1')) && dato('Peso') == '—' && dato('Altura') == '—');
+  T('valores imposibles no se guardan, no cambian lo ya guardado y avisan (v-49)', pc('k1').weight == 78.5 && pc('k1').height == 186 && dato('Peso') == '78,5 kg' && dato('Altura') == '1,86 m' && d.getElementById('cweightw').style.display == '' && d.getElementById('cheightw').style.display == '');
+  set('#cweight', ''); set('#cheight', '');
+  T('vaciar los campos quita las claves y el aviso desaparece', !('weight' in pc('k1')) && !('height' in pc('k1')) && dato('Peso') == '—' && dato('Altura') == '—' && d.getElementById('cweightw').style.display == 'none' && d.getElementById('cheightw').style.display == 'none');
   set('#cweight', '70'); set('#cweight', ''); T('vaciar el peso quita la clave (no queda vacía)', !('weight' in pc('k1')));
   set('#cgoal', 'Volver a competir sin dolor');
   T('el objetivo se guarda en el paciente (no en la lesión) y ya no existe el campo «Estimado»', pc('k1').goal == 'Volver a competir sin dolor' && !('goalEst' in pc('k1')) && !d.getElementById('cgoalest') && !/Plazo estimado/.test(app()) && !(pc('k1').cases || []).some(c => 'goal' in c));
