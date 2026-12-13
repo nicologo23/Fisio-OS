@@ -453,3 +453,15 @@ html.gsdrag #tabbar,html.gsdrag #nav{pointer-events:none}
 .fdot.fring{background:var(--card)!important;border:2.5px solid var(--c);box-sizing:border-box}
 .ftde{background:var(--card)!important;border:2.5px solid;box-sizing:border-box}.ftlg i.ftde{display:inline-block;width:8px;height:8px;border-radius:50%;border:2px solid var(--mut);background:transparent!important;margin-right:5px;box-sizing:border-box}
 h3 .zdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+/* Objetivos terapéuticos (v-53): tarjeta opcional de la lesión, evento en la cronología y punto en la línea de tiempo */
+.objadd{margin:0 0 10px}.objb{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px;color:var(--mut);background:transparent;box-shadow:0 0 0 .5px var(--bd)}
+.obj{padding:12px 14px}.objh{display:flex;align-items:center;gap:8px}.objh b{flex:1;min-width:0}.objc{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut)}
+.objplg{flex:none;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:transparent;color:var(--mut);display:flex;align-items:center;justify-content:center}.objplg svg{transition:transform .15s}.objplg[aria-expanded=true] svg{transform:rotate(90deg)}
+.objbar{height:4px;border-radius:99px;background:var(--fill);overflow:hidden;margin:8px 0 2px}.objbar i{display:block;height:100%;border-radius:99px;background:#2E9E5B;transition:width .2s}
+.objl{margin-top:6px}.objr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}.objl .objr:last-child{border-bottom:0}.objt{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}.objr.ok .objt{text-decoration:line-through;color:var(--mut)}.objd{font-size:12px;text-decoration:none;display:block}
+.objck{flex:none;width:26px;height:26px;min-height:26px;padding:0;border-radius:8px;border:1.5px solid var(--mut);background:transparent;color:#fff;display:flex;align-items:center;justify-content:center}.objck.on{background:#2E9E5B;border-color:#2E9E5B}.objck.off{opacity:.45}
+.objacts{flex:none;display:flex;gap:2px}.objbt{min-height:32px;min-width:32px;padding:0 6px;border-radius:99px;background:transparent;color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12px}.objbt.arm{background:var(--fill);color:#D64545;font-weight:600;padding:0 10px}
+.objre .objin{flex:1;min-width:0}.objre .chip{flex:none}.objmas{margin-top:8px}.objnt{font-size:12px;margin-top:6px}
+.fobj .fbody{padding:2px 8px;font-size:13px}.fobj .fesn{font-weight:600;color:var(--c);margin-left:8px}.fobj .fobt{font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.fdot.fchk{width:13px;height:13px;margin:4px 0 0 -1px;background:var(--c);display:flex;align-items:center;justify-content:center}.fchk svg,.ftdo svg,.ftlg i.ftlo svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ftdo{background:#2E9E5B;border-color:#2E9E5B;display:flex;align-items:center;justify-content:center}.ftlg i.ftlo{display:inline-flex;width:10px;height:10px;border-radius:50%;background:#2E9E5B;margin-right:5px}

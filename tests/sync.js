@@ -443,6 +443,38 @@ function crearNube() {
     T('estados: el texto antiguo «En seguimiento» se convierte en «Seguimiento» al llegar (no vuelve a Baja)', caso(Q, 'lesE').status == 'Seguimiento' && Q.w.eval("lesAbierta(st.clients[0].cases.find(f=>f.id=='lesE'))") === true);
     await sync(P); await sync(Q);
     T('estados: P y Q quedan iguales y sin errores', norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
+    // Objetivos terapéuticos (v-53): clave opcional `objs` dentro de la lesión; viaja con ella, con sus ids y fechas
+    const obs = (D, id) => (caso(D, id).objs || []), oid = (D, id) => obs(D, id).map(o => o.id).join(','), fe_ = (D, id) => J_(obs(D, id));
+    await edit(P, "st.clients[0].cases.push({id:'lesO',name:'Lesión objetivos',status:'Activa',opened:'2026-12-01',zones:[],entries:[]});save()"); await P.flush(); await sync(P); await sync(Q);
+    T('objetivos: una lesión sin objetivos no tiene la clave (en ninguno de los dos dispositivos)', !('objs' in caso(P, 'lesO')) && !('objs' in caso(Q, 'lesO')));
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs=[{id:uid('o'),t:'Objetivo uno'},{id:uid('o'),t:'Objetivo dos'}];f.objs[0].f=lesAhora();save()})()"); await P.flush(); await sync(P); await sync(Q);
+    T('objetivos: llegan al otro dispositivo con sus ids, textos y fecha de cumplimiento (idénticos)', obs(Q, 'lesO').length == 2 && fe_(P, 'lesO') == fe_(Q, 'lesO') && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(obs(Q, 'lesO')[0].f) && !('f' in obs(Q, 'lesO')[1]));
+    await sync(Q); await sync(P);
+    T('objetivos: sincronizar de nuevo no duplica nada', obs(P, 'lesO').length == 2 && obs(Q, 'lesO').length == 2 && new Set(obs(Q, 'lesO').map(o => o.id)).size == 2 && norm(P.S()) == norm(Q.S()));
+    const f0 = obs(Q, 'lesO')[0].f, id0 = obs(Q, 'lesO')[0].id;
+    await edit(Q, "(()=>{const o=st.clients[0].cases.find(x=>x.id=='lesO').objs[0];o.t='Objetivo uno (editado)';save()})()"); await Q.flush(); await sync(Q); await sync(P);
+    T('objetivos: editar el texto en otro dispositivo conserva el id y la fecha de cumplimiento', obs(P, 'lesO')[0].t == 'Objetivo uno (editado)' && obs(P, 'lesO')[0].id == id0 && obs(P, 'lesO')[0].f == f0);
+    await edit(Q, "(()=>{const o=st.clients[0].cases.find(x=>x.id=='lesO').objs[0];delete o.f;save()})()"); await Q.flush(); await sync(Q); await sync(P);
+    T('objetivos: desmarcar en un dispositivo quita la fecha también en el otro', !('f' in obs(P, 'lesO')[0]) && fe_(P, 'lesO') == fe_(Q, 'lesO'));
+    // sin conexión: crear y completar, luego sincronizar
+    nube2.sinRed = true;
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs.push({id:uid('o'),t:'Objetivo sin conexión'});f.objs[f.objs.length-1].f=lesAhora();save()})()"); await P.flush(); await sync(P);
+    const ofl = obs(P, 'lesO')[2];
+    T('objetivos: sin conexión se crean y se completan en el dispositivo (pendiente de sincronizar, sin errores)', !!ofl && !!ofl.f && pend(P) >= 1 && P.errs.length == 0 && obs(Q, 'lesO').length == 2);
+    nube2.sinRed = false; await sync(P); await sync(Q);
+    T('objetivos: al volver la red llegan con el mismo id y la misma fecha, sin duplicados', obs(Q, 'lesO').length == 3 && obs(Q, 'lesO')[2].id == ofl.id && obs(Q, 'lesO')[2].f == ofl.f && new Set(obs(Q, 'lesO').map(o => o.id)).size == 3 && norm(P.S()) == norm(Q.S()));
+    // conflicto: cambios distintos a la vez en los dos dispositivos
+    const cO0 = (P.S().conflicts || []).length + (Q.S().conflicts || []).length;
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs.push({id:uid('o'),t:'Añadido en P'});save()})()");
+    await edit(Q, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs[0].f=lesAhora();save()})()");
+    await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
+    T('objetivos: cambio simultáneo en dos dispositivos: los dos acaban idénticos, sin duplicados y con la otra versión guardada como conflicto', fe_(P, 'lesO') == fe_(Q, 'lesO') && new Set(obs(P, 'lesO').map(o => o.id)).size == obs(P, 'lesO').length && (P.S().conflicts || []).length + (Q.S().conflicts || []).length > cO0);
+    T('objetivos: la versión ganadora es una lista válida (ids únicos y fechas con su formato)', obs(P, 'lesO').every(o => o.id && typeof o.t == 'string' && (!('f' in o) || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(o.f))));
+    // eliminar todos: vuelve a no tener la clave
+    await sync(P); await sync(Q);
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs=[];delete f.objs;save()})()"); await P.flush(); await sync(P); await sync(Q);
+    T('objetivos: al eliminar todos, la lesión vuelve a no tener la clave en los dos dispositivos', !('objs' in caso(P, 'lesO')) && !('objs' in caso(Q, 'lesO')) && norm(P.S()) == norm(Q.S()));
+    T('objetivos: sin errores de JavaScript en ninguno de los dos', P.errs.length == 0 && Q.errs.length == 0);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());

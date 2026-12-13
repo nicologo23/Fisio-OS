@@ -28,7 +28,7 @@ const lesAhora=()=>{const d=new Date();return fechaLocal(d)+'T'+String(d.getHour
 // día (fecha local, sin hora) → milisegundos UTC; NaN si no es una fecha
 const lesMs=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN};
 const lesDias=(a,b)=>{const x=lesMs(a),y=lesMs(b);return isNaN(x)||isNaN(y)?0:Math.round((y-x)/864e5)};
-const lesFmt=d=>{const m=LES_ISO.exec(d||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(d||'')};
+const lesFmt=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(d||'')};
 
 // Línea de estados de una lesión (de la más antigua a la más reciente). Es una LECTURA: no escribe nada. Las filas deducidas llevan imp:1.
 const lesLinea=f=>{
@@ -81,6 +81,7 @@ const lesCambia=(f,nuevo,fecha)=>{
     dia=LES_ISO.test(fecha||'')?fecha:hoy;
     if(LES_ISO.test(f.opened||'')&&dia<f.opened)return 'La fecha de alta no puede ser anterior a la fecha de la lesión ('+lesFmt(f.opened)+')';
     if(ult&&dia<ult)return 'La fecha de alta no puede ser anterior al último cambio de estado ('+lesFmt(ult)+')';
+    const eo=typeof objFechaMal=='function'?objFechaMal(f,{closed:dia}):'';if(eo)return eo;   // objetivos terapéuticos: no se da el alta antes de un objetivo ya cumplido
   }else dia=ult&&hoy<ult?ult:hoy;   // un cambio automático no puede quedar antes del anterior si el reloj del dispositivo va por detrás
   t=dia==hoy?lesAhora():dia+'T00:00';
   // una lesión sin historial lo recibe ahora, con lo que ya constaba (inicio, y alta si la tenía)
@@ -102,6 +103,7 @@ const lesFecha=(f,o)=>{
     if(!LES_ISO.test(o.closed||''))return 'Fecha no válida';
     if(n>1&&E[n-1].a=='Alta'&&o.closed<lesDia(E[n-2].t))return 'La fecha de alta no puede ser anterior al último cambio de estado ('+lesFmt(lesDia(E[n-2].t))+')';
   }
+  const eo=typeof objFechaMal=='function'?objFechaMal(f,o):'';if(eo)return eo;   // objetivos terapéuticos: las fechas no pueden dejar un objetivo cumplido fuera del proceso
   if(o.opened!==undefined){f.opened=o.opened;if(n)E[0].t=o.opened+'T00:00'}
   if(o.closed!==undefined){f.closed=o.closed;if(n>1&&E[n-1].a=='Alta')E[n-1].t=o.closed+'T00:00'}
   return ''};
