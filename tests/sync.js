@@ -412,6 +412,37 @@ function crearNube() {
     await edit(P, "st.clients[0].dinamos.find(s=>s.id=='dmB').les='lesV';save()"); await P.flush(); await sync(P); await sync(Q);
     T('vínculo colgante (lesión ya borrada): no rompe nada y se trata como general', P.w.eval("tsLes(st.clients[0],st.clients[0].dinamos.find(s=>s.id=='dmB'))") === null && P.w.eval("tsDeLesion(st.clients[0],'lesV').length") === 0 && P.errs.length == 0 && Q.errs.length == 0);
     await edit(P, "delete st.clients[0].dinamos.find(s=>s.id=='dmB').les;save()"); await P.flush(); await sync(P); await sync(Q);
+    // Estados de las lesiones (v-50/52): el estado y su historial (clave opcional «estados» dentro de la lesión) viajan juntos
+    const J_ = JSON.stringify, caso = (D, id) => C0(D).cases.find(f => f.id == id), filas = (D, id) => (caso(D, id).estados || []).map(x => x.de + '>' + x.a).join(' ');
+    await edit(P, "st.clients[0].cases=st.clients[0].cases||[];(()=>{const f={id:'lesE',name:'Lesión estados',opened:'2026-12-01',zones:[],entries:[]};lesIni(f,'Activa');st.clients[0].cases.push(f)})();save()"); await P.flush(); await sync(P); await sync(Q);
+    T('estados: la lesión nueva llega con su estado y su fila de inicio', !!caso(Q, 'lesE') && caso(Q, 'lesE').status == 'Activa' && filas(Q, 'lesE') == '>Activa');
+    await edit(P, "lesCambia(st.clients[0].cases.find(f=>f.id=='lesE'),'Seguimiento');save()"); await P.flush(); await sync(P); await sync(Q);
+    T('estados: pasar a seguimiento en un dispositivo llega al otro con su historial (sin filas duplicadas)', caso(Q, 'lesE').status == 'Seguimiento' && filas(Q, 'lesE') == '>Activa Activa>Seguimiento' && new Set(caso(Q, 'lesE').estados.map(x => x.id)).size == 2 && norm(P.S()) == norm(Q.S()));
+    await edit(Q, "lesCambia(st.clients[0].cases.find(f=>f.id=='lesE'),'Activa');save()"); await Q.flush(); await sync(Q); await sync(P);
+    T('estados: volver a baja en el otro dispositivo se replica (3 filas, mismas ids en los dos)', filas(P, 'lesE') == '>Activa Activa>Seguimiento Seguimiento>Activa' && J_(caso(P, 'lesE').estados.map(x => x.id)) == J_(caso(Q, 'lesE').estados.map(x => x.id)));
+    T('estados: las duraciones calculadas son idénticas en los dos dispositivos', J_(P.w.eval("lesDur(st.clients[0].cases.find(f=>f.id=='lesE'),'2026-12-20')")) == J_(Q.w.eval("lesDur(st.clients[0].cases.find(f=>f.id=='lesE'),'2026-12-20')")));
+    // Cambio simultáneo: P → seguimiento, Q → alta, sin sincronizar entre medias
+    const cE0 = (Q.S().conflicts || []).length + (P.S().conflicts || []).length;
+    await edit(P, "lesCambia(st.clients[0].cases.find(f=>f.id=='lesE'),'Seguimiento');save()"); await edit(Q, "lesCambia(st.clients[0].cases.find(f=>f.id=='lesE'),'Alta',lesAhora().slice(0,10));save()");
+    await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
+    const ganE = caso(P, 'lesE');
+    T('estados: cambio simultáneo en dos dispositivos: los dos terminan con la misma lesión y se guarda la otra versión como conflicto', J_(caso(P, 'lesE')) == J_(caso(Q, 'lesE')) && (P.S().conflicts || []).length + (Q.S().conflicts || []).length > cE0);
+    T('estados: la versión ganadora es coherente (el estado coincide con su último cambio, sin filas repetidas)', P.w.eval("lesDur(st.clients[0].cases.find(f=>f.id=='lesE')).incoherente") === false && ganE.estados[ganE.estados.length - 1].a == ganE.status && new Set(ganE.estados.map(x => x.id)).size == ganE.estados.length);
+    T('estados: la versión perdedora se puede recuperar desde Datos y deja la lesión coherente', (() => { const D = [P, Q].find(x => (x.S().conflicts || []).some(c => c.kind == 'case' && c.rid == 'lesE')); if (!D) return false; const cf = D.S().conflicts.find(c => c.kind == 'case' && c.rid == 'lesE'); const r = D.w.eval(`Datos.usarConflicto(st,${J_(cf.id)})`); const f = caso(D, 'lesE'); return r.ok && f.estados[f.estados.length - 1].a == f.status && D.w.eval("lesDur(st.clients[0].cases.find(f=>f.id=='lesE')).incoherente") === false })());
+    await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
+    // Correcciones de fecha (inicio y alta) viajan con la lesión
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesE');f.status!='Activa'&&lesCambia(f,'Activa');lesFecha(f,{opened:'2026-11-28'});save()})()"); await P.flush(); await sync(P); await sync(Q);
+    T('estados: corregir la fecha de inicio se replica y mueve la primera fila del historial en los dos', caso(Q, 'lesE').opened == '2026-11-28' && caso(Q, 'lesE').estados[0].t == '2026-11-28T00:00' && norm(P.S()) == norm(Q.S()));
+    // Sin conexión: el cambio de estado se guarda en el dispositivo y llega al volver la red
+    nube2.sinRed = true; await edit(P, "lesCambia(st.clients[0].cases.find(f=>f.id=='lesE'),'Seguimiento');save()"); await P.flush(); await sync(P);
+    T('estados: sin conexión el cambio se queda en el dispositivo (pendiente) y la app no falla', caso(P, 'lesE').status == 'Seguimiento' && pend(P) >= 1 && P.errs.length == 0);
+    nube2.sinRed = false; await sync(P); await sync(Q);
+    T('estados: al volver la red llega al otro dispositivo con su historial', caso(Q, 'lesE').status == 'Seguimiento' && caso(Q, 'lesE').estados[caso(Q, 'lesE').estados.length - 1].a == 'Seguimiento' && norm(P.S()) == norm(Q.S()));
+    // Un dispositivo con la versión anterior que escriba el texto «En seguimiento»: al recibirlo se convierte en el estado nuevo (no se pierde)
+    await edit(P, "st.clients[0].cases.find(f=>f.id=='lesE').status='En seguimiento';save()"); await P.flush(); await sync(P); await sync(Q);
+    T('estados: el texto antiguo «En seguimiento» se convierte en «Seguimiento» al llegar (no vuelve a Baja)', caso(Q, 'lesE').status == 'Seguimiento' && Q.w.eval("lesAbierta(st.clients[0].cases.find(f=>f.id=='lesE'))") === true);
+    await sync(P); await sync(Q);
+    T('estados: P y Q quedan iguales y sin errores', norm(P.S()) == norm(Q.S()) && P.errs.length == 0 && Q.errs.length == 0);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());

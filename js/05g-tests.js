@@ -15,12 +15,12 @@ const TS_REG=TESTREG;   // (nombre anterior)
 const tsLista=(c,kind)=>(TS_REG[kind]&&c&&c[TS_REG[kind].l])||[];
 const tsLesOk=(c,id)=>id&&(c.cases||[]).some(f=>f.id==id)?id:'';                         // id de lesión válido de ESTE paciente, o ''
 const tsLes=(c,r)=>{const id=r&&r.les;return id?(c.cases||[]).find(f=>f.id==id)||null:null};   // la lesión vinculada (de este paciente) o null = general
-const tsLesTxt=f=>(f.name||'Lesión')+' · '+(f.status=='Alta'?'de alta':'activa');
+const tsLesTxt=f=>(f.name||'Lesión')+' · '+(lesAbierta(f)?lesNombre(f).toLowerCase():'de alta');
 const tsLesOpt=(f,sel)=>`<option value="${esc(f.id)}"${f.id==sel?' selected':''}>${esc((f.name||'Lesión')+(f.opened?' · desde '+(fmtC(f.opened)||f.opened):''))}</option>`;
-// Desplegable de lesiones del paciente: «Evaluación general» + lesiones activas + lesiones de alta (en grupos distintos)
+// Desplegable de lesiones del paciente: «Evaluación general» + lesiones en baja + lesiones en seguimiento + lesiones de alta (en grupos distintos; v-52)
 function tsSelHTML(c,sel,dato){
-  const ac=(c.cases||[]).filter(f=>f.status!='Alta'),al=(c.cases||[]).filter(f=>f.status=='Alta'),s=tsLesOk(c,sel);
-  return`<select data-ts="${esc(dato)}" aria-label="Lesión a la que se vincula"><option value="">Evaluación general (sin lesión)</option>${ac.length?`<optgroup label="Lesiones activas">${ac.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}${al.length?`<optgroup label="Lesiones de alta">${al.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}</select>`}
+  const LS=c.cases||[],ac=LS.filter(f=>lesId(f)=='Activa'),sg=LS.filter(f=>lesId(f)=='Seguimiento'),al=LS.filter(f=>!lesAbierta(f)),s=tsLesOk(c,sel);
+  return`<select data-ts="${esc(dato)}" aria-label="Lesión a la que se vincula"><option value="">Evaluación general (sin lesión)</option>${ac.length?`<optgroup label="Lesiones en baja">${ac.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}${sg.length?`<optgroup label="Lesiones en seguimiento">${sg.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}${al.length?`<optgroup label="Lesiones de alta">${al.map(f=>tsLesOpt(f,s)).join('')}</optgroup>`:''}</select>`}
 // Selector del formulario de un test NUEVO (por defecto, ninguna lesión)
 // Lesión FIJA cuando el test se abre desde una lesión («Realizar test», v-46): no hay desplegable y el resultado se guarda vinculado a esa lesión
 const tsFija=()=>{try{return typeof tstLesOn=='function'&&tstLesOn()?tstLes:''}catch(e){return ''}};

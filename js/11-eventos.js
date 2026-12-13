@@ -159,13 +159,13 @@ else if(t.id=='ftp'){fcase().type=t.value;save();render()}
 else if(t.id=='fac'){fcase().act=t.value;save();render()}
 else if(t.id=='fco'){fcase().contact=t.value;save();render()}
 else if(t.id=='fmo'){fcase().moment=t.value;save();render()}
-else if(t.id=='fop'){const f=fcase();if(t.value){const er=f.status=='Alta'?fFechasMal(t.value,f.closed):'';if(er){flash(er);render();return}const e2=lesFecha(f,{opened:t.value});if(e2){flash(e2);render();return}save();render()}}
+else if(t.id=='fop'){const f=fcase();if(t.value){const er=!lesAbierta(f)?fFechasMal(t.value,f.closed):'';if(er){flash(er);render();return}const e2=lesFecha(f,{opened:t.value});if(e2){flash(e2);render();return}save();render()}}
 else if(t.id=='frc'){const f=fcase();f.rel=t.checked;if(t.checked){const cd=relCand(f);f.relOf=cd.length?cd[0].x.id:''}else delete f.relOf;save();render()}
 else if(t.id=='frs'){fcase().relOf=t.value;save();render()}
 else if(t.id=='impf'){const fl=t.files&&t.files[0];if(fl){const r=new FileReader();r.onload=()=>{$('#bk').value=r.result;$('[data-a=imp]').click()};r.readAsText(fl)}}
 else if(t.id=='mk'){const u=$('#mu');if(u){if(t.value=='EVA')u.value='/10';else if(u.value=='/10')u.value=t.value=='Fuerza'?'kg':'°'}fdraft.mk=t.value;if(u)fdraft.mu=u.value}
 else if(t.id=='fcs'){const f=fcase();if(!f)return;const er=lesCambia(f,t.value,t.value=='Alta'?(today()<(f.opened||'')?f.opened:today()):undefined);if(er){flash(er);render();return}save();render()}   // v-50: el cambio de estado pasa SIEMPRE por lesCambia (registra el historial)
-else if(t.id=='fcl'){const f=fcase();if(f&&f.status=='Alta'){const er=t.value?fFechasMal(f.opened,t.value):'';if(er){flash(er);render();return}if(t.value){const e2=lesFecha(f,{closed:t.value});if(e2){flash(e2);render();return}}save();render()}}
+else if(t.id=='fcl'){const f=fcase();if(f&&!lesAbierta(f)){const er=t.value?fFechasMal(f.opened,t.value):'';if(er){flash(er);render();return}if(t.value){const e2=lesFecha(f,{closed:t.value});if(e2){flash(e2);render();return}}save();render()}}
 else if(t.id=='fkpisel'){const f=fcase(),k=+t.dataset.s==1?'kpi1':'kpi';if(f){t.value?f[k]=t.value:delete f[k];fkpiOn=0;save();render()}}
 else if(t.id=='fcn'||t.id=='gnm'){render()}
 else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift({id:uid('p'),date:today(),name:r.name,note:'',items:JSON.parse(JSON.stringify(r.items))});save();flash('Asignada a '+c.name)}render()}

@@ -14,7 +14,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush, ready, idb, close }) => {
   const sel = () => d.querySelector('select[data-ts="n:dinamo"]');
   T('Dinamometría: hay un selector de lesión y por defecto está en «Evaluación general» (sin lesión)', !!sel() && sel().value === '' && /Evaluación general/.test(sel().options[0].textContent));
   const grupos = [...sel().querySelectorAll('optgroup')].map(g => g.label + ':' + [...g.querySelectorAll('option')].map(o => o.value).join());
-  T('ofrece SOLO las lesiones de este paciente, activas y de alta en grupos distintos', J(grupos) == J(['Lesiones activas:lA', 'Lesiones de alta:lB']) && !sel().innerHTML.includes('lX'));
+  T('ofrece SOLO las lesiones de este paciente, en baja y de alta en grupos distintos', J(grupos) == J(['Lesiones en baja:lA', 'Lesiones de alta:lB']) && !sel().innerHTML.includes('lX'));
   T('el texto de la opción trae el nombre y desde cuándo', /Rodilla dcha · desde 1 nov/.test(sel().querySelector('option[value=lA]').textContent));
   T('hay una nota que explica que sin lesión es evaluación general y que se puede cambiar después', /evaluación general/.test(d.getElementById('dmres').parentNode.textContent) && /lista de resultados guardados/.test(d.getElementById('app').textContent));
   const llena = () => { clk('[data-a=dmsel][data-k=gesto][data-v=Extensión]'); clk('[data-a=dmsel][data-k=seg][data-v=Rodilla]'); set('#dma', '90'); set('#dmi', '320'); set('#dmr', '280') };

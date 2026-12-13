@@ -310,7 +310,7 @@ function sjRefModHTML(c,x){
   if(!sx)return h+'<p class="mut">No hay sexo registrado en la ficha del paciente, así que no se asigna ninguna referencia. Puedes indicarlo en «Editar datos».</p>';
   if(ed!=null&&ed<18)return h+'<p class="mut">Este paciente es menor de 18 años: la referencia no se aplica.</p>';
   const T=SJ_SOLE[sx];
-  if((c.cases||[]).some(k=>k.status!='Alta'))h+='<p class="sjw">Este paciente tiene una lesión activa: la referencia no está pensada para pacientes lesionados; úsala solo como contexto.</p>';
+  if(lesAbiertas(c).length)h+='<p class="sjw">Este paciente tiene una lesión abierta (en baja o en seguimiento): la referencia no está pensada para pacientes lesionados; úsala solo como contexto.</p>';
   return h+`<p>Tabla de ${sx=='m'?'hombres':'mujeres'} (según el sexo registrado en la ficha). Con ${sjFr(x,3)} m/s: <b>${sjRefMod(x,sx)}</b>.</p><div class="sjtw"><table class="prtb"><thead><tr><th>Percentil</th><th>RSI-mod (m/s)</th></tr></thead><tbody>${T.map(a=>`<tr><td>P${a[0]}</td><td>${sjFr(a[1],3)}</td></tr>`).join('')}</tbody></table></div><ul><li>Inferior a P10: muy inferior a la referencia.</li><li>P10 a menos de P25: inferior a la referencia.</li><li>P25 a menos de P75: intervalo central de referencia.</li><li>P75 a menos de P90: superior a la referencia.</li><li>P90 o superior: muy superior a la referencia.</li></ul>`}
 // Bloque de un índice: resultado y comentario breve a la vista; descripción y ecuación en un desplegable
 function sjBloque(k,val,tag,F,ver,intento,tabla,extra){const I=SJ_INFO[k];
