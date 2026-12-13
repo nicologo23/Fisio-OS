@@ -17,22 +17,22 @@ const DM_ASIM=10;   // umbral GENERAL por defecto: asimetría igual o superior a
 let dm={c:'',gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:'',note:'',del:'',les:'',edit:''};   // edit = id del test guardado que se está corrigiendo ('' = test nuevo)
 
 // ---- Cálculos puros (sin redondear; null si falta un dato o el denominador no vale) ----
-const dmNum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=0&&n<=100000?n:null};   // un 0 medido es un valor válido (no es «sin dato»)
+const dmNum=v=>{const n=numEst(v);return n!=null&&n>=0&&n<=100000?n:null};   // un 0 medido es un valor válido (no es «sin dato»)
 const dmN=(v,u)=>{const x=dmNum(v);return x==null?null:x*(DM_U[u]||DM_U.N).f};            // fuerza en newtons
-const dmPesoOk=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=1&&n<=400?n:null};
+const dmPesoOk=v=>{const n=numEst(v);return n!=null&&n>=1&&n<=400?n:null};
 const dmRel=(n,pe)=>n==null||!(pe>0)?null:n/pe;                                            // N/kg
 const dmAsim=(a,b)=>{if(a==null||b==null)return null;const m=Math.max(a,b);return m>0?(m-Math.min(a,b))/m*100:null};   // (mayor − menor) / mayor × 100
 function dmRes(r){const pe=dmPesoOk(r.peso),i=dmN(r.izq,r.u),d=dmN(r.der,r.u);
   return{i,d,pe,ri:dmRel(i,pe),rd:dmRel(d,pe),asim:dmAsim(i,d),debil:i!=null&&d!=null&&i!=d?(i<d?'izquierdo':'derecho'):null}}
 const dmNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const dmAng=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=0&&n<=360?n:null};
+const dmAng=v=>{const n=numEst(v);return n!=null&&n>=0&&n<=360?n:null};
 const dmAngTxt=r=>{const n=r.ang!=null&&r.ang!==''?dmAng(r.ang):null;return n!=null?n.toLocaleString('es-ES',{maximumFractionDigits:1})+'º':String(r.art||'').trim()};
 const dmGesto=r=>{const g=String(r.gesto||'').trim(),z=String(r.seg||'').trim();return z?g+' de '+z.toLowerCase():g};   // «Extensión de rodilla»
 const dmProto=r=>[dmGesto(r),dmAngTxt(r),String(r.cuerpo||'').trim()].filter(Boolean).join(' · ');   // «Extensión de rodilla · 90º · Sentado»
 const dmClave=r=>[r.gesto,r.seg,dmAngTxt(r),r.cuerpo].map(dmNorm).join('|');                          // mismo protocolo = mismo gesto, articulación, grados y posición (sin mayúsculas ni tildes)
 // ---- Umbral de asimetría (decisión del usuario, 10/12/2026): un general (10 % por defecto) y, opcional, uno por protocolo (tiene prioridad). Se guarda en st.dmCfg = {g?:número, p?:{claveProtocolo:{u:número,t:'texto del protocolo'}}}
 // (clave opcional de st: viaja en las copias y en la sincronización con el resto de ajustes; sin ella se usa el 10 %). Toda la app usa dmAlta / dmAsimHTML: un solo criterio de color.
-const dmUm=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>0&&n<=100?n:null};
+const dmUm=v=>{const n=numEst(v);return n!=null&&n>0&&n<=100?n:null};
 const dmCfg=()=>st.dmCfg&&typeof st.dmCfg=='object'?st.dmCfg:{};
 const dmUmbG=()=>{const n=dmUm(dmCfg().g);return n==null?DM_ASIM:n};
 const dmUmbralDe=k=>{const p=(dmCfg().p||{})[k],n=p?dmUm(p.u):null;return n==null?dmUmbG():n};
@@ -59,7 +59,15 @@ function dmAjustar(c){
   if(!dm.pesoEd)dm.peso=dmPesoFicha(c)}
 
 // ---- Pantalla ----
-function dmResHTML(){
+// Avisos de números mal escritos (grados y peso): solo salen si hay algo escrito que no es un número válido; no se guarda hasta corregirlo
+const dmAvisosNum=()=>{const L=[];
+  if(String(dm.ang).trim()!==''&&dmAng(dm.ang)==null)L.push('Los grados deben ser un número de 0 a 360 (con coma o punto).');
+  if(String(dm.peso).trim()!==''&&dmPesoOk(dm.peso)==null)L.push('El peso debe ser un número de 1 a 400 kg (con coma o punto).');
+  return L.map(x=>`<p class="sjw">${x}</p>`).join('')};
+const dmUmbAviso=(id,v)=>{const e=$('#'+id);if(e)e.style.display=String(v).trim()!==''&&dmUm(v)==null?'':'none'};   // «No se guarda»: solo si hay algo escrito que no vale
+const DM_UMB_MAL='No se guarda: escribe un número mayor que 0 y hasta 100 (con coma o punto).';
+function dmResHTML(){return dmAvisosNum()+dmResHTML0()}
+function dmResHTML0(){
   const r=dmRes({izq:dm.izq,der:dm.der,peso:dm.peso,u:dm.u}),mal=(dm.izq!==''&&dmNum(dm.izq)==null)||(dm.der!==''&&dmNum(dm.der)==null);
   if(r.i==null&&r.d==null)return`<p class="mut pcn">${mal?'Escribe la fuerza como un número igual o mayor que 0.':'Escribe la fuerza de al menos un lado para ver el resultado.'}</p>`;
   const lado=(t,n,rel)=>`<div><span>${t}</span><b>${rel!=null?dmFr2(rel)+' N/kg':n!=null?dmFr(n)+' N':'—'}</b><small>${n==null?'Sin valor':(rel!=null?dmFr(n)+' N · '+dmEq(rel):dmFr(n)+' N · sin peso: no se calcula N/kg')}</small></div>`;
@@ -76,12 +84,12 @@ const dmChips=(k,L,cur)=>`<div class="row dmch" data-k="${k}" role="group">${L.m
 function dmUmbHTML(){
   const r={gesto:dm.gesto,seg:dm.seg,ang:dm.ang,cuerpo:dm.cuerpo};if(!dm.gesto||!dm.seg)return'';
   const k=dmClave(r),n=dmUmbProto(k);
-  return`<label class="lb sjnl">Umbral de asimetría solo para este protocolo, en % (opcional)<input id="dmup" inputmode="decimal" autocomplete="off" placeholder="General: ${esc(dmFr(dmUmbG()))}" value="${n==null?'':esc(String(n).replace('.',','))}"></label><p class="mut sjhint dmhint">${esc(dmProto(r))}. Si lo dejas vacío se usa el umbral general (${esc(dmFr(dmUmbG()))} %), que se cambia en Ajustes. La asimetría que lo iguale o supere se marca en rojo.</p>`}
+  return`<label class="lb sjnl">Umbral de asimetría solo para este protocolo, en % (opcional)<input id="dmup" inputmode="decimal" autocomplete="off" placeholder="General: ${esc(dmFr(dmUmbG()))}" value="${n==null?'':esc(String(n).replace('.',','))}"></label><p class="sjw" id="dmupw" style="display:none">${DM_UMB_MAL}</p><p class="mut sjhint dmhint">${esc(dmProto(r))}. Si lo dejas vacío se usa el umbral general (${esc(dmFr(dmUmbG()))} %), que se cambia en Ajustes. La asimetría que lo iguale o supere se marca en rojo.</p>`}
 const dmUmbPintar=()=>{const a=$('#dmumb');if(a)a.innerHTML=dmUmbHTML();dmPintar()};
 // Tarjeta de Ajustes: umbral general + los umbrales propios de protocolo (con «Quitar»)
 function dmAjustesHTML(){
   const P=Object.entries(dmCfg().p||{}).filter(([k,v])=>dmUm(v&&v.u)!=null).sort((a,b)=>String(a[1].t||'').localeCompare(String(b[1].t||''),'es'));
-  return`<div class="card"><b>Dinamometría</b><label class="lb sjnl">Umbral general de asimetría (%)<input id="dmug" inputmode="decimal" autocomplete="off" value="${esc(String(dmUmbG()).replace('.',','))}"></label><div class="mut s">Cuando la asimetría iguala o supera este valor, el número se marca en rojo (por defecto, ${DM_ASIM} %). Es un criterio tuyo, no un punto de corte validado. Si lo borras, vuelve al ${DM_ASIM} %.</div>${P.length?`<div class="lb">Umbrales propios de protocolo</div><ul class="sjl">${P.map(([k,v])=>`<li><div class="sjla"><b>${esc(v.t||k)}</b> <span class="mut sjsub">${esc(dmFr(dmUm(v.u)))} %</span></div><button class="chip" data-a="dmuq" data-k="${esc(k)}">Quitar</button></li>`).join('')}</ul>`:'<div class="mut s">Puedes poner un umbral distinto a un protocolo concreto desde la pantalla del test (Tests → Dinamometría).</div>'}</div>`}
+  return`<div class="card"><b>Dinamometría</b><label class="lb sjnl">Umbral general de asimetría (%)<input id="dmug" inputmode="decimal" autocomplete="off" value="${esc(String(dmUmbG()).replace('.',','))}"></label><p class="sjw" id="dmugw" style="display:none">${DM_UMB_MAL}</p><div class="mut s">Cuando la asimetría iguala o supera este valor, el número se marca en rojo (por defecto, ${DM_ASIM} %). Es un criterio tuyo, no un punto de corte validado. Si lo borras, vuelve al ${DM_ASIM} %.</div>${P.length?`<div class="lb">Umbrales propios de protocolo</div><ul class="sjl">${P.map(([k,v])=>`<li><div class="sjla"><b>${esc(v.t||k)}</b> <span class="mut sjsub">${esc(dmFr(dmUm(v.u)))} %</span></div><button class="chip" data-a="dmuq" data-k="${esc(k)}">Quitar</button></li>`).join('')}</ul>`:'<div class="mut s">Puedes poner un umbral distinto a un protocolo concreto desde la pantalla del test (Tests → Dinamometría).</div>'}</div>`}
 function paDinamo(c){
   dmAjustar(c);
   const P=dm.edit?[]:dmProtos(c),cmp=P.length?`<div class="lb">Repetir un test anterior</div><div class="row dmpr">${P.map((p,i)=>`<button class="chip" data-a="dmpr" data-i="${i}">${esc(p.t)}</button>`).join('')}</div>`:'';
@@ -142,9 +150,9 @@ function dmAccion(a,b){
 function dmInput(t){
   if(!t||!t.id||t.id.slice(0,2)!='dm')return false;
   if(t.id=='dma'){dm.ang=t.value;dmUmbPintar();return true}
-  if(t.id=='dmug'){const n=dmUm(t.value),v=String(t.value).trim();if(v==='')dmUmbGuarda(c=>{delete c.g});else if(n!=null)dmUmbGuarda(c=>{c.g=n});return true}   // vacío = vuelve al general por defecto; un valor no válido no cambia nada
+  if(t.id=='dmug'){const n=dmUm(t.value),v=String(t.value).trim();if(v==='')dmUmbGuarda(c=>{delete c.g});else if(n!=null)dmUmbGuarda(c=>{c.g=n});dmUmbAviso('dmugw',t.value);return true}   // vacío = vuelve al general por defecto; un valor no válido no cambia nada
   if(t.id=='dmup'){const n=dmUm(t.value),v=String(t.value).trim(),r={gesto:dm.gesto,seg:dm.seg,ang:dm.ang,cuerpo:dm.cuerpo};if(!dm.gesto||!dm.seg)return true;const k=dmClave(r);
-    if(v==='')dmUmbGuarda(c=>{delete c.p[k]});else if(n!=null)dmUmbGuarda(c=>{c.p[k]={u:n,t:dmProto(r)}});dmPintar();return true}
+    if(v==='')dmUmbGuarda(c=>{delete c.p[k]});else if(n!=null)dmUmbGuarda(c=>{c.p[k]={u:n,t:dmProto(r)}});dmUmbAviso('dmupw',t.value);dmPintar();return true}
   if(t.id=='dmd'){dm.date=t.value;return true}
   if(t.id=='dmu'){dm.u=DM_U[t.value]?t.value:'N';dmPintar();return true}
   if(t.id=='dmi'){dm.izq=t.value.trim();dmPintar();return true}

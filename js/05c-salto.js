@@ -13,8 +13,8 @@ sj.fps=sjRecordado()||240;
 let sje=null;   // borrador (solo en memoria) del salto guardado que se está corrigiendo: {id,date,tipo,fps,fd,fa,fc,fi,cajon,note} con los campos como texto; null = no se edita ninguno
 
 const sjFr=(x,d=1)=>(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
-const sjEnt=v=>{const n=Number(v);return v!==''&&v!=null&&Number.isInteger(n)&&n>=0&&n<=10000000?n:null};
-const sjFps=v=>{const n=Number(String(v).replace(',','.'));return Number.isFinite(n)&&n>=1&&n<=2000?n:null};
+const sjEnt=v=>{const n=numEst(v);return n!=null&&Number.isInteger(n)&&n>=0&&n<=10000000?n:null};
+const sjFps=v=>{const n=numEst(v);return n!=null&&n>=1&&n<=2000?n:null};
 // Lee la cabecera del archivo (.mov/.mp4) SIN cargarlo entero: cuántos fotogramas tiene el vídeo y cuánto dura el SONIDO.
 // El sonido siempre va en tiempo real aunque el vídeo venga ralentizado, así que fotogramas / duración del sonido = fotogramas por segundo a los que se grabó.
 async function sjCabecera(f){
@@ -60,7 +60,7 @@ const sjRSI=(h,tc)=>sjPos(h)&&sjPos(tc)?h/tc:null;                         // RS
 const sjRSIm=(h,ti)=>sjPos(h)&&sjPos(ti)?h/ti:null;                        // RSI-mod (m/s) = altura del CMJ (m) / tiempo hasta el despegue (s)
 const sjDRI=(h,caida,tc)=>sjPos(h)&&sjPos(caida)&&sjPos(tc)?(h+caida)/(SJ_G*tc*tc):null;   // DRI = (altura + altura de caída) / (g·tc²), SIN factor ½
 const sjCajTxt=x=>sjFr(x,Number.isInteger(x)?0:1)+' cm';
-const sjCaj=v=>{const n=Number(String(v).replace(',','.').trim());return String(v).trim()!==''&&Number.isFinite(n)&&n>0&&n<=200?Math.round(n*10)/10:null};   // altura del cajón (cm): solo si el usuario la ha escrito o elegido
+const sjCaj=v=>{const n=numEst(v);return n!=null&&n>0&&n<=200?Math.round(n*10)/10:null};   // altura del cajón (cm): solo si el usuario la ha escrito o elegido
 // Cálculos a partir de las marcas. Altura por tiempo de vuelo: h = g·t²/8 (t = fotogramas de vuelo / fotogramas por segundo).
 // Marcas: fd despegue, fa aterrizaje; Drop jump: fc contacto inicial (+ cajón en cm, opcional); CMJ: fi inicio del contramovimiento (opcional).
 function sjRes(s){
@@ -396,6 +396,7 @@ function sjAccion(a,b){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(sje.date||'')||sje.date>today()){flash('Revisa la fecha: no puede estar vacía ni ser futura');return true}
     if(d.fps==null){flash('Los fotogramas por segundo deben ser un número');return true}
     if(sje.fd.trim()!==''&&d.fd==null||sje.fa.trim()!==''&&d.fa==null||sje.fc.trim()!==''&&d.fc==null||sje.fi.trim()!==''&&d.fi==null){flash('Los fotogramas deben ser números enteros (0 o más)');return true}
+    if(d.tipo=='Drop jump'&&sje.cajon.trim()!==''&&d.cajon==null){flash('La altura del cajón no es un número válido (mayor que 0 y hasta 200 cm)');return true}
     if(!r.ok){flash(r.msg||'Faltan marcas');return true}
     if(r.err){flash(r.msg);return true}
     if(d.tipo=='Drop jump'&&(d.fc==null||r.tc==null)){flash('Escribe el fotograma de contacto inicial');return true}
@@ -408,6 +409,10 @@ function sjAccion(a,b){
   if(a=='sjdel2'){sj.del='';const i=(c.saltos||[]).findIndex(s=>s.id==b.dataset.id);if(i<0){sjListasPintar();return true}if(sje&&sje.id==b.dataset.id)sje=null;c.saltos.splice(i,1);if(!c.saltos.length)delete c.saltos;save();sjListasPintar();flash('Salto eliminado');return true}
   if(a=='sjsave'){
     if(sj.url&&!sj.conf){flash('Elige primero los fotogramas por segundo');return true}
+    // Campos de texto con algo escrito que no es un número válido: no se guarda y se avisa (lo escrito se queda en su campo para corregirlo)
+    const raw=id=>{const e=$('#'+id);return e?String(e.value).trim():''};
+    if(raw('sjfps')!==''&&sjFps(raw('sjfps'))==null){flash('Los fotogramas por segundo de «Otro valor» no son un número válido (de 1 a 2000)');return true}
+    if(sj.tipo=='Drop jump'&&raw('sjcaj')!==''&&sjCaj(raw('sjcaj'))==null){flash('La altura del cajón no es un número válido (mayor que 0 y hasta 200 cm)');return true}
     const r=sjRes(sj);if(!r.ok){flash(r.msg||'Faltan marcas');return true}
     if(r.err){flash(r.msg);return true}
     if(sj.tipo=='Drop jump'&&sj.fc==null){flash('Marca el contacto inicial');return true}
@@ -433,7 +438,7 @@ function sjInput(t){
   if(t.id=='sjcmp'){sj.cmp=t.value;sjListasPintar();return true}
   if(t.id=='sjnote'){sj.note=t.value;return true}
   if(t.id=='sjr'){sjIr(+t.value);return true}
-  const m=/^sjm-(fd|fa|fc|fi)$/.exec(t.id);if(m){sj[m[1]]=sjEnt(t.value.trim());sjPintar();return true}
+  const m=/^sjm-(fd|fa|fc|fi)$/.exec(t.id);if(m){const v=t.value.trim();sj[m[1]]=sjEnt(v);if(v!==''&&sj[m[1]]==null)flash('El fotograma debe ser un número entero (0 o más)');sjPintar();return true}
   return false}
 // Flechas del teclado (ordenador): fotograma a fotograma
 document.addEventListener('keydown',ev=>{if(typeof tab=='undefined'||tab!='cli'||!tstAqui()||tstOn!='salto'||!sj.url)return;const t=ev.target&&ev.target.tagName;if(t=='INPUT'||t=='SELECT'||t=='TEXTAREA')return;
