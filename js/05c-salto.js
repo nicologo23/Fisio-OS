@@ -10,6 +10,7 @@ const sjRecordado=()=>{try{const n=Number(localStorage.getItem('plan_sjfps'));re
 const sjGuardaFps=n=>{try{localStorage.setItem('plan_sjfps',String(n))}catch(e){}};
 let sj={conf:false,c:'',url:'',name:'',est:'',ok:false,cabOk:null,meta:false,id:0,auto:null,dt:0,irr:false,n:0,fps:240,tipo:'CMJ',date:'',fd:null,fa:null,fc:null,fi:null,cajon:null,note:'',dur:0,real:null,err:'',del:'',cmp:'',les:''};
 sj.fps=sjRecordado()||240;
+let sje=null;   // borrador (solo en memoria) del salto guardado que se está corrigiendo: {id,date,tipo,fps,fd,fa,fc,fi,cajon,note} con los campos como texto; null = no se edita ninguno
 
 const sjFr=(x,d=1)=>(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sjEnt=v=>{const n=Number(v);return v!==''&&v!=null&&Number.isInteger(n)&&n>=0&&n<=10000000?n:null};
@@ -150,7 +151,7 @@ const SJ_INFO={
   rsim:{n:'Reactive Strength Index modificado',a:'RSI-mod',u:'m/s',d:'Relaciona la altura alcanzada en el CMJ con el tiempo que necesita el deportista para ejecutar el contramovimiento y despegar. Permite detectar cambios en la estrategia de salto incluso cuando la altura alcanzada permanece constante.',e:'Tiempo hasta el despegue = (fotograma de despegue − fotograma de inicio del contramovimiento) / FPS · RSI-mod = altura del CMJ (m) / tiempo hasta el despegue (s)',acl:'No es una medida directa de la tasa de producción de fuerza (RFD). El inicio del contramovimiento es el primer fotograma con movimiento descendente desde la posición inicial estática, no el de máxima flexión.'},
   dri:{n:'Dynamic Rebound Index (estimado)',a:'DRI',u:'sin unidad',d:'Índice de rendimiento reactivo que incorpora la demanda de la caída previa al rebote, la altura alcanzada y el tiempo de contacto al cuadrado.',e:'DRI = (altura del salto + altura de caída) / (g × tiempo de contacto²) · alturas en m, tiempo en s, g = 9,81 m/s² · sin factor ½',acl:'Sin plataforma de fuerzas se usa la altura nominal del cajón como altura de caída, sin correcciones: por eso se llama «DRI estimado». Hoy no hay baremos poblacionales validados. Al estar el contacto elevado al cuadrado, el índice es más sensible tanto a cambios reales como a errores al elegir fotogramas; no se afirma que sea más fiable ni más reproducible que el RSI.'}};
 
-function sjAjustar(c){if(sj.c!=c.id){sjSoltar();sj.c=c.id;sj.date=today();sj.tipo='CMJ';sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;sj.note='';sj.del='';sj.cmp='';sj.les=''}if(!sj.date)sj.date=today()}
+function sjAjustar(c){if(sj.c!=c.id){sje=null;sjSoltar();sj.c=c.id;sj.date=today();sj.tipo='CMJ';sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;sj.note='';sj.del='';sj.cmp='';sj.les=''}if(!sj.date)sj.date=today()}
 function sjSoltar(){if(sj.url){try{URL.revokeObjectURL(sj.url)}catch(e){}}sj.url='';sj.name='';sj.est='';sj.ok=false;clearTimeout(sj.tm);sj.medido=false;sj.cabOk=null;sj.meta=false;sj.dt=0;sj.irr=false;sj.auto=null;sj.conf=false;sj.id++;sj.n=0;sj.dur=0;sj.real=null;sj.err=''}
 const sjV=()=>$('#sjv');
 // Dos relojes distintos: la LÍNEA DE TIEMPO DEL VÍDEO (sj.dt = segundos del vídeo entre un fotograma y el siguiente, medido) y el TIEMPO REAL
@@ -245,7 +246,35 @@ function sjListaHTML(c){
     const det=[esc(fmtC(s.date)||s.date),r.ok?'vuelo '+ms(r.t*1000):'sin resultado',sjFr(s.fps,0)+' fps'];
     if(r.tc!=null){det.push('contacto '+ms(r.tcms),'RSI '+sjFr(r.rsi,2)+' m/s');if(r.dri!=null)det.push('DRI estimado '+sjFr(r.dri,2))}
     if(r.rsim!=null)det.push('hasta el despegue '+ms(r.tims),'RSI-mod '+sjFr(r.rsim,2)+' m/s');
-    return`<li><div class="sjla"><b>${r.ok?sjFr(r.h)+' cm':'—'}</b> <span class="sjtp">${esc(s.tipo)}${s.tipo=='Drop jump'&&sjPos(s.cajon)?' · cajón '+esc(sjCajTxt(s.cajon)):''}</span>${x&&x.nt>1?` <span class="mut sjsub">intento ${x.n} de ${x.nt}</span>`:''}<div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'salto',s)}</div>${s.id==sj.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="sjdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="sjdelx">No</button></div>`:`<button class="chip" data-a="sjdel" data-id="${esc(s.id)}" aria-label="Eliminar salto">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
+    if(sje&&sje.id==s.id)return`<li class="sjedli">${sjEdHTML()}</li>`;
+    return`<li><div class="sjla"><b>${r.ok?sjFr(r.h)+' cm':'—'}</b> <span class="sjtp">${esc(s.tipo)}${s.tipo=='Drop jump'&&sjPos(s.cajon)?' · cajón '+esc(sjCajTxt(s.cajon)):''}</span>${x&&x.nt>1?` <span class="mut sjsub">intento ${x.n} de ${x.nt}</span>`:''}<div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'salto',s)}</div>${s.id==sj.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="sjdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="sjdelx">No</button></div>`:`<span class="sjbt"><button class="chip" data-a="sjedit" data-id="${esc(s.id)}" aria-label="Editar salto" title="Editar">${ic('edit',18)}</button><button class="chip" data-a="sjdel" data-id="${esc(s.id)}" aria-label="Eliminar salto">${ic('trash',18)}</button></span>`}</li>`}).join('')}</ul>`}
+// ---- Corregir un salto ya guardado (sin vídeo): se editan los números guardados y se ve el resultado en vivo; «Guardar cambios» escribe en el mismo registro (id y lesión se conservan)
+const sjEdRec=d=>({fps:sjFps(d.fps),fd:sjEnt(String(d.fd).trim()),fa:sjEnt(String(d.fa).trim()),fc:sjEnt(String(d.fc).trim()),fi:sjEnt(String(d.fi).trim()),cajon:sjCaj(d.cajon),tipo:d.tipo});
+function sjEdResHTML(){
+  if(!sje)return'';const r=sjRes(sjEdRec(sje));
+  if(!r.ok)return`<p class="mut pcn sjhint">${esc(r.msg||'Revisa los datos.')}</p>`;
+  let h=`<div class="sjrs"><div><span class="mut">Altura</span><b>${sjFr(r.h)} cm</b></div><div><span class="mut">Tiempo de vuelo</span><b>${sjFr(r.t,3)} s</b><small>${r.fv} fotogramas</small></div>`
+    +(r.tc!=null?`<div><span class="mut">Contacto</span><b>${sjFr(r.tcms,0)} ms</b></div><div><span class="mut">RSI</span><b>${sjFr(r.rsi,2)} m/s</b></div>`+(r.dri!=null?`<div><span class="mut">DRI estimado</span><b>${sjFr(r.dri,2)}</b></div>`:''):'')
+    +(r.rsim!=null?`<div><span class="mut">RSI-mod</span><b>${sjFr(r.rsim,2)} m/s</b></div>`:'')+`</div>`;
+  if(r.h>70||r.h<3||r.t<0.2||r.t>0.75)h+=`<p class="sjw">⚠ ${sjFr(r.h)} cm (${sjFr(r.t,3)} s en el aire) es poco creíble para un salto. Revisa los fotogramas y los fotogramas por segundo.</p>`;
+  if(r.msg)h+=`<p class="${r.err?'sjw':'mut pcn sjhint'}">${esc(r.msg)}</p>`;
+  return h}
+function sjEdHTML(){
+  const d=sje,dj=d.tipo=='Drop jump',cm=d.tipo=='CMJ',f=(id,t,v,ph)=>`<label class="lb">${t}<input id="sjed-${id}" inputmode="numeric" autocomplete="off" placeholder="${ph||''}" value="${esc(v)}"></label>`;
+  return`<div class="sjedp"><b>Editar salto guardado</b>
+  <div class="sjpar"><label class="lb">Fecha<input id="sjed-date" type="date" max="${today()}" value="${esc(d.date)}"></label><label class="lb">Tipo de salto<select id="sjed-tipo">${SJ_TIPOS.map(t=>`<option${t==d.tipo?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
+  <div class="sjpar">${f('fps','Fotogramas por segundo',d.fps)}${f('fd','Fotograma de despegue',d.fd)}${f('fa','Fotograma de aterrizaje',d.fa)}</div>
+  ${dj||cm?`<div class="sjpar">${dj?f('fc','Contacto inicial',d.fc)+`<label class="lb">Altura del cajón (cm)<input id="sjed-cajon" inputmode="decimal" autocomplete="off" placeholder="Sin indicar" value="${esc(d.cajon)}"></label>`:f('fi','Inicio del contramovimiento (opcional)',d.fi)}</div>`:''}
+  <label class="lb sjnl">Nota (opcional)<input id="sjed-note" maxlength="200" autocomplete="off" value="${esc(d.note)}"></label>
+  <div id="sjed-res">${sjEdResHTML()}</div>
+  <div class="row sjgd"><button class="pri" data-a="sjedsave">Guardar cambios</button><button class="chip" data-a="sjedx">Cancelar</button></div>
+  <p class="mut sjhint">Se conserva su lesión vinculada. Los valores se corrigen a mano: aquí no hace falta el vídeo.</p></div>`}
+function sjEdInput(t){
+  if(!sje)return true;const k=t.id.slice(5);
+  if(!['date','tipo','fps','fd','fa','fc','fi','cajon','note'].includes(k))return true;
+  sje[k]=t.value;
+  if(k=='tipo'){sjListasPintar();return true}   // cambian los campos que se ven (contacto/cajón o contramovimiento)
+  const e=$('#sjed-res');if(e)e.innerHTML=sjEdResHTML();return true}
 // ---- Comentarios descriptivos de los índices con tiempo (RSI, RSI-mod, DRI): un único intento, comparado con el intento comparable anterior ----
 function sjTxtRSI(a,p){const r=a.r,F=[],ms=sjFr(r.tcms,0);
   F.push(r.tcms<250?`Contacto de ${ms} ms: breve, compatible con una tarea reactiva rápida según la clasificación convencional.`:`Contacto de ${ms} ms: mayor tiempo disponible para generar impulso. Valorar la estrategia de rebote.`);
@@ -358,9 +387,25 @@ function sjAccion(a,b){
   if(a=='sjg'){const n=sj[b.dataset.v];if(n!=null)sjIr(n);return true}
   if(a=='sjx'){sjSoltar();sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;render();return true}
   // Confirmación dentro de la pantalla (no confirm(): hay entornos, como la vista previa o algunas PWA, que lo bloquean sin avisar)
+  if(a=='sjedit'){const s=(c.saltos||[]).find(x=>x.id==b.dataset.id);if(!s)return true;const tx=v=>v==null?'':String(v).replace('.',',');
+    sje={id:s.id,date:s.date||today(),tipo:SJ_TIPOS.includes(s.tipo)?s.tipo:'Otro',fps:tx(s.fps),fd:tx(s.fd),fa:tx(s.fa),fc:tx(s.fc),fi:tx(s.fi),cajon:tx(s.cajon),note:s.note||''};sj.del='';sjListasPintar();return true}
+  if(a=='sjedx'){sje=null;sjListasPintar();return true}   // descarta el borrador: el salto guardado no se ha tocado
+  if(a=='sjedsave'){
+    if(!sje)return true;const e=(c.saltos||[]).find(x=>x.id==sje.id);if(!e){sje=null;sjListasPintar();flash('Ese salto ya no existe');return true}
+    const d=sjEdRec(sje),r=sjRes(d);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(sje.date||'')||sje.date>today()){flash('Revisa la fecha: no puede estar vacía ni ser futura');return true}
+    if(d.fps==null){flash('Los fotogramas por segundo deben ser un número');return true}
+    if(sje.fd.trim()!==''&&d.fd==null||sje.fa.trim()!==''&&d.fa==null||sje.fc.trim()!==''&&d.fc==null||sje.fi.trim()!==''&&d.fi==null){flash('Los fotogramas deben ser números enteros (0 o más)');return true}
+    if(!r.ok){flash(r.msg||'Faltan marcas');return true}
+    if(r.err){flash(r.msg);return true}
+    if(d.tipo=='Drop jump'&&(d.fc==null||r.tc==null)){flash('Escribe el fotograma de contacto inicial');return true}
+    const poner=(k,v)=>{if(v==null||v==='')delete e[k];else e[k]=v};
+    e.date=sje.date;e.tipo=d.tipo;e.fps=d.fps;e.fd=d.fd;e.fa=d.fa;
+    poner('fc',d.tipo=='Drop jump'?d.fc:null);poner('cajon',d.tipo=='Drop jump'&&sjPos(d.cajon)?d.cajon:null);poner('fi',d.tipo=='CMJ'?d.fi:null);poner('note',sje.note.trim());
+    sje=null;save();sjListasPintar();flash('Cambios guardados: '+sjFr(r.h)+' cm');return true}
   if(a=='sjdel'){sj.del=b.dataset.id;sjListasPintar();return true}
   if(a=='sjdelx'){sj.del='';sjListasPintar();return true}
-  if(a=='sjdel2'){sj.del='';const i=(c.saltos||[]).findIndex(s=>s.id==b.dataset.id);if(i<0){sjListasPintar();return true}c.saltos.splice(i,1);if(!c.saltos.length)delete c.saltos;save();sjListasPintar();flash('Salto eliminado');return true}
+  if(a=='sjdel2'){sj.del='';const i=(c.saltos||[]).findIndex(s=>s.id==b.dataset.id);if(i<0){sjListasPintar();return true}if(sje&&sje.id==b.dataset.id)sje=null;c.saltos.splice(i,1);if(!c.saltos.length)delete c.saltos;save();sjListasPintar();flash('Salto eliminado');return true}
   if(a=='sjsave'){
     if(sj.url&&!sj.conf){flash('Elige primero los fotogramas por segundo');return true}
     const r=sjRes(sj);if(!r.ok){flash(r.msg||'Faltan marcas');return true}
@@ -379,6 +424,7 @@ function sjAccion(a,b){
   return false}
 function sjInput(t){
   if(!t||!t.id)return false;
+  if(t.id.slice(0,5)=='sjed-')return sjEdInput(t);
   if(t.id=='sjf'){const f=t.files&&t.files[0];if(!f)return true;sjSoltar();sj.url=URL.createObjectURL(f);sj.name=f.name;sj.n=0;sj.fd=sj.fa=sj.fc=sj.fi=null;sj.cajon=null;sj.est='Cargando «'+f.name+'» ('+sjFr((f.size||0)/1048576,1)+' MB)…';render();sjEsperar();sjLeer(f,sj.id);return true}
   if(t.id=='sjfps'){const n=sjFps(t.value);if(n){sj.fps=n;sj.conf=true;sjGuardaFps(n);const e=$('#sjfc .segc');if(e)e.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.v==n));sjIr(sj.n);if(sj.meta)sjInforme()}return true}
   if(t.id=='sjtipo'){sj.tipo=t.value;if(sj.tipo!='Drop jump'){sj.fc=null;sj.cajon=null}if(sj.tipo!='CMJ')sj.fi=null;sjCajPintar();sjPintar();return true}

@@ -14,7 +14,7 @@ const DM_GESTOS=['Extensión','Flexión','Flexión horizontal','Extensión horiz
 const DM_SEG=['Cuello','Hombro','Codo','Muñeca','Tronco','Cadera','Rodilla','Tobillo'];
 const DM_POS=['Decúbito supino','Decúbito prono','Sentado','Decúbito lateral','Bipedestación'];
 const DM_ASIM=10;   // umbral GENERAL por defecto: asimetría igual o superior a este % se marca en rojo (criterio del usuario, no un punto de corte validado). Editable en Ajustes y, opcional, por protocolo
-let dm={c:'',gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:'',note:'',del:'',les:''};
+let dm={c:'',gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:'',note:'',del:'',les:'',edit:''};   // edit = id del test guardado que se está corrigiendo ('' = test nuevo)
 
 // ---- Cálculos puros (sin redondear; null si falta un dato o el denominador no vale) ----
 const dmNum=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)&&n>=0&&n<=100000?n:null};   // un 0 medido es un valor válido (no es «sin dato»)
@@ -54,7 +54,7 @@ const dmDe=c=>(c.dinamos||[]).map((r,i)=>[r,i]).sort((a,b)=>(b[0].date||'').loca
 function dmProtos(c){const v=new Set(),L=[];dmDe(c).forEach(r=>{const k=dmClave(r);if(!v.has(k)&&r.gesto){v.add(k);L.push({g:r.gesto,s:r.seg||'',a:r.ang!=null?String(r.ang).replace('.',','):'',c:r.cuerpo||'',t:dmProto(r)})}});return L.slice(0,6)}
 const dmPesoFicha=c=>{const n=paNum(c.weight,1,400);return n==null?'':String(n).replace('.',',')};
 function dmAjustar(c){
-  if(dm.c!=c.id){dm={c:c.id,gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:today(),note:'',del:'',les:''}}
+  if(dm.c!=c.id){dm={c:c.id,gesto:'',seg:'',ang:'',cuerpo:'',u:'N',izq:'',der:'',peso:'',pesoEd:false,date:today(),note:'',del:'',les:'',edit:''}}
   if(!dm.date)dm.date=today();
   if(!dm.pesoEd)dm.peso=dmPesoFicha(c)}
 
@@ -71,7 +71,7 @@ function dmListaHTML(c){
     const det=[lado('Izq',s.izq,r.ri),lado('Der',s.der,r.rd)].filter(Boolean);
     if(r.asim!=null)det.push('<span>asimetría <b>'+dmAsimHTML(r.asim,dmClave(s))+'</b>'+(r.debil?' (más débil: '+r.debil+')':'')+'</span>');
     if(r.pe!=null)det.push('peso '+dmFr(r.pe)+' kg');else det.push('sin peso');
-    return`<li><div class="sjla"><b>${esc(dmProto(s)||'—')}</b> <span class="mut sjsub">${esc(fmtC(s.date)||s.date)}</span><div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'dinamo',s)}</div>${s.id==dm.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="dmdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="dmdelx">No</button></div>`:`<button class="chip" data-a="dmdel" data-id="${esc(s.id)}" aria-label="Eliminar test">${ic('trash',18)}</button>`}</li>`}).join('')}</ul>`}
+    return`<li${s.id==dm.edit?' class="sjed"':''}><div class="sjla"><b>${esc(dmProto(s)||'—')}</b>${s.id==dm.edit?' <span class="mut sjsub">(editándose arriba)</span>':''} <span class="mut sjsub">${esc(fmtC(s.date)||s.date)}</span><div class="mut sjsub">${det.join(' · ')}</div>${s.note?`<div class="sjnt">${esc(s.note)}</div>`:''}${tsFilaHTML(c,'dinamo',s)}</div>${s.id==dm.del?`<div class="sjdq"><span>¿Eliminar?</span><button class="chip sjbad" data-a="dmdel2" data-id="${esc(s.id)}">Sí, eliminar</button><button class="chip" data-a="dmdelx">No</button></div>`:`<span class="sjbt"><button class="chip" data-a="dmedit" data-id="${esc(s.id)}" aria-label="Editar test" title="Editar">${ic('edit',18)}</button><button class="chip" data-a="dmdel" data-id="${esc(s.id)}" aria-label="Eliminar test">${ic('trash',18)}</button></span>`}</li>`}).join('')}</ul>`}
 const dmChips=(k,L,cur)=>`<div class="row dmch" data-k="${k}" role="group">${L.map(x=>`<button type="button" class="chip${x==cur?' on':''}" aria-pressed="${x==cur}" data-a="dmsel" data-k="${k}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 function dmUmbHTML(){
   const r={gesto:dm.gesto,seg:dm.seg,ang:dm.ang,cuerpo:dm.cuerpo};if(!dm.gesto||!dm.seg)return'';
@@ -84,9 +84,9 @@ function dmAjustesHTML(){
   return`<div class="card"><b>Dinamometría</b><label class="lb sjnl">Umbral general de asimetría (%)<input id="dmug" inputmode="decimal" autocomplete="off" value="${esc(String(dmUmbG()).replace('.',','))}"></label><div class="mut s">Cuando la asimetría iguala o supera este valor, el número se marca en rojo (por defecto, ${DM_ASIM} %). Es un criterio tuyo, no un punto de corte validado. Si lo borras, vuelve al ${DM_ASIM} %.</div>${P.length?`<div class="lb">Umbrales propios de protocolo</div><ul class="sjl">${P.map(([k,v])=>`<li><div class="sjla"><b>${esc(v.t||k)}</b> <span class="mut sjsub">${esc(dmFr(dmUm(v.u)))} %</span></div><button class="chip" data-a="dmuq" data-k="${esc(k)}">Quitar</button></li>`).join('')}</ul>`:'<div class="mut s">Puedes poner un umbral distinto a un protocolo concreto desde la pantalla del test (Tests → Dinamometría).</div>'}</div>`}
 function paDinamo(c){
   dmAjustar(c);
-  const P=dmProtos(c),cmp=P.length?`<div class="lb">Repetir un test anterior</div><div class="row dmpr">${P.map((p,i)=>`<button class="chip" data-a="dmpr" data-i="${i}">${esc(p.t)}</button>`).join('')}</div>`:'';
-  return`<div class="card pcd sjc"><div class="pct">${ic('pulse',20)}<b>Nuevo test de fuerza</b></div>
-  <p class="mut pcn">Mide con tu dinamómetro y escribe aquí el valor. La app calcula la fuerza relativa al peso y la asimetría entre los dos lados.</p>
+  const P=dm.edit?[]:dmProtos(c),cmp=P.length?`<div class="lb">Repetir un test anterior</div><div class="row dmpr">${P.map((p,i)=>`<button class="chip" data-a="dmpr" data-i="${i}">${esc(p.t)}</button>`).join('')}</div>`:'';
+  return`<div class="card pcd sjc"><div class="pct">${ic('pulse',20)}<b>${dm.edit?'Editar test guardado':'Nuevo test de fuerza'}</b></div>
+  <p class="mut pcn">${dm.edit?'Estás corrigiendo un test ya guardado: cambia lo que haga falta y pulsa «Guardar cambios». Se conserva su lesión vinculada. «Cancelar» lo deja como estaba.':'Mide con tu dinamómetro y escribe aquí el valor. La app calcula la fuerza relativa al peso y la asimetría entre los dos lados.'}</p>
   ${cmp}
   <div class="lb">Gesto que mides</div>${dmChips('gesto',DM_GESTOS,dm.gesto)}
   <div class="lb">Articulación</div>${dmChips('seg',DM_SEG,dm.seg)}
@@ -99,8 +99,8 @@ function paDinamo(c){
   <div id="dmres">${dmResHTML()}</div>
   <div id="dmumb">${dmUmbHTML()}</div>
   <label class="lb sjnl">Nota (opcional)<input id="dmnote" maxlength="200" autocomplete="off" value="${esc(dm.note)}"></label>
-  ${tsNuevoHTML(c,'dinamo',dm.les)}
-  <div class="row sjgd"><button class="pri" data-a="dmsave">Guardar test</button></div></div>
+  ${dm.edit?'':tsNuevoHTML(c,'dinamo',dm.les)}
+  <div class="row sjgd"><button class="pri" data-a="dmsave">${dm.edit?'Guardar cambios':'Guardar test'}</button>${dm.edit?'<button class="chip" data-a="dmeditx">Cancelar</button>':''}</div></div>
   <div class="card pcd"><div class="pct">${ic('clock',20)}<b>Tests guardados</b></div><div id="dmlist">${dmListaHTML(c)}</div></div>`}
 
 // ---- Acciones y campos ----
@@ -111,9 +111,14 @@ function dmAccion(a,b){
   if(a=='dmsel'){const k=b.dataset.k,v=b.dataset.v;if(!['gesto','seg','cuerpo'].includes(k))return true;dm[k]=dm[k]==v?'':v;   // volver a pulsar el elegido lo quita
     const g=document.querySelector('.dmch[data-k="'+k+'"]');if(g)g.querySelectorAll('.chip').forEach(x=>{const on=x.dataset.v==dm[k];x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});dmUmbPintar();return true}
   if(a=='dmpr'){const p=dmProtos(c)[+b.dataset.i];if(p){dm.gesto=p.g;dm.seg=p.s;dm.ang=p.a;dm.cuerpo=p.c;render()}return true}
+  if(a=='dmedit'){const r=(c.dinamos||[]).find(s=>s.id==b.dataset.id);if(!r)return true;
+    const tx=v=>v==null||v===''?'':String(v).replace('.',',');
+    dm={c:c.id,gesto:r.gesto||'',seg:r.seg||'',ang:r.ang!=null?tx(r.ang):'',cuerpo:r.cuerpo||'',u:DM_U[r.u]?r.u:'N',izq:tx(r.izq),der:tx(r.der),peso:tx(r.peso),pesoEd:true,date:r.date||today(),note:r.note||'',del:'',les:'',edit:r.id};
+    render();window.scrollTo(0,0);return true}
+  if(a=='dmeditx'){dm.edit='';dm.c='';render();return true}   // descarta el borrador: el test guardado no se ha tocado
   if(a=='dmdel'){dm.del=b.dataset.id;const e=$('#dmlist');if(e)e.innerHTML=dmListaHTML(c);return true}
   if(a=='dmdelx'){dm.del='';const e=$('#dmlist');if(e)e.innerHTML=dmListaHTML(c);return true}
-  if(a=='dmdel2'){dm.del='';const i=(c.dinamos||[]).findIndex(s=>s.id==b.dataset.id);if(i>=0){c.dinamos.splice(i,1);if(!c.dinamos.length)delete c.dinamos;save();flash('Test eliminado')}const e=$('#dmlist');if(e)e.innerHTML=dmListaHTML(c);return true}
+  if(a=='dmdel2'){dm.del='';const i=(c.dinamos||[]).findIndex(s=>s.id==b.dataset.id);const eraEd=dm.edit==b.dataset.id;if(eraEd){dm.edit='';dm.c=''}if(i>=0){c.dinamos.splice(i,1);if(!c.dinamos.length)delete c.dinamos;save();flash('Test eliminado')}if(eraEd){render();return true}const e=$('#dmlist');if(e)e.innerHTML=dmListaHTML(c);return true}
   if(a=='dmsave'){
     if(!dm.gesto){flash('Elige el gesto que mides');return true}if(!dm.seg){flash('Elige la articulación');return true}
     const ang=dm.ang.trim()===''?null:dmAng(dm.ang);if(dm.ang.trim()!==''&&ang==null){flash('Los grados deben ser un número entre 0 y 360');return true}
@@ -122,6 +127,12 @@ function dmAccion(a,b){
     if((dm.izq!==''&&i==null)||(dm.der!==''&&d==null)){flash('La fuerza debe ser un número igual o mayor que 0');return true}
     if(i==null&&d==null){flash('Escribe la fuerza de al menos un lado');return true}
     const pe=dmPesoOk(dm.peso);if(String(dm.peso).trim()!==''&&pe==null){flash('El peso debe estar entre 1 y 400 kg');return true}
+    if(dm.edit){   // corregir un test ya guardado: mismo registro (id y lesión vinculada se conservan); solo se cambia lo escrito
+      const e=(c.dinamos||[]).find(s=>s.id==dm.edit);if(!e){flash('Ese test ya no existe');dm.edit='';dm.c='';render();return true}
+      e.date=dm.date;e.gesto=dm.gesto;e.seg=dm.seg;e.u=dm.u;
+      const poner=(k,v)=>{if(v==null||v==='')delete e[k];else e[k]=v};
+      poner('ang',ang);poner('cuerpo',dm.cuerpo);poner('izq',i);poner('der',d);poner('peso',pe);poner('note',dm.note.trim());
+      save();dm.edit='';dm.c='';render();flash('Cambios guardados');return true}
     const r={id:uid('dm'),date:dm.date,gesto:dm.gesto,seg:dm.seg,u:dm.u};
     if(ang!=null)r.ang=ang;if(dm.cuerpo)r.cuerpo=dm.cuerpo;
     if(i!=null)r.izq=i;if(d!=null)r.der=d;if(pe!=null)r.peso=pe;if(dm.note.trim())r.note=dm.note.trim();
