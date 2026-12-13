@@ -1,5 +1,5 @@
 // Pestañas, render() y manejo de eventos (click / input / change)
-const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m'};   // campos del formulario «Nueva lesión» → borrador
+const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m',fns:'s'};   // campos del formulario «Nueva lesión» → borrador
 const V={hoy,lib,rut,sem,cli,grp,dat};
 function render(){nav();$('#app').innerHTML=V[tab]();ftlRest();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
@@ -23,7 +23,7 @@ else if(a=='reset'){delete st.ov[b.dataset.id];save();list()}
 else if(a=='tcat'){const id=b.dataset.id,e=byId(id),k=b.dataset.k,fl=k[0]=='@'?'j':'c',v=k[0]=='@'?k.slice(1):k,S=new Set(e[fl]||[]);S.has(v)?S.delete(v):S.add(v);st.ov[id]=Object.assign({},st.ov[id],{[fl]:[...S]});save();list()}
 else if(a=='tact'){const id=b.dataset.id,e=byId(id),S=new Set(e.a||[]),k=+b.dataset.k;S.has(k)?S.delete(k):S.add(k);st.ov[id]=Object.assign({},st.ov[id],{a:[...S]});save();list()}
 else if(a=='more'){lim+=60;list()}
-else if(a=='fnew'){const c=cc(),n=$('#fn')&&$('#fn').value.trim();if(!c||pnlOn!==c.id)return;if(!n){flash('Escribe la lesión o el motivo de consulta');return}const f={id:uid('f'),name:n,area:'',dx:'',type:$('#fnt').value,act:$('#fna').value,contact:$('#fnk').value,moment:$('#fnm').value,opened:$('#fnd').value||today(),entries:[]};lesIni(f,'Activa');cs_(c).push(f);delete fnlD[c.id];pnlOn=null;fAbre(f.id);render();window.scrollTo(0,0)}   // la lesión se crea en el paciente de la ficha y se abre
+else if(a=='fnew'){const c=cc(),n=$('#fn')&&$('#fn').value.trim();if(!c||pnlOn!==c.id)return;if(!n){flash('Escribe la lesión o el motivo de consulta');return}const f={id:uid('f'),name:n,area:'',dx:'',type:$('#fnt').value,act:$('#fna').value,contact:$('#fnk').value,moment:$('#fnm').value,opened:$('#fnd').value||today(),entries:[]};lesIni(f,$('#fns')?$('#fns').value:'Activa');cs_(c).push(f);delete fnlD[c.id];pnlOn=null;fAbre(f.id);render();window.scrollTo(0,0)}   // la lesión se crea en el paciente de la ficha y se abre
 else if(a=='fnewx'){const c=cc();if(c){delete fnlD[c.id];if(pnlOn===c.id)pnlOn=null}render()}
 else if(a=='fopen'||a=='fgo'){if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}
 else if(a=='fadd'){const f=fcase(),tx=$('#fx').value.trim(),pn=$('#fp').value,l=$('#ml').value.trim(),v=$('#mv').value,mm=fdraft.m.slice();if(!f)return;if(l||v!=='')mm.push({k:$('#mk').value,l,s:$('#ms').value,v,u:$('#mu').value});const er=anotValida(pn,tx,mm);if(er){flash(er);return}f.entries.push({id:uid('n'),n:Date.now(),date:$('#fd').value||today(),type:$('#ft').value,text:tx,pain:String(pn).trim(),meas:mm.map(m=>({k:m.k,l:String(m.l).trim(),s:m.s,v:+m.v,u:m.u}))});fdraft=newDraft();fsec.nueva=false;save();render();flash('Anotación guardada')}
@@ -47,6 +47,7 @@ else if(a=='fcdel'){const f=fcase();if(!f)return;if(delArm!='fc'+f.id){delArm='f
 else if(a=='ppdf'){const c=cc(),p=c.plans[i];pdfSave(specPlan(c,p),pdfName(c,p.name))}
 else if(a=='wpdf'){const c=cc(),w=cw(c)[i];pdfSave(specWeek(c,w),pdfName(c,w.name))}
 else if(a=='falta'){const f=fcase();if(!f)return;const cl=($('#fcl')&&$('#fcl').value)||today(),er=fFechasMal(f.opened,cl);if(er){flash(er);return}const er2=lesCambia(f,'Alta',cl);if(er2){flash(er2);return}falq=false;fsum='';save();render();flash('Lesión dada de alta')}
+else if(a=='fcamb'){const f=fcase();if(!f||!lesAbierta(f))return;const nv=lesId({status:b.dataset.s});if(nv=='Alta')return;const er=lesCambia(f,nv);if(er){flash(er);return}falq=false;save();render();flash(nv=='Seguimiento'?'Pasada a seguimiento':'Pasada a baja')}   // cambio directo Baja ↔ En seguimiento: sin confirmación, sin fecha ni anotación (la fecha y hora las pone el dispositivo)
 else if(a=='freopen'){const f=fcase();if(!f)return;const er2=lesCambia(f,'Activa');if(er2){flash(er2);return}fsum='';save();render();flash('Lesión reabierta')}
 else if(a=='gnew'){const n=$('#gn').value.trim();if(!n)return;const g={id:uid('g'),name:n,members:[]};st.groups.push(g);st.gsel=g.id;save();render()}
 else if(a=='gdel'){const g=curG();if(!g)return;if(delArm!='g'+g.id){delArm='g'+g.id;render();return}st.groups=st.groups.filter(x=>x.id!=g.id);st.gsel=null;delArm=null;save();render()}
@@ -121,7 +122,7 @@ else if(t.id=='cheight'){const c=cc();if(c){const n=paCm(t.value);if(String(t.va
 else if(t.id=='cgoal'){const c=cc();if(c){const v=t.value.trim();if(v)c.goal=v;else delete c.goal;save();paFichaPintar()}}
 else if(t.id=='cname'){const c=cc();if(c){const v=t.value.trim();if(v){c.name=v;save();paFichaPintar()}}}   // un nombre vacío no se guarda (se conserva el anterior)
 else if(t.id=='fd'||t.id=='ft'||t.id=='fp'||t.id=='fx'){snapDraft()}
-else if(FNL[t.id]&&cc()&&pnlOn===cc().id){(fnlD[cc().id]||(fnlD[cc().id]={n:'',d:today(),t:'',a:'',k:'',m:''}))[FNL[t.id]]=t.value}
+else if(FNL[t.id]&&cc()&&pnlOn===cc().id){(fnlD[cc().id]||(fnlD[cc().id]={n:'',d:today(),t:'',a:'',k:'',m:'',s:'Activa'}))[FNL[t.id]]=t.value}
 else if(t.id=='fsr'){fsrec=t.value}
 else if(t.id=='gnm'){curG().name=t.value;save()}
 else if(t.id=='fcn'){fcase().name=t.value;save()}
