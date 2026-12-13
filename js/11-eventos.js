@@ -39,6 +39,8 @@ else if(a=='feedit'){fe=b.dataset.id;const f=fcase(),e=f&&f.entries.find(x=>x.id
 else if(a=='emadd'){if(fed){fed.m.push({k:'Rango de movimiento',l:'',s:'',v:'',u:'°'});render()}}
 else if(a=='emrm'){if(fed){fed.m.splice(+b.dataset.i,1);render()}}
 else if(a=='ftst'){ftsOn=ftsOn==b.dataset.id?null:b.dataset.id;render()}
+else if(a=='fpin'){const f=fcase(),e=f&&f.entries.find(x=>x.id==b.dataset.id);if(!e)return;if(e.pin===true)delete e.pin;else e.pin=true;fmn=null;save();render()}   // fijar/desfijar: acción directa, solo la clave opcional `pin` de la propia anotación
+else if(a=='fpplg'){fpPlg=!fpPlg;render()}
 else if(a=='fmn'){fmn=fmn==b.dataset.id?null:b.dataset.id;delArm=null;render()}
 else if(a=='faltaq'){falq=!falq;render();if(falq)setTimeout(()=>{const i=$('#fcl');if(i)i.scrollIntoView({block:'center'})},40)}
 else if(a=='fecancel'){fe=null;fmn=null;fed=null;render()}

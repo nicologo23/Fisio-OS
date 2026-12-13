@@ -475,6 +475,32 @@ function crearNube() {
     await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesO');f.objs=[];delete f.objs;save()})()"); await P.flush(); await sync(P); await sync(Q);
     T('objetivos: al eliminar todos, la lesión vuelve a no tener la clave en los dos dispositivos', !('objs' in caso(P, 'lesO')) && !('objs' in caso(Q, 'lesO')) && norm(P.S()) == norm(Q.S()));
     T('objetivos: sin errores de JavaScript en ninguno de los dos', P.errs.length == 0 && Q.errs.length == 0);
+    // Anotaciones fijadas (v-54): clave opcional `pin` dentro de la propia anotación; viaja con ella, sin copia ni colección aparte
+    const ent = (D, lid, eid) => caso(D, lid).entries.find(x => x.id == eid), pins = (D, lid) => caso(D, lid).entries.filter(x => x.pin === true).map(x => x.id).sort().join(',');
+    await edit(P, "st.clients[0].cases.push({id:'lesF',name:'Lesión fijadas',status:'Activa',opened:'2026-12-01',zones:[],entries:[{id:'ef1',n:1,date:'2026-12-02',type:'Evaluación',text:'Una',pain:'',meas:[]},{id:'ef2',n:2,date:'2026-12-03',type:'Tratamiento',text:'Dos',pain:'',meas:[]},{id:'ef3',n:3,date:'2026-12-04',type:'Nota',text:'Tres',pain:'',meas:[]}]});save()"); await P.flush(); await sync(P); await sync(Q);
+    T('fijadas: una anotación sin fijar no tiene la clave en ninguno de los dos dispositivos', caso(P, 'lesF').entries.every(x => !('pin' in x)) && caso(Q, 'lesF').entries.every(x => !('pin' in x)));
+    await edit(P, "(()=>{const f=st.clients[0].cases.find(x=>x.id=='lesF');f.entries.find(x=>x.id=='ef1').pin=true;f.entries.find(x=>x.id=='ef3').pin=true;save()})()"); await P.flush(); await sync(P); await sync(Q);
+    T('fijadas: la fijación llega al otro dispositivo dentro de la propia anotación (sin copias)', pins(Q, 'lesF') == 'ef1,ef3' && caso(Q, 'lesF').entries.length == 3 && ent(Q, 'lesF', 'ef2').pin === undefined);
+    await sync(Q); await sync(P);
+    T('fijadas: sincronizar de nuevo no duplica nada y P y Q quedan idénticos', caso(P, 'lesF').entries.length == 3 && caso(Q, 'lesF').entries.length == 3 && norm(P.S()) == norm(Q.S()));
+    await edit(Q, "(()=>{const e=st.clients[0].cases.find(x=>x.id=='lesF').entries.find(x=>x.id=='ef1');e.text='Una (editada)';save()})()"); await Q.flush(); await sync(Q); await sync(P);
+    T('fijadas: editar el contenido de una anotación fijada en otro dispositivo conserva la fijación y el id', ent(P, 'lesF', 'ef1').text == 'Una (editada)' && ent(P, 'lesF', 'ef1').pin === true && caso(P, 'lesF').entries.length == 3);
+    await edit(Q, "(()=>{const e=st.clients[0].cases.find(x=>x.id=='lesF').entries.find(x=>x.id=='ef3');delete e.pin;save()})()"); await Q.flush(); await sync(Q); await sync(P);
+    T('fijadas: desfijar en un dispositivo quita la clave también en el otro (la anotación sigue)', pins(P, 'lesF') == 'ef1' && !('pin' in ent(P, 'lesF', 'ef3')) && ent(P, 'lesF', 'ef3').text == 'Tres');
+    // sin conexión
+    nube2.sinRed = true;
+    await edit(P, "(()=>{const e=st.clients[0].cases.find(x=>x.id=='lesF').entries.find(x=>x.id=='ef2');e.pin=true;save()})()"); await P.flush(); await sync(P);
+    T('fijadas: sin conexión se fija en el dispositivo (pendiente de sincronizar, sin errores)', ent(P, 'lesF', 'ef2').pin === true && pend(P) >= 1 && P.errs.length == 0 && ent(Q, 'lesF', 'ef2').pin === undefined);
+    nube2.sinRed = false; await sync(P); await sync(Q);
+    T('fijadas: al volver la red llega al otro dispositivo, sin duplicados', pins(Q, 'lesF') == 'ef1,ef2' && caso(Q, 'lesF').entries.length == 3 && norm(P.S()) == norm(Q.S()));
+    // conflicto: se fija en uno y se edita en otro a la vez (mismo registro)
+    const cF0 = (P.S().conflicts || []).length + (Q.S().conflicts || []).length;
+    await edit(P, "(()=>{const e=st.clients[0].cases.find(x=>x.id=='lesF').entries.find(x=>x.id=='ef3');e.pin=true;save()})()");
+    await edit(Q, "(()=>{const e=st.clients[0].cases.find(x=>x.id=='lesF').entries.find(x=>x.id=='ef3');e.text='Tres (editada en Q)';save()})()");
+    await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);
+    T('fijadas: cambio simultáneo en dos dispositivos: los dos acaban idénticos, sin duplicar y con la otra versión como conflicto', norm(P.S()) == norm(Q.S()) && caso(P, 'lesF').entries.length == 3 && new Set(caso(P, 'lesF').entries.map(x => x.id)).size == 3 && (P.S().conflicts || []).length + (Q.S().conflicts || []).length > cF0);
+    T('fijadas: la versión ganadora es una anotación válida (id, texto y `pin` solo si es true)', caso(P, 'lesF').entries.every(x => x.id && typeof x.text == 'string' && (!('pin' in x) || x.pin === true)));
+    T('fijadas: sin errores de JavaScript en ninguno de los dos', P.errs.length == 0 && Q.errs.length == 0);
   }
   [P, Q].forEach(D => D.close());
   [A, B, Dv, X, Y, Z, W].forEach(D => D.close());
