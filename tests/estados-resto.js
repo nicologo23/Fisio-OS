@@ -69,9 +69,9 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S }) => {
   T('informe: por paciente baja/seg/act coherentes', R.per.every(p => p.baja + p.seg == p.act));
   const sent = ev("grpSent(grpReport(st.groups.find(g=>g.id=='gE')))").join(' ');
   T('frase resumen: «N abiertas (B en baja · S en seguimiento) · M con alta»', /6 abiertas \(2 en baja · 4 en seguimiento\)/.test(sent) && /2 con alta/.test(sent));
-  tab('grp'); ev("st.gsel='gE';render()");
+  tab('grp'); clk('[data-a=infgo][data-v=gest]'); ev("st.gsel='gE';render()");
   const g = txt('#app');
-  T('pantalla Grupos: columnas En baja / En seguimiento, sección «Lesiones abiertas» y barras de gravedad', /En baja/.test(g) && /En seguimiento/.test(g) && /Lesiones abiertas/.test(g));
+  T('Informes › Gestionar grupos (pantalla de Grupos de siempre): columnas En baja / En seguimiento, sección «Lesiones abiertas» y barras de gravedad', /En baja/.test(g) && /En seguimiento/.test(g) && /Lesiones abiertas/.test(g));
   try {
     const r = await w.eval(`(async()=>{PDFX.png=async()=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';const e=await buildGroupPDF(grpReport(st.groups.find(g=>g.id=='gE')));return e.getNumberOfPages()+':'+e.output('arraybuffer').byteLength})()`);
     T('PDF de grupo con los tres estados se genera sin error', +r.split(':')[0] >= 1 && +r.split(':')[1] > 2000);

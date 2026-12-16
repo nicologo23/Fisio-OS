@@ -22,7 +22,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const est = () => S().clients.find(c => c.id == 'k2').cases.find(f => f.name == 'Test rodilla').status;
   clk('[data-a=faltaq]'); clk('[data-a=falta]'); T('dar de alta', est() == 'Alta');
   clk('[data-a=freopen]'); T('reabrir', est() == 'Activa');
-  tab('grp'); T('grupo con resumen', /Resumen/.test(app()));
+  tab('grp'); clk('[data-a=infgo][data-v=gest]'); T('Informes › Gestionar grupos: grupo con resumen', /Resumen/.test(app()));
   // PDFs (se prueba la construcción; guardar/compartir depende del navegador real)
   try {
     const r = await w.eval(`(async()=>{PDFX.png=async()=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';const c=st.clients.find(x=>x.id=='k1');const a=await buildPDF(specPlan(c,c.plans[0])),b=await buildPDF(specWeek(c,c.weeks[0])),g=st.groups[0],e=await buildGroupPDF(grpReport(g));return [a,b,e].map(x=>x.getNumberOfPages()+':'+x.output('arraybuffer').byteLength).join(',')})()`);

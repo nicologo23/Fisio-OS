@@ -28,7 +28,7 @@ H.run(({ w, d, clk, tab, app, S, T, K, errs, html }) => {
   clk('[data-a=fzclr]'); T('quitar zonas', d.querySelectorAll('.bodies .bz.on').length == 0);
   tab('hoy'); T('Hoy muestra el nombre de la app («Fisio OS») y para qué sirve, a la vista (lo necesita la verificación de Google)', /Fisio OS/.test(d.querySelector('.hoyn').textContent) && /Planificador de entrenamiento y fisioterapia/.test(d.querySelector('.hoyn').textContent) && d.querySelector('#app').textContent.includes('Fisio OS'));
   // Grupos, pacientes, biblioteca
-  tab('grp'); T('grupos: resumen', /Resumen/.test(app()));
+  tab('grp'); T('informes: portada con las 4 tarjetas', d.querySelectorAll('.infc').length == 4); clk('[data-a=infgo][data-v=gest]'); T('grupos (dentro de Informes): resumen', /Resumen/.test(app())); clk('[data-a=infvol]');
   tab('cli'); T('pacientes: lista', /Ana García/.test(app()));
   tab('lib'); T('biblioteca: ejercicios listados', d.querySelectorAll('.ex').length > 5);
   T('biblioteca: dibujos animados', d.querySelectorAll('.fig').length > 0);

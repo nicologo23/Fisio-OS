@@ -211,7 +211,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
   // e) pantalla entera (cambio de pantalla principal) y su copia vecina exacta
   tab('cli'); ev('pdet=false;render()'); const ttl0 = d.getElementById('ttl').textContent, appAntes = app().innerHTML, bt0 = d.body.dataset.tab;
   tt = vivo(300, [250, 200, 140], { t: d.querySelector('#plist') });
-  T('pantalla principal: hay una copia de la pantalla siguiente (Grupos) con su título, y la real no cambia', nGsn() == 1 && d.querySelector('.gsn #ttl').textContent == 'Grupos' && d.getElementById('ttl').textContent == ttl0 && app().innerHTML.includes('id="plist"') && d.body.dataset.tab == bt0 && T_() == 'cli');
+  T('pantalla principal: hay una copia de la pantalla siguiente (Informes) con su título, y la real no cambia', nGsn() == 1 && d.querySelector('.gsn #ttl').textContent == 'Informes' && d.getElementById('ttl').textContent == ttl0 && app().innerHTML.includes('id="plist"') && d.body.dataset.tab == bt0 && T_() == 'cli');
   T('… sin botón flotante (el «+» de nuevo paciente aparece al completar)', !d.querySelector('.gsn .fab'));
   const vecM = d.querySelector('.gsn #app').innerHTML;
   fin(140, tt); T('al completar, la pantalla real es idéntica a la vecina que se veía', T_() == 'grp' && app().innerHTML == vecM && limpio());

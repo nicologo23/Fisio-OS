@@ -10,6 +10,7 @@ Basado en la auditoría técnica del 24/11/2026. Si algo de aquí contradice el 
 | Navegación, listado de Pacientes, ficha, Clínica, estilos visuales | `docs/pacientes-y-navegacion.md` |
 | Pantalla de la lesión, estados Baja/En seguimiento/Alta, objetivos, anotaciones fijadas | `docs/lesiones.md` |
 | Tests (Salto, Dinamometría, Frecuencia cardiaca), vínculo test ↔ lesión | `docs/tests-clinicos.md` |
+| Informes (antes Grupos): portada, selector de pacientes, decisiones para los siguientes bloques | `docs/informes.md` |
 | Progreso y edición de rutinas/planes ya asignados | `docs/progreso-y-asignadas.md` |
 | Gestos de deslizar | `docs/gestos.md` |
 | Biblioteca, editor de dibujo propio, traducción, ejercicios propios | `docs/biblioteca-y-dibujo.md` |
@@ -35,7 +36,8 @@ Una línea por decisión (el motivo y el detalle están en el documento indicado
 - **Archivos `google…html` de la raíz:** no borrarlos ni cambiarlos. → tabla de «Archivos del repositorio».
 - **Biblioteca:** no copiar ejercicios, textos ni imágenes de Wibbi ni de otras plataformas; los ejercicios propios se redactan y dibujan desde cero. → `docs/biblioteca-y-dibujo.md`.
 - **Estilo Deportivo:** no volver a poner `text-transform:uppercase` en botones ni tarjetas. → `docs/pacientes-y-navegacion.md`.
-- **Aparcado por el usuario:** carrusel del Resumen, «Ver historial» e Informes en lugar de Grupos. → `docs/pacientes-y-navegacion.md`.
+- **Aparcado por el usuario:** carrusel del Resumen y «Ver historial». → `docs/pacientes-y-navegacion.md`.
+- **Informes (bloque 1 hecho; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; no añadir estadísticas, PDFs ni cambios de criterio sin pedirlo; antes de tratar los días coincidentes entre lesiones, consultar. → `docs/informes.md`.
 - **Marca/identidad visual:** aplazada; no proponerla sin que la pida. → «Cómo trabajar con el usuario».
 
 ## Qué es
@@ -90,7 +92,9 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `05g-tests.js` | **Registro común de tests** (`TESTREG`: un test nuevo se da de alta UNA vez) y vínculo test ↔ lesión (`tsVariables`, `tsDeLesion`) |
 | `05h-objetivos.js` | **Objetivos terapéuticos** opcionales de una lesión: `objLista`, `objCard`, `fObjetivo`, `objAccion` |
 | `06-pdf.js` | `buildPDF`, `buildGroupPDF`, `pdfSave` y compartir/descargar |
-| `07-grupos.js` | `grpReport` (cálculo), `grpView`, `grp()` |
+| `07-grupos.js` | `grpReport` (cálculo), `grpView`, `grp()` (hoy dentro de «Informes › Gestionar grupos») |
+| `07b-informes-base.js` | **Informes**: funciones puras de selección de pacientes, actividad, periodo y agrupación (`infSeleccion`, `infAgrupa`…). Ver `docs/informes.md` |
+| `07c-informes.js` | **Informes**: estado transitorio `INF`, portada de 4 tarjetas, pantallas internas, `infAccion`, `infInput` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_*`, `nav()`, `estadoPintar()`, panel «Más»), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |
 | `10-copias.js` | Copias de seguridad, aviso de 14 días, pantalla Datos |
@@ -104,7 +108,7 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 
 ## Arquitectura (resumen; buscar por nombre, los números de línea cambian)
 - JavaScript sin framework, sin módulos ni compilación (`js/*.js`). Vistas = funciones que devuelven HTML en plantillas y se pintan con `innerHTML`.
-- `render()` → `V[tab]()`; pestañas: `hoy, lib, rut, sem, cli, grp, dat` (desde 29/11/2026, v-25, **no existe la pestaña `fis`**).
+- `render()` → `V[tab]()`; pestañas: `hoy, lib, rut, sem, cli, grp (Informes), dat` (desde 29/11/2026, v-25, **no existe la pestaña `fis`**).
 - Estado global `st` en memoria (la interfaz lo modifica directamente y llama a `save()`). `save()` no escribe a mano: avisa a `Datos`, que a los 150 ms compara `st` con lo ya guardado y escribe **solo los registros que cambiaron**. Preferencias visuales en `ui` (`plan_ui`), aplicadas con `applyUI()` (atributos `data-style` y `data-mode` en `<html>`).
 - Eventos: 3 listeners delegados (`click`, `input`, `change`). Cada botón lleva `data-a="acción"`; el manejador central (`11-eventos.js`) es una cadena larga de `else if(a=='…')` (unas 100 ramas; las plantillas generan unas 160 acciones distintas). Las funciones más recientes tienen su propio gestor de acciones y de campos en su archivo (`sjAccion`, `dmAccion`, `objAccion`, `aeAccion`, `ppgAccion`, `tsInput`, `fedInput`…): **una función nueva debe llevar el suyo y no crecer el central**.
 - Biblioteca: `LIB` (911 ejercicios: 876 de free-exercise-db + 35 propios en español: `s0`–`s34`), `all()`, `byId()`, personalizados en `st.custom`, ediciones en `st.ov`.

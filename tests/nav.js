@@ -8,15 +8,15 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
   const lado = () => txt('#nav .nv-main button');
   const on = sel => [...d.querySelectorAll(sel + ' button.on')].map(e => e.dataset.k || e.dataset.a);
   tab('hoy');
-  T('barra inferior: Hoy · Pacientes · Grupos · Más (sin Fisioterapia)', JSON.stringify(barra()) == JSON.stringify(['Hoy', 'Pacientes', 'Grupos', 'Más']));
-  T('menú lateral: apartados principales en orden', JSON.stringify(lado()) == JSON.stringify(['Hoy', 'Pacientes', 'Grupos']));
+  T('barra inferior: Hoy · Pacientes · Informes · Más (sin Fisioterapia)', JSON.stringify(barra()) == JSON.stringify(['Hoy', 'Pacientes', 'Informes', 'Más']));
+  T('menú lateral: apartados principales en orden', JSON.stringify(lado()) == JSON.stringify(['Hoy', 'Pacientes', 'Informes']));
   T('menú lateral: separador con encabezado «Herramientas»', !!d.querySelector('#nav .nv-sep') && /Herramientas/.test(d.querySelector('#nav .nv-sep').textContent));
   T('menú lateral: Biblioteca, Rutinas, Semana', JSON.stringify(txt('#nav .nv-tools button')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Semana']));
   T('menú lateral: Ajustes abajo del todo', txt('#nav .nv-foot button')[0] == 'Ajustes');
   T('sin selectores internos (Rutinas|Semana, Lesiones|Grupos)', d.querySelector('#seg').innerHTML == '' && !d.querySelector('.segc'));
 
   // Selección y título de cada pantalla
-  const titulos = { hoy: 'Hoy', cli: 'Pacientes', grp: 'Grupos', lib: 'Biblioteca', rut: 'Rutinas', sem: 'Semana', dat: 'Ajustes' };
+  const titulos = { hoy: 'Hoy', cli: 'Pacientes', grp: 'Informes', lib: 'Biblioteca', rut: 'Rutinas', sem: 'Semana', dat: 'Ajustes' };
   for (const k of Object.keys(titulos)) {
     tab(k);
     const principal = ['hoy', 'cli', 'grp'].includes(k);

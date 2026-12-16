@@ -20,7 +20,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   // ---- 1. La pestaña Fisioterapia ya no existe ----
   T('sin «Fisioterapia» en la barra inferior ni en el menú lateral ni en el panel «Más»', !d.querySelector('[data-a=tab][data-k=fis]') && !/Fisioterapia/.test(d.getElementById('tabbar').textContent + d.getElementById('nav').textContent + d.getElementById('mas').textContent));
   T('no queda código de la pantalla antigua (V.fis, fis(), fcard, fcol, ftog)', ev("typeof V.fis+typeof fis+typeof fcard+typeof fcol+typeof ftog") == 'undefinedundefinedundefinedundefinedundefined' && !ev("TABS.some(t=>t[0]=='fis')") && !ev("NAV_MAIN.includes('fis')"));
-  T('Grupos sigue ahí (no se ha sustituido por Informes)', !!d.querySelector('#tabbar [data-a=tab][data-k=grp]'));
+  T('la pestaña de Informes (id interno grp, antes Grupos) está en la barra', !!d.querySelector('#tabbar [data-a=tab][data-k=grp]'));
 
   // ---- 2. Clínica es la entrada a las lesiones ----
   clin('k4');
