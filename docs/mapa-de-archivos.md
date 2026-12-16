@@ -24,6 +24,7 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `06-pdf.js` | `buildPDF`, `buildGroupPDF`, `pdfSave` y compartir/descargar |
 | `07-grupos.js` | `grpReport` (cálculo), `grpView`, `grp()` (hoy dentro de «Informes › Gestionar grupos») |
 | `07b-informes-base.js` | Funciones puras (solo leen `st`): `infCfg`, `infActClave`, `infActividades`, `infSeleccion`, `infVisibles`, `infFecha`, `infPeriodo`, `infPeriodoTxt`, `infAgrupa` |
+| `07d-informes-motor.js` | **Motor de estadísticas de Informes** (puro, sin HTML): `inmResultados`, `inmCalcula`, `inmLesion`, `inmPaciente`, `inmGravedad`, `inmDescr`, `inmUnion`, `inmLong`, `inmInter`, `inmMeses`, `inmIncluye`. Ver `docs/informes.md` |
 | `07c-informes.js` | Estado `INF`, `INF_CARDS`/`INF_VISTAS`, `infPantalla`, `infRoot`, `infInd/infCol/infCmp/infGest`, componentes `infSelHTML/infActHTML/infPerHTML/infAgrHTML/infResumenHTML`, `infAccion`, `infInput`, `infParcial` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_MAIN/NAV_TOOLS/NAV_MAS`, `nav()`, `estadoPintar()`, panel «Más» con `masOn`), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |
