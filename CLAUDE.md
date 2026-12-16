@@ -37,7 +37,7 @@ Una línea por decisión (el motivo y el detalle están en el documento indicado
 - **Biblioteca:** no copiar ejercicios, textos ni imágenes de Wibbi ni de otras plataformas; los ejercicios propios se redactan y dibujan desde cero. → `docs/biblioteca-y-dibujo.md`.
 - **Estilo Deportivo:** no volver a poner `text-transform:uppercase` en botones ni tarjetas. → `docs/pacientes-y-navegacion.md`.
 - **Aparcado por el usuario:** carrusel del Resumen y «Ver historial». → `docs/pacientes-y-navegacion.md`.
-- **Informes (bloque 1 hecho; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; no añadir estadísticas, PDFs ni cambios de criterio sin pedirlo; antes de tratar los días coincidentes entre lesiones, consultar. → `docs/informes.md`.
+- **Informes (bloques 1 y 2 hechos; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; el motor `07d` es la única fuente de estadísticas de Informes; **gravedad = días acumulados en Baja** (no la duración del proceso); lesiones incluidas por fecha de inicio con duración completa; no añadir paneles, gráficas ni PDFs ni cambiar criterios sin pedirlo. → `docs/informes.md`.
 - **Marca/identidad visual:** aplazada; no proponerla sin que la pida. → «Cómo trabajar con el usuario».
 
 ## Qué es
@@ -95,6 +95,7 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `07-grupos.js` | `grpReport` (cálculo), `grpView`, `grp()` (hoy dentro de «Informes › Gestionar grupos») |
 | `07b-informes-base.js` | **Informes**: funciones puras de selección de pacientes, actividad, periodo y agrupación (`infSeleccion`, `infAgrupa`…). Ver `docs/informes.md` |
 | `07c-informes.js` | **Informes**: estado transitorio `INF`, portada de 4 tarjetas, pantallas internas, `infAccion`, `infInput` |
+| `07d-informes-motor.js` | **Informes**: motor de estadísticas clínicas (puro, sin HTML): `inmResultados`, `inmCalcula`. Ver `docs/informes.md` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_*`, `nav()`, `estadoPintar()`, panel «Más»), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |
 | `10-copias.js` | Copias de seguridad, aviso de 14 días, pantalla Datos |

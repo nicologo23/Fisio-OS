@@ -41,7 +41,7 @@ const H2=t=>{need(16);y+=3;txt(t,M,y+5,12,'bold',AC);y+=9},bars=rows=>{const mx=
 txt('Informe de lesiones del grupo',M,y+6,18,'bold',AC);y+=12;txt(R.g.name,M,y,13,'bold');y+=6;txt(`Período: ${fmtD(R.from)} - ${fmtD(R.to)} · ${R.mem.length} pacientes · generado el ${fmtD(today())}`,M,y,9.5,'normal',[90,90,90]);y+=4;
 doc.setDrawColor(...AC);doc.setLineWidth(.6);doc.line(M,y,W-M,y);y+=6;
 grpSent(R).forEach(l=>{need(6);txt('- '+l,M,y,10);y+=5.6});
-y+=1;txt('Severidad según días en tratamiento, calculada al dar el alta: leve 0 días, mínima 1-3, ligera 4-7, moderada 8-28, severa más de 28.',M,y+2,8,'italic',[110,110,110]);y+=6;
+y+=1;txt('Severidad según los días en baja, calculada al dar el alta: leve 0 días, mínima 1-3, ligera 4-7, moderada 8-28, severa más de 28.',M,y+2,8,'italic',[110,110,110]);y+=6;
 H2('Severidad');bars(R.sev.concat(R.baja?[['En baja',R.baja]]:[],R.seg?[['En seguimiento',R.seg]]:[]));H2('Tipo');bars(R.type);H2('Acción');bars(R.action);H2('Contacto');bars(R.contact);H2('Momento');bars(R.moment);H2('Lado');bars(R.side);
 need(100);H2('Localización');const ims=await Promise.all(['f','b'].map(v=>PDFX.png(heatSvg(R.zones,v),200,400)));need(82);
 ims.forEach((im,i)=>{doc.addImage(im,'PNG',M+i*40,y,38,76);txt(i?'Espalda':'Frente',M+i*40+19,y+79,8,'normal',[110,110,110],{align:'center'})});
