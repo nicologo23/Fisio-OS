@@ -494,5 +494,27 @@ h3 .zdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-righ
 .infbk{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px}.infbk span{overflow-wrap:anywhere}
 .infres b{font-size:16px}
 @media (min-width:900px){.infg{grid-template-columns:repeat(4,1fr)}}
-.infkv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:.5px solid var(--bd);font-size:14px}.infkv:last-of-type{border-bottom:0}.infkv span{color:var(--mut);min-width:0}.infkv b{text-align:right;flex:none;max-width:55%}
-.infmot b:first-child{font-size:16px}
+/* Informes · Colectivos (bloque 3): panel con pestañas, componentes inu* (07e) */
+.infcfgc{padding:0}.infcfgc .inufh{padding:12px var(--pad)}.infcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 14px;padding:0 var(--pad) 12px;font-size:13px}.infcs div{display:flex;flex-direction:column;min-width:0}.infcs b{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.inufh{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;background:transparent;color:var(--tx);text-align:left;font-size:15px;padding:8px 0;border:0;border-radius:0}.inufh svg{flex:none;color:var(--mut);transition:transform .15s}.inufh[aria-expanded=true] svg{transform:rotate(90deg)}
+.inusel{padding-bottom:8px}.inusel select{width:100%}.inucab{display:flex;flex-direction:column;gap:2px;margin:4px 2px 8px}.inucab b{font-size:18px}.inucab span{font-size:13px}
+.inutabs{margin:6px 0 10px}.inutabs button{min-height:40px;font-size:14px;padding:0 4px}
+.inupan{min-width:0}.inublk .inut{display:block;font-size:15px;margin-bottom:8px}.inunota{font-size:12.5px;margin:8px 0 0;line-height:1.35}
+.inuk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.inuki{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--rs);background:var(--fill);min-width:0}.inuki span{font-size:12.5px}.inuki b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.15}.inuki small{font-size:12px}
+.tap{cursor:pointer}.inuki.tap:active,.inubar.tap:active,.inuey.tap:active,.inuqr.tap:active{background:var(--fill)}
+.inubar{margin:2px 0;padding:4px 2px;border-radius:6px;min-height:30px}.inubar>span{overflow-wrap:anywhere}.inubar>b{text-align:right;font-variant-numeric:tabular-nums}
+.inuest{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--fill);gap:2px}.inuest i{display:block;min-width:4px}
+.inuley{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.inuey{display:flex;align-items:center;gap:6px;font-size:14px;min-height:34px;padding:0 4px;border-radius:6px}.inuey b{font-variant-numeric:tabular-nums}
+.inupt{flex:none;width:10px;height:10px;border-radius:50%;display:inline-block}
+.inuscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}.inuscroll svg{display:block;color:var(--tx)}
+table.inutab{min-width:100%;white-space:nowrap}table.inutab td.n,table.inutab th.n{text-align:right;font-variant-numeric:tabular-nums}table.inutab th{font-weight:600;font-size:12.5px;color:var(--mut)}
+table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;background:var(--card);white-space:normal;min-width:110px;z-index:1}
+.inuth{background:transparent;color:inherit;font:inherit;font-weight:600;padding:2px 0;min-height:32px;border:0;border-radius:0;white-space:nowrap}
+.inufold{border-top:.5px solid var(--bd);margin-top:8px}.inufold:first-of-type{margin-top:10px}.inufold .inufh{font-size:14px;min-height:42px}.inufb{padding:2px 0 8px}
+.inuav{font-size:13px;margin:6px 0 0}.inuav.mal{color:#e5484d}
+.inuvac{display:flex;flex-direction:column;gap:4px;padding:14px 4px;text-align:center;font-size:14px}.inuvac b{font-size:15px}
+.inucal{margin-top:8px;display:flex;flex-direction:column;gap:4px}.inuqr{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;padding:6px 10px;border-radius:var(--rs);border:.5px solid var(--bd);min-height:36px}.inuqr b{flex:none;color:var(--ac)}
+.inulb{font-size:12.5px;margin:6px 0 4px}.inumapa{justify-content:center;margin-bottom:6px}.inumc{text-align:center;font-size:12px}
+.inudet{border:1px solid var(--ac)}.inudh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.inudh b{font-size:14px}.inudr{cursor:default;min-height:44px;padding:8px 2px}.inudr .infs{font-size:12.5px}.inumot{color:#b4691f;font-size:12px}
+@media (min-width:900px){#infc-out{max-width:980px}}
+
