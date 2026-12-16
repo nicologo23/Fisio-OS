@@ -46,7 +46,10 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     ['Lesión + realizar test', () => { tab('cli'); clk('[data-a=selc]'); clk('[data-a=ptab][data-v=cli]'); clk('[data-a=fgo]'); clk('[data-a=tstles]'); }],
     ['Tests (lista)', () => { tab('cli'); clk('[data-a=selc]'); clk('[data-a=ptab][data-v=sal]'); }],
     ['Tests · Salto', () => { tab('cli'); clk('[data-a=selc]'); clk('[data-a=ptab][data-v=sal]'); clk('[data-a=tstgo][data-v=salto]'); }],
-    ['Grupos', () => tab('grp')],
+    ['Informes (portada)', () => { ev("INF.v=''"); tab('grp'); }],
+    ['Informes · Colectivos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=col]'); clk('[data-a=infmodo][data-v=manual]'); }],
+    ['Informes · Comparativas', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=infmodo][data-v=grupos]'); }],
+    ['Informes · Gestionar grupos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=gest]'); }],
     ['Biblioteca', () => tab('lib')],
   ];
   const botones = ['[data-a=tab][data-k=hoy]', '[data-a=tab][data-k=cli]', '[data-a=tab][data-k=grp]', '[data-a=pback]', '[data-a=fback]', '[data-a=tstback]', '[data-a=tstlvol]',
