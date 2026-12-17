@@ -62,6 +62,37 @@ const lesDur=(f,hoy)=>{
   R.abierto=R.baja+R.seg;R.crono=Math.max(0,lesDias(R.inicio,R.fin));
   return R};
 
+// Fecha 'AAAA-MM-DD' REAL del calendario (v-57): rechaza 2026-02-31 (que lesMs() normalizaría a 3 de marzo), texto suelto y años absurdos (fuera de 1900-2100). Solo lee.
+const lesFechaReal=s=>{
+  if(!LES_ISO.test(s||''))return false;
+  const d=new Date(s+'T00:00:00Z');
+  return !isNaN(d)&&d.toISOString().slice(0,10)==s&&s>='1900-01-01'&&s<='2100-12-31'};
+
+// ¿Se pueden CALCULAR duraciones y gravedad de esta lesión con fiabilidad? (v-57; criterio ÚNICO: lo usan sev() de la Clínica y el motor de Informes, así que coinciden.)
+// Devuelve la lista de motivos (vacía = fiable). No modifica ni inventa datos; una lesión no fiable sigue contando en los recuentos (estado, tipo…) pero no en duraciones ni gravedad.
+//   sin-inicio · fecha-invalida (inicio o fila del historial que no es una fecha real) · estado-incoherente (el estado actual no coincide con el historial)
+//   historial-desordenado · alta-fecha-invalida · alta-anterior-al-inicio · inicio-no-coincide / alta-no-coincide (fecha de inicio o de alta distinta de los extremos del historial)
+//   fecha-futura (inicio o cambio de estado posterior a la fecha de referencia `hoy`)
+const lesFiable=(f,hoy)=>{
+  const M=[];hoy=hoy||today();
+  if(!f||!f.opened)return ['sin-inicio'];
+  if(!lesFechaReal(f.opened))return ['fecha-invalida'];
+  const E=Array.isArray(f.estados)?f.estados:[];
+  if(E.some(x=>x&&lesDef(x.a)&&!lesFechaReal(lesDia(x.t))))M.push('fecha-invalida');   // fila con estado válido pero fecha imposible: lesLinea() la ignora en silencio
+  const L=lesLinea(f),dur=L.length?lesDur(f,hoy):null,abierta=lesAbierta(f);
+  if(!dur||dur.incoherente)M.push('estado-incoherente');
+  for(let i=1;i<L.length;i++)if(lesDia(L[i].t)<lesDia(L[i-1].t)){M.push('historial-desordenado');break}
+  if(!abierta&&f.closed){
+    if(!lesFechaReal(f.closed))M.push('alta-fecha-invalida');
+    else if(f.closed<f.opened)M.push('alta-anterior-al-inicio')}
+  const R=L.filter(x=>!x.imp);   // solo filas reales del historial (las deducidas salen de opened/closed)
+  if(R.length){
+    if(lesDia(R[0].t)!=f.opened&&!M.includes('fecha-invalida'))M.push('inicio-no-coincide');
+    const u=R[R.length-1];
+    if(!abierta&&f.closed&&lesFechaReal(f.closed)&&u.a=='Alta'&&lesDia(u.t)!=f.closed)M.push('alta-no-coincide')}
+  if(f.opened>hoy||L.some(x=>lesDia(x.t)>hoy))M.push('fecha-futura');
+  return [...new Set(M)]};
+
 // Lesión NUEVA: fija el estado inicial y su primera fila de historial en la fecha de inicio de la lesión. (Una lesión nueva dada ya de alta tiene alta el mismo día del inicio.)
 const lesIni=(f,estado)=>{
   f.status=lesDef(estado)?estado:'Activa';

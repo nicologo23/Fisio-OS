@@ -53,12 +53,8 @@ function infVisibles(q) {
     .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es', { sensitivity: 'base' }));
 }
 
-// Fecha 'AAAA-MM-DD' real (rechaza 2026-02-31, texto suelto, años absurdos).
-const infFecha = s => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
-  const d = new Date(s + 'T00:00:00Z');
-  return !isNaN(d) && d.toISOString().slice(0, 10) == s && s >= '1900-01-01' && s <= '2100-12-31';
-};
+// Fecha 'AAAA-MM-DD' real (rechaza 2026-02-31, texto suelto, años absurdos). Misma comprobación que las lesiones (lesFechaReal, 01b-estados.js).
+const infFecha = s => lesFechaReal(s);
 
 // Interpreta el periodo → { sin, from, to (''= abierto por ese lado), ok, aviso }. No guarda nada.
 function infPeriodo(p) {

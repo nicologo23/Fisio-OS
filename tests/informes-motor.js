@@ -63,7 +63,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   const sv = id => ev(`(()=>{const f=st.clients.flatMap(c=>c.cases||[]).find(x=>x.id=='${id}');return sev(f,'${HOY}')})()`);
   const s90 = sv('S90');
   T('sev: 90 días de proceso con 7 de baja y 83 de seguimiento → Ligera (y days sigue siendo el proceso)', s90.days == 90 && s90.baja == 7 && s90.level == 'Ligera' && s90.prov === false);
-  T('sev: lesión antigua sin historial = todo el proceso en baja (29 días → Severa), igual que antes', ev("sev({status:'Alta',opened:'2026-12-01',closed:'2026-12-30'}).level") == 'Severa' && ev("sev({status:'Alta',opened:'2026-12-01',closed:'2026-12-30'}).days") == 29);
+  T('sev: lesión antigua sin historial = todo el proceso en baja (29 días → Severa), igual que antes', ev(`sev({status:'Alta',opened:'2026-11-01',closed:'2026-11-30'},'${HOY}').level`) == 'Severa' && ev(`sev({status:'Alta',opened:'2026-11-01',closed:'2026-11-30'},'${HOY}').days`) == 29);
   T('sev: seguimiento sin días de baja, abierta → sin nivel, 0 días de baja, days = proceso', sv('A2').level === null && sv('A2').baja == 0 && sv('A2').prov === true);
   T('sev: alta que nunca estuvo en baja → Leve (0 días de baja)', ev(`sev(${J(L('Z', 'Z', '2026-11-01', [['2026-11-01', 'Seguimiento'], ['2026-11-20', 'Alta']]))},'${HOY}')`).level == 'Leve');
   T('sev: lesión sin fecha de inicio → baja null y sin nivel (no se inventa)', ev("sev({status:'Alta',opened:'',closed:'2026-10-02'})").level === null && ev("sev({status:'Alta',opened:'',closed:'2026-10-02'})").baja === null);
@@ -185,36 +185,9 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   run({}); run({ modo: 'grupos', grupos: ['gX', 'gY'], manual: [], agr: 'paciente' });
   T('repetir cálculos no cambia nada y da lo mismo (sin caché)', J(S()) == despues && J(run({}).global) == J(run({}).global));
 
-  // ============ 12. Colectivos: resumen real, siempre vigente ============
-  tab('grp'); if (q('[data-a=infvol]')) clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=col]');
-  ev("INF.col=Object.assign(infCfg(),{agr:'ninguna'});render()");
-  clk('[data-a=infmodo][data-v=manual]');
-  T('Colectivos: sin pacientes marcados el resumen de resultados muestra ceros', !!q('#infmot-col') && /Pacientes0/.test(txt('#infmot-col').replace(/\s+/g, '')) && /Lesionesincluidas0/.test(txt('#infmot-col').replace(/\s+/g, '')));
-  for (const id of ['m1', 'm2']) { const c = q(`#infl-col input[data-id=${id}]`); c.checked = true; c.dispatchEvent(new w.Event('change', { bubbles: true })); }
-  const t1 = txt('#infmot-col').replace(/\s+/g, '');
-  T('Colectivos: al marcar dos pacientes los resultados se actualizan (2 pacientes, 5 lesiones, 1 recaída = 20 %)', /Pacientes2/.test(t1) && /Lesionesincluidas5/.test(t1) && /Recaídas1\(20%\)/.test(t1) && /1·1·3/.test(t1) && /Mínima1/.test(t1));
-  T('Colectivos: muestra días acumulados y efectivos con el asterisco explicativo, sin cifras inventadas', /Díasacumulados\*/.test(t1) && /Díasefectivos\*/.test(t1) && /Losdíasacumuladossumanladuracióndecadalesión/.test(t1) && /Laslesionesseseleccionanporsufechadeinicio/.test(t1));
-  const mot = ev('inmResultados(INF.col,today())').global.duracion;
-  T('Colectivos: los números de la pantalla son los del motor con la configuración vigente', t1.includes('Díasacumulados*(baja·seguimiento·procesoabierto)' + [mot.acumulado.baja, mot.acumulado.seg, mot.acumulado.abierto].join('·')) && t1.includes('Díasefectivos*(baja·seguimiento·procesoabierto)' + [mot.efectivo.baja, mot.efectivo.seg, mot.efectivo.abierto].join('·')));
-  set('input[data-inf=q][data-w=col]', 'ana');
-  T('Colectivos: buscar en la lista no altera la selección ni los resultados', /Pacientes2/.test(txt('#infmot-col').replace(/\s+/g, '')));
-  clk('[data-a=infmodo][data-v=todos]'); clk('input[data-inf=persin][data-w=col]');
-  const ps = q('input[data-inf=persin][data-w=col]'); ps.checked = false; ps.dispatchEvent(new w.Event('change', { bubbles: true }));
-  set('input[data-inf=desde][data-w=col]', '2026-05-01'); set('input[data-inf=hasta][data-w=col]', '2026-03-01');
-  T('Colectivos: periodo inválido → no se muestran resultados, solo el aviso', /No se calculan resultados/.test(txt('#infmot-col')) && !/Lesionesincluidas/.test(txt('#infmot-col').replace(/\s+/g, '')));
-  set('input[data-inf=hasta][data-w=col]', '2026-12-31');
-  T('Colectivos: al corregir el periodo vuelven los resultados (no quedan desactualizados)', !/No se calculan resultados/.test(txt('#infmot-col')) && /Pacientes\d+/.test(txt('#infmot-col').replace(/\s+/g, '')));
-  ev("INF.col=Object.assign(infCfg(),{agr:'ninguna'});render()");
-  clk('[data-a=infmodo][data-v=grupos]'); clk('[data-a=infgrp][data-id=gX]'); clk('[data-a=infgrp][data-id=gY]'); clk('[data-a=infagr][data-v=grupo]');
-  const tg = txt('#infmot-col');
-  T('Colectivos: agrupar por grupo muestra los bloques con pacientes · lesiones y la advertencia de pacientes compartidos', /Grupo X/.test(tg) && /Grupo Y/.test(tg) && /pacientes compartidos/.test(tg) && /no es la suma de los subtotales/.test(tg));
-  ev("INF.col=Object.assign(infCfg(),{agr:'ninguna',modo:'manual'});render()");
-  T('Colectivos: sin datos simulados (sin pacientes elegidos no aparece ninguna cifra inventada)', /Pacientes0/.test(txt('#infmot-col').replace(/\s+/g, '')) && /Lesionesincluidas0/.test(txt('#infmot-col').replace(/\s+/g, '')) && /Recaídas0/.test(txt('#infmot-col').replace(/\s+/g, '')));
-  clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=cmp]');
-  T('Comparativas no muestra el resumen de resultados (solo Colectivos, en este bloque)', !q('#infmot-col') && !q('.infmot'));
-  ev("INF.col=Object.assign(infCfg(),{agr:'ninguna'});INF.v='';render()");
+  // (la interfaz de Colectivos se prueba en tests/informes-colectivos.js)
 
-  // ============ 13. Gestionar grupos: mismo criterio de gravedad, sin cambios en lo demás ============
+  // ============ 12. Gestionar grupos: mismo criterio de gravedad, sin cambios en lo demás ============
   clk('[data-a=tab][data-k=grp]'); if (q('[data-a=infvol]')) clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=gest]');
   ev("gper='all';st.gsel='gS';render()");
   const GR = ev("grpReport(st.groups.find(g=>g.id=='gS'))");

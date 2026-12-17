@@ -45,7 +45,7 @@ H.run(async ({ w, d, clk, set, tab, S, T, errs, flush }) => {
   T('baja + seguimiento + alta suman siempre la duración cronológica', [ejemplo, reab, mismo].every(f => { const r = dur(f, '2026-12-31'); return r.baja + r.seg + r.alta == r.crono }));
   T('cada lesión dura por separado (calcular una no toca otra)', dur(ejemplo).baja == 17 && dur(reab, '2026-12-31').baja == 14 && dur(ejemplo).baja == 17);
   T('sin fecha de inicio no hay duración (null) y nada revienta', ev(`lesDur({status:'Activa'})`) === null && ev(`lesLinea({status:'Activa'}).length`) == 0);
-  T('conceptos distintos: sev() (días en tratamiento, gravedad) no cambia con el historial', ev(`sev({status:'Alta',opened:'2026-12-01',closed:'2026-12-30'}).days`) == 29 && ev(`sev({status:'Alta',opened:'2026-12-01',closed:'2026-12-30'}).level`) == 'Severa');
+  T('conceptos distintos: sev() (días en tratamiento, gravedad) no cambia con el historial', ev(`sev({status:'Alta',opened:'2026-11-01',closed:'2026-11-30'}).days`) == 29 && ev(`sev({status:'Alta',opened:'2026-11-01',closed:'2026-11-30'}).level`) == 'Severa');
 
   // ================= 3. Lesión nueva y cambios de estado =================
   const nueva = ev(`(()=>{const f={id:'N1',name:'n',opened:'${dia(3)}',entries:[]};lesIni(f,'Seguimiento');return f})()`);

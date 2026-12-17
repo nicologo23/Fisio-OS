@@ -2,7 +2,9 @@
 // Todo el estado de esta pantalla (INF) es TRANSITORIO: solo en memoria, no se guarda, no se sincroniza y no entra en copias de seguridad.
 // Pintar es una función pura de INF y de los datos (nunca escribe): las vistas previas de los gestos no pueden alterar nada.
 // Para añadir una tarjeta de análisis en el futuro: una fila en INF_CARDS + su pantalla en INF_VISTAS (+ su estado en INF si lo necesita).
-const INF = { v: '', ind: { id: '' }, col: Object.assign(infCfg(), { agr: 'ninguna' }), cmp: infCfg() };
+// cui = estado de la interfaz del panel de Colectivos (07f): cfg (configuración desplegada), tab, sel (resultado elegido: '' = total global o id de grupo/deporte/paciente), folds (plegables que el usuario cambió),
+// dset/dmet (selectores de Duración), sort (orden de la tabla por paciente), det (lista de consulta abierta)
+const INF = { v: '', ind: { id: '' }, col: Object.assign(infCfg(), { agr: 'ninguna' }), cmp: infCfg(), cui: { cfg: true, tab: 'res', sel: '', folds: {}, dset: 'finalizadas', dmet: 'baja', sort: { k: 'paciente', dir: 1 }, det: null } };
 
 const INF_CARDS = [
   { id: 'ind', t: 'Individuales', d: 'Información clínica y evolución de un paciente', ic: 'pers' },
@@ -19,7 +21,7 @@ const INF_AGR = [
 ];
 const INF_PEND = {
   ind: 'En desarrollo: contenido del informe a tu medida (clínica, evaluaciones, evolución y ejercicio), previsualización y exportación a PDF.',
-  col: 'En desarrollo: paneles por pestañas (Resumen, Lesiones, Duración y Tests), gráficas y exportación a PDF. Los resultados de arriba son un resumen de comprobación. El informe de grupos de siempre sigue en «Gestionar grupos».',
+  col: 'En desarrollo: exportación a PDF del informe colectivo. El informe de grupos de siempre sigue en «Gestionar grupos».',
   cmp: 'En desarrollo: selección de variables de los tests y gráficas comparativas.',
 };
 
@@ -101,35 +103,7 @@ function infResumenHTML(w) {
   }
   return h;
 }
-// Resumen de comprobación con resultados REALES del motor (js/07d-informes-motor.js), solo en Colectivos: se recalcula siempre desde la configuración vigente (sin caché).
-// Es un resumen mínimo para verificar a mano la selección, los filtros y los cálculos; los paneles definitivos (Resumen · Lesiones · Duración · Tests) vendrán después.
 const infP = x => x == null ? '—' : String(Math.round(x));
-function infMotorHTML() {
-  const M = inmResultados(INF.col, today());
-  if (!M.ok) return `<b>Resultados</b><p class="infav mal" role="status">No se calculan resultados: ${esc(M.aviso)}</p>`;
-  const R = M.global, g = R.general, d = R.duracion, sv = R.distribucion.gravedad, ac = d.acumulado, ef = d.efectivo;
-  let h = `<b>Resultados con los datos actuales</b>
-<div class="infkv"><span>Pacientes</span><b>${g.pacientes}</b></div>
-<div class="infkv"><span>Con alguna lesión incluida</span><b>${g.conLesion}${g.pctAfectados == null ? '' : ` (${infP(g.pctAfectados)} %)`}</b></div>
-<div class="infkv"><span>Sin lesiones incluidas</span><b>${g.sinLesion}</b></div>
-<div class="infkv"><span>Lesiones incluidas</span><b>${g.lesiones}</b></div>
-<div class="infkv"><span>Actualmente en baja · en seguimiento · con alta</span><b>${g.baja} · ${g.seguimiento} · ${g.alta}</b></div>
-<div class="infkv"><span>Recaídas</span><b>${g.recaidas}${g.pctRecaidas == null ? '' : ` (${infP(g.pctRecaidas)} %)`}</b></div>
-<div class="infkv"><span>Gravedad (lesiones con alta, según días de baja)</span><b>${sv.niveles.map(([k, n]) => `${k} ${n}`).join(' · ')}</b></div>`;
-  if (sv.abiertas || sv.sinCalcular) h += `<div class="mut infn">${sv.abiertas ? `${sv.abiertas} ${sv.abiertas == 1 ? 'lesión abierta sin gravedad definitiva' : 'lesiones abiertas sin gravedad definitiva'}. ` : ''}${sv.sinCalcular ? `${sv.sinCalcular} con alta sin fechas fiables.` : ''}</div>`;
-  h += `<div class="infkv"><span>Días acumulados* (baja · seguimiento · proceso abierto)</span><b>${ac.baja} · ${ac.seg} · ${ac.abierto}</b></div>
-<div class="infkv"><span>Días efectivos* (baja · seguimiento · proceso abierto)</span><b>${ef.baja} · ${ef.seg} · ${ef.abierto}</b></div>
-<div class="infkv"><span>Días en que coinciden baja y seguimiento*</span><b>${ef.coincidentes}</b></div>
-<p class="mut infn">* Los días acumulados suman la duración de cada lesión. Los días efectivos eliminan fechas duplicadas dentro de cada paciente. Los días de baja y seguimiento pueden coincidir; por ello, su suma no tiene por qué coincidir con el total efectivo.</p>
-<p class="mut infn">Las lesiones se seleccionan por su fecha de inicio y se cuenta su duración completa (hasta el alta, o hasta hoy si siguen abiertas).</p>`;
-  const A = R.avisos;
-  if (A.noFiables.length) h += `<p class="infav mut">${A.noFiables.length} ${A.noFiables.length == 1 ? 'lesión no entra' : 'lesiones no entran'} en duraciones ni gravedad por fechas ausentes o incoherentes.</p>`;
-  if (A.excluidasSinFecha.length) h += `<p class="infav mut">${A.excluidasSinFecha.length} ${A.excluidasSinFecha.length == 1 ? 'lesión queda fuera' : 'lesiones quedan fuera'} del periodo por no tener fecha de inicio válida.</p>`;
-  const G = M.agrupacion;
-  if (G.modo != 'ninguna' && G.cubos.length) h += `<div class="infest"><span class="mut">Por ${G.modo == 'grupo' ? 'grupo' : G.modo == 'deporte' ? 'deporte o actividad' : 'paciente'} (pacientes · lesiones):</span>${G.cubos.map(b => `<div class="infbk"><span>${esc(b.nombre)}</span><b>${b.n} · ${b.R.general.lesiones}</b></div>`).join('')}${G.solapados ? '<div class="mut infn">* Los subtotales pueden contener pacientes compartidos entre grupos; el total global cuenta cada paciente una sola vez y no es la suma de los subtotales.</div>' : ''}</div>`;
-  return h;
-}
-const infMotCard = w => w == 'col' ? `<div class="card infmot" id="infmot-col">${infMotorHTML()}</div>` : '';
 const infResHTML = w => `<div class="card infres" id="infres-${w}">${infResumenHTML(w)}</div>`;
 
 // ---- Pantallas internas ----
@@ -140,11 +114,10 @@ function infInd() {
     ? `<label class="lb infb">Elige un paciente<select data-inf="ind"><option value="">Elige un paciente…</option>${C.map(c => `<option value="${esc(c.id)}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
     : `${infVacio('ind', 'Aún no hay pacientes.')}<button data-a="tab" data-k="cli">Ir a Pacientes</button>`}</div>${infPend('ind')}`;
 }
-const infCol = () => infCab('Informes colectivos') + infSelHTML('col') + infActHTML('col') + infPerHTML('col') + infAgrHTML() + infResHTML('col') + infMotCard('col') + infPend('col');
 const infCmp = () => infCab('Comparativas') + infSelHTML('cmp') + infActHTML('cmp') + infPerHTML('cmp') + infResHTML('cmp') + infPend('cmp');
 const infGest = () => infCab('Gestionar grupos') + grp();   // la gestión de grupos de siempre (con su informe y su PDF), sin cambios
 
-const INF_VISTAS = { ind: infInd, col: infCol, cmp: infCmp, gest: infGest };
+const INF_VISTAS = { ind: infInd, col: () => infCol(), cmp: infCmp, gest: infGest };   // infCol vive en 07f (se carga después)
 const infPantalla = () => (INF_VISTAS[INF.v] || infRoot)();
 
 // ---- Gestor de acciones de Informes (data-a="inf…"); lo llama 11-eventos.js ----
@@ -154,6 +127,7 @@ function infAccion(a, b) {
   if (a == 'infgo') { if (!INF_VISTAS[v]) return true; INF.v = v; render(); window.scrollTo(0, 0); return true; }
   if (a == 'infvol') { INF.v = ''; render(); window.scrollTo(0, 0); return true; }
   if (a == 'infagr') { if (infOk(v, INF_AGR)) { INF.col.agr = v; render(); } return true; }
+  if (infcAccion(a, b)) return true;   // panel de Colectivos (07f): pestañas, plegables, listas de consulta, orden
   if (!C) return false;
   if (a == 'infmodo') { if (infOk(v, INF_MODOS)) { C.modo = v; render(); } return true; }
   if (a == 'infgrp') { const k = C.grupos.indexOf(b.dataset.id); if (k < 0) C.grupos.push(b.dataset.id); else C.grupos.splice(k, 1); render(); return true; }
@@ -172,10 +146,10 @@ function infAccion(a, b) {
   return false;
 }
 
-// Repinta solo una parte (para no perder el foco al escribir ni la posición de la lista). partes: 'l' lista, 'r' resumen, 'a' aviso de fechas, 'm' resultados del motor
+// Repinta solo una parte (para no perder el foco al escribir ni la posición de la lista). partes: 'l' lista, 'r' resumen, 'a' aviso de fechas, 'm' resultados del panel (07f)
 function infParcial(w, partes) {
-  const m = { l: ['#infl-', infListaHTML], r: ['#infres-', infResumenHTML], a: ['#infav-', infAvisoHTML], m: ['#infmot-', w => w == 'col' ? infMotorHTML() : ''] };
-  [...partes].forEach(p => { const el = $(m[p][0] + w); if (el) el.innerHTML = m[p][1](w); });
+  const m = { l: ['#infl-', infListaHTML], r: ['#infres-', infResumenHTML], a: ['#infav-', infAvisoHTML] };
+  [...partes].forEach(p => { if (p == 'm') { if (w == 'col') infcRepinta(); return; } const el = $(m[p][0] + w); if (el) el.innerHTML = m[p][1](w); });
 }
 // Campos de Informes (input/change): devuelve true si el campo era suyo. Idempotente (se llama en input y en change).
 function infInput(t) {
@@ -183,6 +157,7 @@ function infInput(t) {
   if (!d) return false;
   const w = t.dataset.w, C = (w == 'col' || w == 'cmp') ? INF[w] : null;
   if (d == 'ind') { INF.ind.id = t.value; return true; }
+  if (d == 'csel') { INF.cui.sel = t.value; INF.cui.det = null; infcRepinta(); return true; }   // «Resultados de» (Colectivos)
   if (!C) return true;
   if (d == 'q') { C.q = t.value; infParcial(w, 'lr'); return true; }
   if (d == 'man') {

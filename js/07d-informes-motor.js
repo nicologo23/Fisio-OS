@@ -10,6 +10,16 @@
 // Convención de fechas = la de lesDur() (01b-estados.js): DÍAS NATURALES; cada periodo va de la fecha de un cambio de estado a la del siguiente (el último extremo no se cuenta: no se suma
 // un día más por incluir ambos extremos). Un intervalo es [inicio, fin) en nº de días; los cambios de estado el mismo día dan periodos de longitud 0 y no suman.
 const INM_ZN = new Map(ZN.map(z => [z.id, z]));
+// Región anatómica para Informes (decisión del usuario, v-57): cada zona se une con su vista contraria (frontal/posterior), 15 regiones. Es solo una AGRUPACIÓN de lectura:
+// el mapa corporal, los ids de zona y lo guardado en las lesiones no cambian, y el detalle por zona concreta (ZL) se conserva. Una etiqueta nueva de ZN sin entrada aquí es su propia región.
+const INM_REG = {
+  'Cabeza': 'Cabeza', 'Cabeza (posterior)': 'Cabeza', 'Cuello': 'Cuello / cervical', 'Cervical': 'Cuello / cervical', 'Hombro': 'Hombro', 'Hombro (posterior)': 'Hombro',
+  'Tórax': 'Tórax / dorsal', 'Zona dorsal': 'Tórax / dorsal', 'Abdomen': 'Abdomen / lumbar', 'Zona lumbar': 'Abdomen / lumbar', 'Cadera / ingle': 'Cadera / glúteo', 'Glúteo': 'Cadera / glúteo',
+  'Brazo': 'Brazo', 'Brazo (posterior)': 'Brazo', 'Codo': 'Codo', 'Codo (posterior)': 'Codo', 'Antebrazo': 'Antebrazo', 'Antebrazo (posterior)': 'Antebrazo', 'Mano': 'Mano', 'Mano (dorso)': 'Mano',
+  'Muslo': 'Muslo', 'Isquiotibiales': 'Muslo', 'Rodilla': 'Rodilla', 'Hueco poplíteo': 'Rodilla', 'Pierna (tibia)': 'Pierna', 'Gemelo': 'Pierna',
+  'Tobillo': 'Tobillo', 'Tendón de Aquiles': 'Tobillo', 'Pie': 'Pie', 'Talón': 'Pie'
+};
+const inmRegion = z => INM_REG[z.l] || z.l;
 const inmDia = x => { const m = lesMs(x); return isNaN(m) ? NaN : Math.round(m / 864e5); };
 
 // Estadística descriptiva. Sin datos → n:0 y el resto null (un dato ausente NUNCA se representa con 0).
@@ -55,24 +65,17 @@ function inmMeses(d, h) {
 }
 
 // Registro calculado de UNA lesión. `todas` = lesiones del paciente (para localizar la lesión anterior de una recaída; puede estar fuera del periodo).
-// fiable = tiene fecha de inicio válida y un historial coherente: solo entonces entra en duraciones y gravedad. Si no, `motivos` dice por qué (sin-inicio, estado-incoherente,
-// historial-desordenado, alta-anterior-al-inicio) y la lesión se cuenta igualmente en los recuentos (estado, tipo…).
+// fiable = fechas reales y un historial coherente (lesFiable, 01b-estados.js: el MISMO criterio que usa sev() en la Clínica): solo entonces entra en duraciones y gravedad. Si no, `motivos` dice por qué
+// (sin-inicio, fecha-invalida, estado-incoherente, historial-desordenado, alta-*, inicio-no-coincide, fecha-futura) y la lesión se cuenta igualmente en los recuentos (estado, tipo…). No se corrige ni se inventa ningún dato.
 function inmLesion(c, f, hoy, todas) {
-  const abierta = lesAbierta(f), valida = LES_ISO.test(f.opened || '') && !isNaN(lesMs(f.opened)), dur = valida ? lesDur(f, hoy) : null, motivos = [];
-  if (!valida) motivos.push('sin-inicio');
-  else {
-    if (!dur || dur.incoherente) motivos.push('estado-incoherente');
-    const L = lesLinea(f);
-    for (let i = 1; i < L.length; i++) if (lesDia(L[i].t) < lesDia(L[i - 1].t)) { motivos.push('historial-desordenado'); break; }
-    if (!abierta && LES_ISO.test(f.closed || '') && f.closed < f.opened) motivos.push('alta-anterior-al-inicio');
-  }
-  const fiable = !motivos.length && !!dur, iv = { baja: [], seg: [] };
+  const abierta = lesAbierta(f), motivos = lesFiable(f, hoy), valida = lesFechaReal(f.opened || ''), dur = !motivos.length ? lesDur(f, hoy) : null;
+  const fiable = !!dur, iv = { baja: [], seg: [] };
   if (fiable) dur.periodos.forEach(p => {
     const a = inmDia(p.desde), b = inmDia(p.hasta);
     if (p.a == 'Activa') iv.baja.push([a, b]); else if (p.a == 'Seguimiento') iv.seg.push([a, b]);
   });
   const zonas = [...new Set(f.zones || [])], regs = new Set();
-  zonas.forEach(z => { const q = INM_ZN.get(z); if (q) regs.add(q.l); });
+  zonas.forEach(z => { const q = INM_ZN.get(z); if (q) regs.add(inmRegion(q)); });
   const prev = f.rel && f.relOf ? (todas || []).find(x => x.id === f.relOf) : null;
   return {
     pid: c.id, paciente: c.name, id: f.id, nombre: f.name || '', estado: lesId(f), estadoN: lesNombre(f), abierta,
@@ -88,11 +91,11 @@ function inmLesion(c, f, hoy, todas) {
 }
 
 // Periodo → ¿se incluye la lesión? Solo por la fecha de inicio (`opened`), límites inclusivos y extremos abiertos si faltan. Sin limitación: todas.
-// → 'si' | 'no' | 'sin-fecha' (hay periodo y la lesión no tiene fecha de inicio válida: no se puede decidir y se deja fuera, avisándolo)
+// → 'si' | 'no' | 'sin-fecha' (hay periodo y la lesión no tiene fecha de inicio REAL —p. ej. 2026-02-31 no lo es—: no se puede decidir y se deja fuera, avisándolo)
 function inmIncluye(f, per) {
   if (!per || per.sin || (!per.from && !per.to)) return 'si';
   const o = f.opened || '';
-  if (!LES_ISO.test(o) || isNaN(lesMs(o))) return 'sin-fecha';
+  if (!lesFechaReal(o)) return 'sin-fecha';
   if (per.from && o < per.from) return 'no';
   if (per.to && o > per.to) return 'no';
   return 'si';
@@ -167,7 +170,7 @@ function inmCalcula(pacientes, per, hoy) {
     l.zonas.forEach(z => {
       mapa[z] = (mapa[z] || 0) + 1; zon.set(z, (zon.get(z) || 0) + 1);
       const q = INM_ZN.get(z); if (!q) return;
-      const o = rs.get(q.l) || { D: 0, I: 0 }; if (q.s == 'D') o.D = 1; else if (q.s == 'I') o.I = 1; rs.set(q.l, o);
+      const rk = inmRegion(q), o = rs.get(rk) || { D: 0, I: 0 }; if (q.s == 'D') o.D = 1; else if (q.s == 'I') o.I = 1; rs.set(rk, o);
     });
     rs.forEach((o, k) => { const r = reg.get(k) || { k, n: 0, D: 0, I: 0 }; r.n++; r.D += o.D; r.I += o.I; reg.set(k, r); });
   });
