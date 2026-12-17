@@ -25,7 +25,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
     P('q3', 'Carla K', 'futbol'),   // sin la clave cases
     P('q4', 'Dani K', 'Remo', [
       L('F1', 'F1', '2026-02-31', [['2026-02-28', 'Activa'], ['2026-03-10', 'Alta']]),   // fecha de inicio imposible
-      L('F2', 'F2', '2026-12-30', [['2026-12-30', 'Activa']]),                           // fecha posterior a hoy
+      L('F2', 'F2', '2099-12-30', [['2099-12-30', 'Activa']]),                           // fecha posterior a hoy
       L('F3', 'F3', '2026-09-01', [['2026-09-02', 'Activa'], ['2026-09-12', 'Alta']]),   // el inicio no coincide con el historial
       L('F4', 'F4', '2026-08-01', [['2026-08-01', 'Activa'], ['2026-08-05', 'Alta']], { closed: '2026-02-30' }),   // fecha de alta imposible
       { id: 'F5', name: 'F5', status: 'Alta', opened: '2026-07-01', closed: '2026-07-20', type: 'Ósea', zones: ['cuello', 'cervical'], entries: [] }]),   // antigua sin historial: fiable
@@ -61,7 +61,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   });
   T('coherencia: sev() (Clínica) y el motor (Informes) dan los mismos días de baja y la misma gravedad en todas las lesiones', coincide);
   T('sev(): una lesión no fiable no inventa gravedad (nivel y baja a null) pero conserva los días de proceso', sv('F4').baja === null && sv('F4').level === null && sv('F5').level == 'Moderada' && sv('F5').baja == 19);
-  T('lesiones creadas por la propia app son fiables (lesIni + lesCambia + lesFecha)', ev(`(()=>{const f={id:'t',name:'t',opened:'2026-12-01',zones:[],entries:[]};lesIni(f,'Activa');const a=lesFiable(f,'${HOY}').length;lesCambia(f,'Seguimiento');const b=lesFiable(f,'${HOY}').length;lesCambia(f,'Alta','2026-12-15');const c=lesFiable(f,'${HOY}').length;lesFecha(f,{opened:'2026-11-28'});return [a,b,c,lesFiable(f,'${HOY}').length].join()})()`) == '0,0,0,0');
+  T('lesiones creadas por la propia app son fiables (lesIni + lesCambia + lesFecha)', ev(`(()=>{const f={id:'t',name:'t',opened:'2026-12-01',zones:[],entries:[]};lesIni(f,'Activa');const a=lesFiable(f,today()).length;lesCambia(f,'Seguimiento');const b=lesFiable(f,today()).length;lesCambia(f,'Alta','2026-12-15');const c=lesFiable(f,today()).length;lesFecha(f,{opened:'2026-11-28'});return [a,b,c,lesFiable(f,today()).length].join()})()`) == '0,0,0,0');
 
   // ============ 2. Regiones unidas por vista contraria ============
   const R1 = ev(`inmResultados({modo:'manual',grupos:[],manual:['q1','q2'],q:'',act:{k:[],sin:false},per:{sin:true,desde:'',hasta:''},agr:'ninguna'},'${HOY}')`).global;

@@ -371,6 +371,31 @@ H.run(async ({ w, d, clk, tab, T, errs, S }) => {
     tt = vivo(500, [450, 350, 250], { t: d.getElementById('shell') }); fin(250, tt); T('al completar: Pacientes activa y sin restos', T_() == 'cli' && limpio());
     d.getElementById('tabbar').style.display = ''; d.getElementById('nav').style.display = ''; ancho(390); en('hoy'); }
 
+  // ---- 6b. Informes: dentro de una pantalla interna, a la derecha vuelve primero a la portada (v-58) ----
+  ancho(390); ev("gsBlur=0;masOn=false;INF.v=''"); tab('grp'); reset();
+  const enInf = v => { ev(`INF.v='${v}';render()`); reset(); ev(`INF.v='${v}';tab='grp';render()`); };
+  ['ind', 'col', 'cmp', 'gest'].forEach(v => {
+    enInf(v); der({ t: d.getElementById('app') });
+    const a = ev('INF.v') === '' && T_() == 'grp' && !!d.querySelector('.infg');
+    der({ t: d.getElementById('app') });
+    T(`Informes › ${v}: a la derecha vuelve a la portada de Informes y, repitiendo, a Pacientes`, a && T_() == 'cli' && limpio());
+  });
+  enInf('col'); izq({ t: d.getElementById('app') });
+  T('Informes › Colectivos: a la izquierda no hace nada (sigue ahí)', T_() == 'grp' && ev('INF.v') == 'col' && limpio());
+  enInf('col'); der({ t: d.querySelector('#top') });
+  T('Informes › Colectivos: también desde el título de la pantalla', ev('INF.v') === '' && T_() == 'grp');
+  ev("INF.v='';tab='grp';render()"); der({ t: d.getElementById('app') });
+  T('Informes (portada): a la derecha sigue yendo a Pacientes', T_() == 'cli');
+  tab('grp'); enInf('col'); { const g0 = ev('JSON.stringify(INF)'); ev("INF.cui.tab='dur';INF.cui.cfg=false"); const g1 = ev('JSON.stringify(INF)');
+    der({ t: d.getElementById('app') }); T('al volver a la portada no se borra el resto del estado de Informes (se recuerda al volver a entrar)', ev('INF.cui.tab') == 'dur' && ev('INF.cui.cfg') === false && g0 != g1); }
+  // movimiento que sigue al dedo: la vecina es la portada y la pantalla real no cambia hasta soltar
+  tab('grp'); enInf('col'); { const ant = app().innerHTML; const tt = vivo(100, [140, 200, 260], { t: d.getElementById('app') });
+    T('Informes › Colectivos, dedo a la derecha: aparece la portada como pantalla vecina y la real no cambia ni el estado de Informes', nGsn() == 1 && !!d.querySelector('.gsn .infg') && app().innerHTML == ant && ev('INF.v') == 'col');
+    const vec = d.querySelector('.gsn #app').innerHTML; fin(260, tt);
+    T('… al soltar queda exactamente la portada que se veía, sin restos', ev('INF.v') === '' && T_() == 'grp' && app().innerHTML == vec && limpio()); }
+  tab('grp'); enInf('col'); { const tt = vivo(100, [140, 170], { t: d.getElementById('app') }); tch('touchend', 120, 300, tt); T('arrastre corto (se cancela): se queda en Colectivos sin restos', ev('INF.v') == 'col' && limpio()); }
+  ev("INF.v=''"); ev("tab='grp';render()");
+
   // ---- 7. Otras pantallas ----
   en('lib'); izq(); T('en Biblioteca no hace nada', T_() == 'lib'); en('rut'); izq(); T('en Rutinas no hace nada', T_() == 'rut'); en('dat'); izq(); T('en Ajustes no hace nada', T_() == 'dat');
   tab('cli'); ancho(1024);
