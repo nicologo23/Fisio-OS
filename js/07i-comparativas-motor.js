@@ -75,12 +75,12 @@ function cmtDatos(pacientes, per, origen) {
   if (!per || !per.ok) return { ok: false, aviso: (per && per.aviso) || 'El periodo no es válido.', per, origen, n: 0, pac: [] };
   const ori = cmtOri(origen), vistos = new Set(), pac = [];
   (pacientes || []).forEach(c => { if (!c || vistos.has(c.id)) return; vistos.add(c.id); pac.push(cmtPac(c, per, ori[2])); });
-  return { ok: true, per, origen: ori[0], n: pac.length, pac, descartes: pac.reduce((s, p) => s + p.desc.fecha + p.desc.unidad, 0) };
+  return { ok: true, per, origen: ori[0], n: pac.length, pac, errores: pac.filter(p => p.error).map(p => ({ id: p.id, nombre: p.nombre })), descartes: pac.reduce((s, p) => s + p.desc.fecha + p.desc.unidad, 0) };
 }
 function cmtPac(c, per, modo) {
-  const P = { id: c.id, nombre: c.name || 'Paciente sin nombre', vars: new Map(), desc: { fecha: 0, unidad: 0, sinClasificar: 0 }, error: false };
+  const P = { id: c.id, nombre: c.name || 'Paciente sin nombre', vars: new Map(), desc: { fecha: 0, unidad: 0, sinClasificar: 0 }, error: false, motivo: '' };
   let L = [];
-  try { L = tsVariables(c, modo, ''); } catch (e) { P.error = true; return P; }
+  try { L = tsVariables(c, modo, ''); } catch (e) { P.error = true; P.motivo = String((e && e.message) || e); return P; }   // no es «sin resultados»: se avisa en pantalla
   L.forEach(z => {
     const kind = cmtKind(z), R = CMT_REG[kind], cl = R && R.clasifica(z);
     if (!cl) { P.desc.sinClasificar++; return; }
@@ -104,7 +104,7 @@ function cmtPac(c, per, modo) {
 // ---- Catálogo: lo que hay para comparar en esta población ----
 // → { tests:[{kind, n, nPac, protos:[{id, n, ord, nPac, vars:[{key, vk, vn, u, dec, fmt, rk, dia, diaTxt, mejor, kind, proto, nPac}]}]}], nPacDatos, nPac }
 function cmtCatalogo(D) {
-  const cat = { tests: [], nPacDatos: 0, nPac: D && D.n || 0 };
+  const cat = { tests: [], nPacDatos: 0, nPac: D && D.n || 0, errores: (D && D.errores) || [] };
   if (!D || !D.ok) return cat;
   const T = new Map(), con = new Set();
   D.pac.forEach(p => p.vars.forEach(v => {
@@ -149,15 +149,16 @@ function cmtDias(p, v) {
   const gv = new Map(); if (guia) guia.p.forEach(q => gv.set(q.ent, q.v));
   const mayor = (arr, f) => arr.reduce((b, q) => (b === null || f(q) > f(b) ? q : b), null);
   return [...por.keys()].sort().map(d => {
-    const arr = por.get(d), procs = [...new Set(arr.map(q => q.ser).filter(Boolean))];
-    let v0, metodo;
-    if (arr.length == 1) { v0 = arr[0].v; metodo = 'unico'; }
-    else if (v.dia && v.dia.t == 'max') { v0 = mayor(arr, q => q.v).v; metodo = 'mejor'; }
+    const arr = por.get(d), ser = a => [...new Set(a.map(q => q.ser).filter(Boolean))];
+    // la procedencia es la de lo que realmente da el valor: el intento elegido (único / mejor) o todos los intentos si es una media
+    let v0, metodo, procs;
+    if (arr.length == 1) { v0 = arr[0].v; metodo = 'unico'; procs = ser(arr); }
+    else if (v.dia && v.dia.t == 'max') { const b = mayor(arr, q => q.v); v0 = b.v; metodo = 'mejor'; procs = ser([b]); }
     else if (guia) {
       const cand = arr.filter(q => gv.has(q.ent));
-      if (cand.length) { v0 = mayor(cand, q => gv.get(q.ent)).v; metodo = 'mejor'; }
-      else { v0 = arr.reduce((s, q) => s + q.v, 0) / arr.length; metodo = 'media'; }
-    } else { v0 = arr.reduce((s, q) => s + q.v, 0) / arr.length; metodo = 'media'; }
+      if (cand.length) { const b = mayor(cand, q => gv.get(q.ent)); v0 = b.v; metodo = 'mejor'; procs = ser([b]); }
+      else { v0 = arr.reduce((s, q) => s + q.v, 0) / arr.length; metodo = 'media'; procs = ser(arr); }
+    } else { v0 = arr.reduce((s, q) => s + q.v, 0) / arr.length; metodo = 'media'; procs = ser(arr); }
     return { d, v: v0, n: arr.length, metodo, procs };
   });
 }
@@ -182,7 +183,7 @@ function cmtComparacion(D, S, crit) {
   const key = cmtKey(S.kind, S.proto, S.vk);
   const filas = D.pac.map(p => {
     const v = p.vars.get(key), dias = v ? cmtDias(p, v) : [];
-    const f = { id: p.id, nombre: p.nombre, valor: null, fecha: '', desde: '', hasta: '', dias: 0, regs: 0, procs: [], metodos: [], sin: true };
+    const f = { id: p.id, nombre: p.nombre, valor: null, fecha: '', desde: '', hasta: '', dias: 0, regs: 0, procs: [], metodos: [], sin: true, error: !!p.error };
     if (!dias.length) return f;
     let usados;
     if (crit == 'ultimo') { usados = [dias[dias.length - 1]]; f.valor = usados[0].v; }
@@ -198,7 +199,7 @@ function cmtComparacion(D, S, crit) {
   const e = cmtEstad(filas.map(f => f.valor)), n = D.pac.length;
   return {
     ok: true, sel: { kind: S.kind, test: S.test, proto: S.proto, protoN: S.protoN, vk: S.vk, vn: info.vn, u: info.u, dec: info.dec, fmt: info.fmt || null }, crit, critTxt: CMT_CRIT_TXT[crit], diaTxt: info.diaTxt, filas,
-    estad: { seleccionados: n, conResultado: e.n, sinResultado: n - e.n, n: e.n, media: e.media, mediana: e.mediana, min: e.min, max: e.max, sd: e.sd },
+    estad: { seleccionados: n, conResultado: e.n, conError: (D.errores || []).length, sinResultado: n - e.n - (D.errores || []).length, n: e.n, media: e.media, mediana: e.mediana, min: e.min, max: e.max, sd: e.sd },
     avisos: D.descartes ? ['Se han ignorado ' + D.descartes + ' registros con fecha no válida o con una unidad distinta de la esperada.'] : []
   };
 }
