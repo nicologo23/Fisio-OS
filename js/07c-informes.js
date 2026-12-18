@@ -4,7 +4,7 @@
 // Para añadir una tarjeta de análisis en el futuro: una fila en INF_CARDS + su pantalla en INF_VISTAS (+ su estado en INF si lo necesita).
 // cui = estado de la interfaz del panel de Colectivos (07f): cfg (configuración desplegada), tab, sel (resultado elegido: '' = total global o id de grupo/deporte/paciente), folds (plegables que el usuario cambió),
 // dset/dmet (selectores de Duración), sort (orden de la tabla por paciente), det (lista de consulta abierta)
-const INF = { v: '', ind: { id: '' }, col: Object.assign(infCfg(), { agr: 'ninguna' }), cmp: infCfg(), cui: { cfg: true, tab: 'res', sel: '', folds: {}, dset: 'finalizadas', dmet: 'baja', sort: { k: 'paciente', dir: 1 }, det: null } };
+const INF = { v: '', ind: { id: '', vista: 'cfg', cfg: {} }, col: Object.assign(infCfg(), { agr: 'ninguna' }), cmp: infCfg(), cui: { cfg: true, tab: 'res', sel: '', folds: {}, dset: 'finalizadas', dmet: 'baja', sort: { k: 'paciente', dir: 1 }, det: null } };
 
 const INF_CARDS = [
   { id: 'ind', t: 'Individuales', d: 'Información clínica y evolución de un paciente', ic: 'pers' },
@@ -20,7 +20,7 @@ const INF_AGR = [
   ['paciente', 'Agrupar por paciente', 'Un bloque por paciente'],
 ];
 const INF_PEND = {
-  ind: 'En desarrollo: contenido del informe a tu medida (clínica, evaluaciones, evolución y ejercicio), previsualización y exportación a PDF.',
+  ind: 'En desarrollo: exportación a PDF del informe individual. La vista previa ya muestra su contenido.',
   col: 'En desarrollo: exportación a PDF del informe colectivo. El informe de grupos de siempre sigue en «Gestionar grupos».',
   cmp: 'En desarrollo: selección de variables de los tests y gráficas comparativas.',
 };
@@ -107,17 +107,10 @@ const infP = x => x == null ? '—' : String(Math.round(x));
 const infResHTML = w => `<div class="card infres" id="infres-${w}">${infResumenHTML(w)}</div>`;
 
 // ---- Pantallas internas ----
-function infInd() {
-  const C = (st.clients || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'es', { sensitivity: 'base' }));
-  const id = C.some(c => c.id === INF.ind.id) ? INF.ind.id : '';
-  return infCab('Informes individuales') + `<div class="card"><b>Paciente</b>${C.length
-    ? `<label class="lb infb">Elige un paciente<select data-inf="ind"><option value="">Elige un paciente…</option>${C.map(c => `<option value="${esc(c.id)}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>`
-    : `${infVacio('ind', 'Aún no hay pacientes.')}<button data-a="tab" data-k="cli">Ir a Pacientes</button>`}</div>${infPend('ind')}`;
-}
 const infCmp = () => infCab('Comparativas') + infSelHTML('cmp') + infActHTML('cmp') + infPerHTML('cmp') + infResHTML('cmp') + infPend('cmp');
 const infGest = () => infCab('Gestionar grupos') + grp();   // la gestión de grupos de siempre (con su informe y su PDF), sin cambios
 
-const INF_VISTAS = { ind: infInd, col: () => infCol(), cmp: infCmp, gest: infGest };   // infCol vive en 07f (se carga después)
+const INF_VISTAS = { ind: () => infiPantalla(), col: () => infCol(), cmp: infCmp, gest: infGest };   // infCol (07f) e infiPantalla (07h) se cargan después
 const infPantalla = () => (INF_VISTAS[INF.v] || infRoot)();
 
 // ---- Gestor de acciones de Informes (data-a="inf…"); lo llama 11-eventos.js ----
@@ -128,6 +121,7 @@ function infAccion(a, b) {
   if (a == 'infvol') { INF.v = ''; render(); window.scrollTo(0, 0); return true; }
   if (a == 'infagr') { if (infOk(v, INF_AGR)) { INF.col.agr = v; render(); } return true; }
   if (infcAccion(a, b)) return true;   // panel de Colectivos (07f): pestañas, plegables, listas de consulta, orden
+  if (infiAccion(a, b)) return true;   // constructor de Individuales (07h)
   if (!C) return false;
   if (a == 'infmodo') { if (infOk(v, INF_MODOS)) { C.modo = v; render(); } return true; }
   if (a == 'infgrp') { const k = C.grupos.indexOf(b.dataset.id); if (k < 0) C.grupos.push(b.dataset.id); else C.grupos.splice(k, 1); render(); return true; }
@@ -156,7 +150,8 @@ function infInput(t) {
   const d = t.dataset && t.dataset.inf;
   if (!d) return false;
   const w = t.dataset.w, C = (w == 'col' || w == 'cmp') ? INF[w] : null;
-  if (d == 'ind') { INF.ind.id = t.value; return true; }
+  if (d == 'ind') { if (INF.ind.id !== t.value) { INF.ind.id = t.value; INF.ind.vista = 'cfg'; render(); } return true; }   // cada paciente conserva su configuración (INF.ind.cfg)
+  if (infiInput(t)) return true;   // campos del constructor de Individuales (data-inf="i:…", 07h)
   if (d == 'csel') { INF.cui.sel = t.value; INF.cui.det = null; infcRepinta(); return true; }   // «Resultados de» (Colectivos)
   if (!C) return true;
   if (d == 'q') { C.q = t.value; infParcial(w, 'lr'); return true; }

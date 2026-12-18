@@ -71,14 +71,23 @@ const lesFechaReal=s=>{
 // ¿Se pueden CALCULAR duraciones y gravedad de esta lesión con fiabilidad? (v-57; criterio ÚNICO: lo usan sev() de la Clínica y el motor de Informes, así que coinciden.)
 // Devuelve la lista de motivos (vacía = fiable). No modifica ni inventa datos; una lesión no fiable sigue contando en los recuentos (estado, tipo…) pero no en duraciones ni gravedad.
 //   sin-inicio · fecha-invalida (inicio o fila del historial que no es una fecha real) · estado-incoherente (el estado actual no coincide con el historial)
+//   estado-desconocido (fila del historial con un estado que no existe o que no es un registro) · historial-invalido (`estados` no es una lista) · transicion-incoherente (una fila no parte del estado de la anterior, o no cambia de estado)
 //   historial-desordenado · alta-fecha-invalida · alta-anterior-al-inicio · inicio-no-coincide / alta-no-coincide (fecha de inicio o de alta distinta de los extremos del historial)
 //   fecha-futura (inicio o cambio de estado posterior a la fecha de referencia `hoy`)
 const lesFiable=(f,hoy)=>{
   const M=[];hoy=hoy||today();
   if(!f||!f.opened)return ['sin-inicio'];
   if(!lesFechaReal(f.opened))return ['fecha-invalida'];
-  const E=Array.isArray(f.estados)?f.estados:[];
-  if(E.some(x=>x&&lesDef(x.a)&&!lesFechaReal(lesDia(x.t))))M.push('fecha-invalida');   // fila con estado válido pero fecha imposible: lesLinea() la ignora en silencio
+  // Historial (v-59, revisión del bloque 4): lesLinea() IGNORA en silencio las filas con estado desconocido o fecha ilegible y, si no queda ninguna, lee la lesión como «antigua sin historial».
+  // Eso no puede dar una lesión fiable sin avisar: una fila rara hace la lesión no fiable. Un historial ausente o vacío SÍ es legítimo (lesiones anteriores a v-50).
+  const H=f.estados;
+  if(H!==undefined&&H!==null&&!Array.isArray(H))M.push('historial-invalido');
+  const E=Array.isArray(H)?H:[];
+  if(E.some(x=>!x||typeof x!='object'||!lesDef(x.a)))M.push('estado-desconocido');
+  else{
+    if(E.some(x=>!lesFechaReal(lesDia(x.t))))M.push('fecha-invalida');
+    // transiciones: cada fila parte del estado al que llegó la anterior (la primera, de «nada»), y cambia de estado de verdad
+    if(E.some((x,i)=>(i?x.de!==E[i-1].a:!!x.de)||(i>0&&x.a===x.de)))M.push('transicion-incoherente')}
   const L=lesLinea(f),dur=L.length?lesDur(f,hoy):null,abierta=lesAbierta(f);
   if(!dur||dur.incoherente)M.push('estado-incoherente');
   for(let i=1;i<L.length;i++)if(lesDia(L[i].t)<lesDia(L[i-1].t)){M.push('historial-desordenado');break}
