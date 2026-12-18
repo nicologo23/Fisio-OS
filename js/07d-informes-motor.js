@@ -235,7 +235,7 @@ function inmResultados(cfg, hoy) {
     global: inmCalcula(S.pacientes, per, hoy),   // cada paciente una vez, aunque esté en varios grupos
     agrupacion: {
       modo, total: A.total, solapados: A.compartidos,   // solapados → «los subtotales pueden contener pacientes compartidos»; NO se suman para obtener el total
-      cubos: modo == 'ninguna' ? [] : A.cubos.map(b => ({ id: b.id, nombre: b.nombre, n: b.pacientes.length, R: inmCalcula(b.pacientes, per, hoy) }))
+      cubos: modo == 'ninguna' ? [] : A.cubos.map(b => ({ id: b.id, clave: b.clave, nombre: b.nombre, n: b.pacientes.length, R: inmCalcula(b.pacientes, per, hoy) }))
     }
   };
 }

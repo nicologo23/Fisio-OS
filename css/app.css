@@ -538,3 +538,6 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .infpresc{padding:8px 10px;border-radius:10px;background:var(--bg2,rgba(127,127,127,.1));font-size:13.5px;margin:0 0 8px}
 .infnotas{font-size:12.5px;line-height:1.4;padding-left:18px;margin:8px 0 0}.infob{padding:4px 0}.infisd{margin:8px 2px}
 .infih b{font-size:14.5px}.infih .t{gap:2px}
+.infir{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:7px 0;border-bottom:.5px solid var(--bd);font-size:14px}.infir:last-child{border-bottom:0}
+.infir .f,.infir .n{font-weight:700}.infir .v{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}.infir .o{flex-basis:100%;font-size:12.5px;overflow-wrap:anywhere}
+.infixr .n{flex:1;min-width:0}.infixr .v{margin-left:0}
