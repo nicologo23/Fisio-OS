@@ -12,6 +12,7 @@ const INFC_MOT = {
   'sin-inicio': 'sin fecha de inicio', 'fecha-invalida': 'fecha no válida', 'estado-incoherente': 'el estado no coincide con el historial',
   'historial-desordenado': 'historial desordenado', 'alta-fecha-invalida': 'fecha de alta no válida', 'alta-anterior-al-inicio': 'alta anterior al inicio',
   'inicio-no-coincide': 'inicio distinto del historial', 'alta-no-coincide': 'alta distinta del historial', 'fecha-futura': 'fecha posterior a hoy',
+  'estado-desconocido': 'cambio de estado desconocido en el historial', 'historial-invalido': 'historial no válido', 'transicion-incoherente': 'cambios de estado incoherentes en el historial',
 };
 const INFC_CAMPO = { tipo: 'Tipo', accion: 'Acción', contacto: 'Contacto', momento: 'Momento', lado: 'Lado', region: 'Región', zona: 'Zona' };
 

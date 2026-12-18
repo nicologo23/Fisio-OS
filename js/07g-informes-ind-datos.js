@@ -1,0 +1,232 @@
+// Informes · INDIVIDUALES (bloque 4), parte 1: DATOS. Funciones PURAS: leen el paciente (c) y la configuración (cfg) y devuelven una REPRESENTACIÓN ESTRUCTURADA del informe
+// (objetos simples, sin HTML). La pantalla (07h) la pinta y el futuro PDF la reutilizará tal cual: nunca se parte de capturas de HTML.
+// No escriben nada (ni st, ni INF, ni IndexedDB) y no calculan fórmulas nuevas: lo clínico sale del motor 07d (duraciones, gravedad, resumen individual), de Progreso 05b
+// (variables), de 05g (tests) y de 05h (objetivos). Todo texto que venga de datos se escapa en la parte de presentación.
+//
+// REGISTRO DE APARTADOS (INFI_SEC): cada apartado tiene un id ESTABLE (no cambia nunca) y su función `datos`. Añadir un apartado = una entrada aquí + una en INFI_VISTA (07h).
+//   id · t (título) · d (descripción) · pend (opcional: el apartado no se puede hacer todavía y se explica qué falta; ahora ninguno lo usa) · datos(ctx) → objeto del apartado | null (sin datos)
+// «Plan de actuación» NO está en el registro (decisión del usuario, 18/12/2026): no hay dónde leerlo y de momento no se quiere añadir. Si se decide, será una entrada nueva (id `plan`) más una decisión de datos con migración.
+//
+// CRITERIO TEMPORAL (se enseña siempre en pantalla): las LESIONES entran por su FECHA DE INICIO; las anotaciones, mediciones y tests por su FECHA DE REGISTRO;
+// las rutinas y planes por su FECHA DE ASIGNACIÓN. «Sin limitación temporal» = todo.
+
+const INFI_TIPOS_LES = [['todas', 'Todas'], ['una', 'Una'], ['varias', 'Varias'], ['ninguna', 'Ninguna']];
+const INFI_CRITERIO = 'Las lesiones se incluyen por su fecha de inicio. Las anotaciones, mediciones y tests, por su fecha de registro. Las rutinas y planes, por su fecha de asignación.';
+
+// Configuración por defecto (se crea al elegir qué cambiar; nunca se guarda en datos: vive solo en memoria, una por paciente)
+const infiCfgDef = () => ({
+  les: { modo: 'todas', ids: [] },
+  per: { sin: true, desde: '', hasta: '' },
+  sec: { resumen: true },                       // apartados incluidos {id: true}
+  ev: { vars: [] },                             // ids de variables (Progreso) elegidas para Evolución clínica
+  an: { tipos: [], ids: [] },                   // tipos = filtro de la lista; ids = anotaciones elegidas una a una
+  ts: { kinds: [], ids: [] },                   // kinds = filtro de la lista; ids = registros de test elegidos
+  ej: { plans: [], weeks: [] },                 // rutinas y planes semanales elegidos
+  abre: {}                                      // apartados desplegados en la configuración (solo pantalla)
+});
+
+const infiPac = id => (st.clients || []).find(c => c.id === id) || null;
+const infiLes = c => (c && c.cases) || [];       // lectura directa: cs_() crearía la lista dentro del paciente
+
+// ---- Selección de lesiones y periodo ----
+// → { per (infPeriodo), todas (todas las del paciente), incl (incluidas por periodo), sel (seleccionadas), sinFecha (excluidas por no tener fecha de inicio real), modo, ok }
+function infiSeleccion(c, cfg) {
+  const per = infPeriodo(cfg.per), todas = infiLes(c), incl = [], sinFecha = [];
+  todas.forEach(f => {
+    const i = inmIncluye(f, per);
+    if (i == 'si') incl.push(f); else if (i == 'sin-fecha') sinFecha.push(f);
+  });
+  const ids = new Set(cfg.les.ids || []), modo = cfg.les.modo;
+  let sel;
+  if (modo == 'ninguna') sel = [];
+  else if (modo == 'una') sel = incl.filter(f => f.id === (cfg.les.ids || [])[0]);
+  else if (modo == 'varias') sel = incl.filter(f => ids.has(f.id));
+  else sel = incl.slice();
+  sel.sort((a, b) => String(a.opened || '').localeCompare(String(b.opened || '')) || String(a.id).localeCompare(String(b.id)));
+  return { per, todas, incl, sel, sinFecha, modo, ok: per.ok };
+}
+
+// ¿Una fecha de REGISTRO cae dentro del periodo? (límites inclusivos; extremos abiertos si faltan; sin periodo válido o sin limitación: todo)
+const infiEnPeriodo = (d, per) => {
+  if (!per || per.sin || (!per.from && !per.to)) return true;
+  if (!per.ok) return true;
+  if (!lesFechaReal(d || '')) return false;
+  if (per.from && d < per.from) return false;
+  if (per.to && d > per.to) return false;
+  return true;
+};
+
+// ---- Fuentes elegibles (lo que la configuración enseña para elegir): solo lectura ----
+// Anotaciones de las lesiones SELECCIONADAS dentro del periodo, de la más antigua a la más reciente
+function infiAnotaciones(c, S) {
+  const R = [];
+  S.sel.forEach(f => (f.entries || []).forEach(e => {
+    if (!e || !e.id || !infiEnPeriodo(e.date, S.per)) return;
+    R.push({ id: e.id, date: e.date || '', n: e.n || 0, tipo: FTY.includes(e.type) ? e.type : 'Nota', texto: String(e.text || ''), eva: hasP(e) ? +e.pain : null, fijada: !!e.pin,
+      meds: (e.meas || []).filter(m => m && m.v !== '' && m.v != null && !isNaN(+m.v)).map(m => ({ k: m.k, l: m.l, s: m.s || '', v: +m.v, u: m.u || '' })), les: f.id, lesN: f.name || 'Lesión' });
+  }));
+  return R.sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n || String(a.id).localeCompare(String(b.id)));
+}
+
+// Variables clínicas de Progreso (dolor EVA y mediciones de las anotaciones) con SOLO los puntos de las lesiones seleccionadas y del periodo. Cada variable = una unidad: nunca se mezclan.
+function infiVariables(c, S) {
+  if (!S.sel.length) return [];
+  const ids = new Set(S.sel.map(f => f.id));
+  return prVars(c, '', '').filter(z => z.cli).map(z => Object.assign({}, z, { p: z.p.filter(q => ids.has(q.les) && infiEnPeriodo(q.d, S.per)) })).filter(z => z.p.length);
+}
+
+// Registros de tests del paciente dentro del periodo (todos los tests del registro común TESTREG); el origen (general / vinculado) se dice en cada uno
+function infiTests(c, S) {
+  const R = [];
+  Object.keys(TESTREG).forEach(kind => tsLista(c, kind).forEach(r => {
+    if (!r || !r.id || !lesFechaReal(r.date || '') || !infiEnPeriodo(r.date, S.per)) return;
+    R.push({ id: r.id, kind, test: TESTREG[kind].n, date: r.date, origen: tsOriTxt(c, r, ''), les: r.les || '' });
+  }));
+  return R.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || String(a.id).localeCompare(String(b.id)));
+}
+
+// Rutinas asignadas (c.plans) y planes semanales (c.weeks) dentro del periodo, por su fecha de asignación
+function infiEjercicio(c, S) {
+  const pl = (c.plans || []).filter(p => p && p.id && infiEnPeriodo(p.date, S.per)).map(p => ({ id: p.id, kind: 'plan', date: p.date || '', name: p.name || 'Rutina', n: (p.items || []).length }));
+  const wk = (c.weeks || []).filter(w => w && w.id && infiEnPeriodo(w.date, S.per)).map(w => ({ id: w.id, kind: 'week', date: w.date || '', name: w.name || 'Plan semanal', n: (w.days || []).reduce((s, d) => s + ((d && d.items) || []).length, 0) }));
+  const o = (a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id));
+  return { plans: pl.sort(o), weeks: wk.sort(o) };
+}
+
+// ---- Texto de una prescripción (solo lo escrito en la rutina; no se calcula ni se interpreta nada) ----
+function infiDosis(it) {
+  const P = [];
+  if (it.sets || it.reps) P.push(`${it.sets || '—'} series × ${it.reps || '—'} repeticiones`);
+  if (it.hold) P.push(`mantener ${it.hold} s`);
+  if (it.rest) P.push(`descanso ${it.rest} s`);
+  if (String(it.load == null ? '' : it.load).trim()) P.push(`carga ${String(it.load).trim()}`);
+  return P.join(' · ');
+}
+const infiItem = it => { const e = byId(it.e); return { ejercicio: e ? e.n : 'Ejercicio no disponible', dosis: infiDosis(it), nota: String(it.note || '') }; };
+
+// ---- Apartados ----
+const infiFmtV = (z, v) => prVal(z, v);
+
+function infiSecResumen(x) {
+  if (!x.sel.length) return null;
+  const L = x.sel.map(f => {
+    const m = inmLesion(x.c, f, x.hoy, x.todas), z = (f.zones || []).map(id => ZL[id] || id);
+    return {
+      id: f.id, nombre: f.name || 'Lesión sin nombre', dx: f.dx || '', opened: f.opened || '', closed: m.closed || '', estado: m.estado, estadoN: m.estadoN, abierta: m.abierta,
+      zonas: z, lado: m.lado, regiones: m.regiones, tipo: f.type || '', accion: f.act || '', contacto: f.contact || '', momento: f.moment || '',
+      recaida: m.rel ? { de: m.prev ? { nombre: m.prev.nombre || 'Lesión sin nombre', opened: m.prev.opened } : null } : null,
+      fiable: m.fiable, motivos: m.motivos, dur: m.dur,
+      // gravedad DEFINITIVA solo con alta y fechas fiables (la misma regla que la Clínica y los Colectivos); abierta → null
+      gravedad: m.gravedad, gravedadBaja: m.dur ? m.dur.baja : null
+    };
+  });
+  return { lesiones: L };
+}
+
+function infiSecHistorial(x) {
+  if (!x.sel.length) return null;
+  const todas = x.todas, M = x.sel.map(f => inmLesion(x.c, f, x.hoy, todas)), P = inmPaciente(x.c, M);
+  return {
+    filas: M.map(m => ({ id: m.id, nombre: m.nombre || 'Lesión sin nombre', opened: m.opened, closed: m.closed, estado: m.estado, estadoN: m.estadoN, rel: m.rel, prev: m.prev, fiable: m.fiable, motivos: m.motivos, dur: m.dur, gravedad: m.gravedad })),
+    resumen: { lesiones: P.lesiones, baja: P.baja, seguimiento: P.seguimiento, alta: P.alta, recaidas: P.recaidas, gravedad: P.gravedad, acumulado: P.acumulado, efectivo: P.efectivo,
+      duracionFinalizadas: P.duracionFinalizadas, fiables: P.lesionesFiables, noFiables: P.lesionesNoFiables },
+    notas: ['Días acumulados: suma de los días de cada lesión (cada una es un proceso independiente; si dos coinciden en el tiempo, esos días cuentan en las dos).',
+      'Días efectivos: días naturales del paciente en baja o en seguimiento (cada día cuenta una sola vez, aunque tenga varias lesiones abiertas).',
+      'La gravedad es la de las lesiones con alta y fechas fiables, según los días acumulados en Baja.']
+  };
+}
+
+function infiSecEvolucion(x) {
+  const V = x.vars.filter(z => x.cfg.ev.vars.includes(z.id));
+  if (!V.length) return null;
+  return {
+    variables: V.map(z => {
+      const p = z.p.slice().sort((a, b) => a.d.localeCompare(b.d) || (a.n || 0) - (b.n || 0));
+      // inicial / última / cambio SOLO entre valores de la misma variable (misma unidad) y de la misma lesión; si hay varias lesiones, un grupo por lesión
+      const G = new Map();
+      p.forEach(q => (G.get(q.les) || G.set(q.les, []).get(q.les)).push(q));
+      const grupos = [...G.entries()].map(([les, a]) => {
+        const f = x.todas.find(y => y.id == les), i = a[0], u = a[a.length - 1];
+        return { les, lesN: f ? (f.name || 'Lesión') : '', n: a.length, inicial: { d: i.d, v: i.v }, ultimo: { d: u.d, v: u.v }, cambio: a.length > 1 ? Math.round((u.v - i.v) * 100) / 100 : null };
+      });
+      return { id: z.id, tipo: z.t, titulo: prTit(z), unidad: prUE(z), z, n: p.length, puntos: p.map(q => ({ d: q.d, v: q.v, les: q.les })), grupos };
+    })
+  };
+}
+
+function infiSecAnotaciones(x) {
+  const ids = new Set(x.cfg.an.ids), A = x.anots.filter(a => ids.has(a.id));
+  if (!A.length) return null;
+  return { anotaciones: A.map(a => ({ id: a.id, date: a.date, tipo: a.tipo, les: a.lesN, eva: a.eva, texto: a.texto, meds: a.meds })) };   // fijadas: solo se marcan si el usuario las elige; no entran solas
+}
+
+function infiSecObjetivos(x) {
+  const L = x.sel.map(f => ({ f, o: objLista(f) })).filter(y => y.o.length).map(y => {
+    const hechos = y.o.filter(objHecho);
+    return { id: y.f.id, nombre: y.f.name || 'Lesión sin nombre', total: y.o.length, cumplidos: hechos.length, objetivos: y.o.map(o => ({ id: o.id, texto: o.t, cumplido: objHecho(o), fecha: objHecho(o) ? objDia(o) : '' })) };
+  });
+  return L.length ? { lesiones: L } : null;
+}
+
+function infiSecTests(x) {
+  const ids = new Set(x.cfg.ts.ids), R = x.tests.filter(t => ids.has(t.id));
+  if (!R.length) return null;
+  const V = x.tvars;
+  return {
+    registros: R.map(t => {
+      const vs = [];
+      V.forEach(z => z.p.forEach(q => { if (q.ent === t.id) vs.push({ variable: z.s, unidad: z.u || '', valor: q.v, protocolo: q.src || '' }); }));
+      return { id: t.id, test: t.test, kind: t.kind, date: t.date, origen: t.origen, variables: vs };
+    })
+  };
+}
+
+function infiSecEjercicio(x) {
+  const P = x.ej.plans.filter(p => x.cfg.ej.plans.includes(p.id)).map(p => (x.c.plans || []).find(q => q.id === p.id)).filter(Boolean),
+    W = x.ej.weeks.filter(p => x.cfg.ej.weeks.includes(p.id)).map(p => (x.c.weeks || []).find(q => q.id === p.id)).filter(Boolean);
+  if (!P.length && !W.length) return null;
+  return {
+    // PRESCRITO = lo que se asignó. Fisio-OS no registra el entrenamiento realizado: no se puede afirmar que se cumpliera.
+    prescrito: true, realizado: null,
+    rutinas: P.map(p => ({ id: p.id, nombre: p.name || 'Rutina', date: p.date || '', nota: String(p.note || ''), items: (p.items || []).map(infiItem) })),
+    planes: W.map(w => ({ id: w.id, nombre: w.name || 'Plan semanal', date: w.date || '', inicio: wkInicio(w).iso, inicioDeducido: wkInicio(w).ded, nota: String(w.note || ''),
+      dias: (w.days || []).map((d, i) => ({ dia: (d && d.day) || D[i] || '', nombre: (d && d.name) || '', items: ((d && d.items) || []).map(infiItem) })).filter(d => d.items.length) }))
+  };
+}
+
+const INFI_SEC = [
+  { id: 'resumen', t: 'Resumen clínico', d: 'Datos de cada lesión: diagnóstico, zona, estado, duración y gravedad', datos: infiSecResumen },
+  { id: 'historial', t: 'Historial de lesiones', d: 'Lesiones del paciente con su estado y duración, y un resumen estadístico individual', datos: infiSecHistorial },
+  { id: 'evolucion', t: 'Evolución clínica', d: 'Dolor y mediciones clínicas: gráficas y valores inicial, último y cambio', datos: infiSecEvolucion },
+  { id: 'anotaciones', t: 'Anotaciones clínicas', d: 'Las anotaciones que elijas, en orden cronológico', datos: infiSecAnotaciones },
+  { id: 'objetivos', t: 'Objetivos terapéuticos', d: 'Objetivos de las lesiones elegidas y su estado', datos: infiSecObjetivos },
+  { id: 'tests', t: 'Resultados de tests', d: 'Resultados guardados de los tests (Salto, Dinamometría…), sin comparar con otros pacientes', datos: infiSecTests },
+  { id: 'ejercicio', t: 'Ejercicio terapéutico', d: 'Rutinas y planes asignados (lo prescrito, no lo realizado)', datos: infiSecEjercicio }
+];
+
+// ---- Recogida de todo lo que el usuario puede elegir (la pantalla de configuración y el informe parten de lo mismo) ----
+function infiFuentes(c, cfg, hoy) {
+  const S = infiSeleccion(c, cfg);
+  return { c, cfg, S, hoy: hoy || today(), sel: S.sel, todas: infiLes(c), vars: infiVariables(c, S), anots: infiAnotaciones(c, S), tests: infiTests(c, S), tvars: tsVariables(c, '', ''), ej: infiEjercicio(c, S) };
+}
+
+// ---- Informe estructurado: ÚNICA fuente de lo que enseña la vista previa (y de lo que usará el PDF) ----
+// → { paciente, periodo, criterios, lesiones, secciones:[{id, titulo, ...datos}], sinDatos:[{id,titulo}], pendientes:[{id,titulo,motivo}], avisos:[] }
+function infiInforme(c, cfg, hoy) {
+  const x = infiFuentes(c, cfg, hoy), S = x.S, R = {
+    version: 1, generado: x.hoy, paciente: { id: c.id, nombre: c.name || '', deporte: c.sport || '' },
+    periodo: { sin: S.per.sin || (!S.per.from && !S.per.to), from: S.per.from, to: S.per.to, txt: infPeriodoTxt(cfg.per), ok: S.per.ok },
+    criterios: [INFI_CRITERIO],
+    lesiones: { modo: S.modo, total: S.todas.length, enPeriodo: S.incl.length, seleccionadas: S.sel.map(f => ({ id: f.id, nombre: f.name || 'Lesión sin nombre', opened: f.opened || '' })), sinFecha: S.sinFecha.map(f => ({ id: f.id, nombre: f.name || 'Lesión sin nombre' })) },
+    secciones: [], sinDatos: [], pendientes: [], avisos: []
+  };
+  if (!S.ok) R.avisos.push(S.per.aviso);
+  if (S.sinFecha.length) R.avisos.push(`${S.sinFecha.length} ${S.sinFecha.length == 1 ? 'lesión no se puede incluir' : 'lesiones no se pueden incluir'} por no tener una fecha de inicio real; con un periodo elegido no se puede decidir si entran.`);
+  INFI_SEC.forEach(s => {
+    if (!cfg.sec[s.id]) return;
+    if (s.pend) { R.pendientes.push({ id: s.id, titulo: s.t, motivo: s.pend }); return; }
+    const d = s.datos(x);
+    if (d) R.secciones.push(Object.assign({ id: s.id, titulo: s.t }, d)); else R.sinDatos.push({ id: s.id, titulo: s.t });
+  });
+  return R;
+}

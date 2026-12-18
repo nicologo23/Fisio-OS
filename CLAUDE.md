@@ -37,7 +37,8 @@ Una línea por decisión (el motivo y el detalle están en el documento indicado
 - **Biblioteca:** no copiar ejercicios, textos ni imágenes de Wibbi ni de otras plataformas; los ejercicios propios se redactan y dibujan desde cero. → `docs/biblioteca-y-dibujo.md`.
 - **Estilo Deportivo:** no volver a poner `text-transform:uppercase` en botones ni tarjetas. → `docs/pacientes-y-navegacion.md`.
 - **Aparcado por el usuario:** carrusel del Resumen y «Ver historial». → `docs/pacientes-y-navegacion.md`.
-- **Informes (bloques 1, 2 y 3 hechos; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; el motor `07d` es la única fuente de estadísticas de Informes; **gravedad = días acumulados en Baja** (no la duración del proceso); lesiones incluidas por fecha de inicio con duración completa; no añadir paneles, gráficas ni PDFs ni cambiar criterios sin pedirlo. → `docs/informes.md`.
+- **Informes (bloques 1, 2, 3 y 4 hechos; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; el motor `07d` es la única fuente de estadísticas de Informes; **gravedad = días acumulados en Baja** (no la duración del proceso); lesiones incluidas por fecha de inicio con duración completa; Individuales: constructor transitorio por paciente, sin apartado «Plan de actuación» (el usuario no quiere añadirlo de momento); no añadir paneles, gráficas ni PDFs ni cambiar criterios sin pedirlo. → `docs/informes.md`.
+- **Cada novedad de la app, a Informes (decisión del usuario, 18/12/2026):** al añadir o cambiar algo (datos nuevos de lesiones, pacientes, tests, ejercicio, objetivos…) comprobar siempre si debe entrar en Informes (motor `07d`, Individuales, Colectivos) y proponerlo o incluirlo, igual que se vigila el efecto sobre los gestos. → `docs/informes.md`.
 - **Marca/identidad visual:** aplazada; no proponerla sin que la pida. → «Cómo trabajar con el usuario».
 
 ## Qué es
@@ -97,6 +98,8 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `07c-informes.js` | **Informes**: estado transitorio `INF`, portada de 4 tarjetas, pantallas internas, `infAccion`, `infInput` |
 | `07d-informes-motor.js` | **Informes**: motor de estadísticas clínicas (puro, sin HTML): `inmResultados`, `inmCalcula`. Ver `docs/informes.md` |
 | `07e-informes-ui.js` | **Informes**: componentes visuales puros (barras, KPIs, columnas SVG, tablas ordenables, plegables…). Ver `docs/informes.md` |
+| `07g-informes-ind-datos.js` | **Informes**: constructor de Individuales, datos puros y registro de apartados `INFI_SEC` (`infiInforme`: representación estructurada). Ver `docs/informes.md` |
+| `07h-informes-ind-ui.js` | **Informes**: constructor de Individuales, configuración y vista previa (`infiPantalla`, `INFI_VISTA`, `infiAccion`) |
 | `07f-informes-colectivos.js` | **Informes**: panel de Colectivos con 4 pestañas (Resumen · Lesiones · Duración · Tests). Ver `docs/informes.md` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_*`, `nav()`, `estadoPintar()`, panel «Más»), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |
