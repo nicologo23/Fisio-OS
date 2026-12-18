@@ -111,14 +111,19 @@ ${duracion}${grav}${rec}</div>`;
   },
 
   tests: {
-    disp: x => x.tests.length ? infiN(x.tests.length, 'registro', 'registros') : '',
+    disp: x => { const p = []; if (x.tests.length) p.push(infiN(x.tests.length, 'registro', 'registros')); if (x.idx.length) p.push(infiN(x.idx.length, 'índice de sesión', 'índices de sesión')); return p.join(' · '); },
     cfg: x => {
-      if (!x.tests.length) return '<p class="mut infn">No hay tests guardados en el periodo elegido.</p>';
-      const K = x.cfg.ts.kinds, vis = infiTsVisibles(x);
-      return `<p class="mut infn">Resultados de este paciente tal como se guardaron. No se comparan con otros pacientes.</p><div class="row">${infiChip('infiats', '', !K.length, 'Todos')}${Object.keys(TESTREG).map(k => infiChip('infiats', k, K.includes(k), esc(TESTREG[k].n))).join('')}</div>${infiBulk('ts')}
-<div class="lst">${vis.map(t => infiChk('i:ts', x.cfg.ts.ids.includes(t.id), `data-id="${esc(t.id)}"`, `${esc(fmtD(t.date))} · ${esc(t.test)}`, esc(t.origen))).join('')}</div>`;
+      if (!x.tests.length && !x.idx.length) return '<p class="mut infn">No hay tests guardados en el periodo elegido.</p>';
+      const K = x.cfg.ts.kinds, vis = infiTsVisibles(x), vix = infiIdxVisibles(x);
+      return `<p class="mut infn">Resultados de este paciente tal como se guardaron. No se comparan con otros pacientes.</p><div class="row">${infiChip('infiats', '', !K.length, 'Todos')}${Object.keys(TESTREG).map(k => infiChip('infiats', k, K.includes(k), esc(TESTREG[k].n))).join('')}</div>
+${vis.length ? `<b class="infsub">Intentos y registros</b>${infiBulk('ts')}<div class="lst">${vis.map(t => infiChk('i:ts', x.cfg.ts.ids.includes(t.id), `data-id="${esc(t.id)}"`, `${esc(fmtD(t.date))} · ${esc(t.test)}`, esc(t.origen))).join('')}</div>` : ''}
+${vix.length ? `<b class="infsub">Índices calculados por sesión</b><p class="mut infn">Índice de elasticidad (IE) e índice de utilización de brazos (IUB): se calculan con el mejor salto de cada modalidad de un día, no son intentos individuales. Solo aparecen los que se pueden calcular, separados por día y por procedencia.</p>${infiBulk('tsx')}<div class="lst">${vix.map(i => infiChk('i:tsx', x.cfg.ts.idx.includes(i.id), `data-id="${esc(i.id)}"`, `${esc(fmtD(i.date))} · ${esc(i.indice)}: ${esc(prFn(i.valor))}${i.unidad ? ' ' + esc(i.unidad) : ''}`, esc(i.origen))).join('')}</div>` : ''}`;
     },
-    ver: s => s.registros.map(r => `<div class="infil"><div class="infilh"><b>${esc(r.test)} · ${esc(fmtD(r.date))}</b><span class="mut">${esc(r.origen)}</span></div>${r.variables.length ? `<div class="inuscroll"><table class="t inutab"><thead><tr><th>Variable</th><th class="n">Resultado</th><th>Unidad</th><th>Protocolo / origen</th></tr></thead><tbody>${r.variables.map(v => `<tr><td>${esc(v.variable)}</td><td class="n">${esc(prFn(v.valor))}</td><td>${v.unidad ? esc(v.unidad) : '<span class="mut">sin unidad</span>'}</td><td>${esc(v.protocolo)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut infn">Este registro no tiene resultados calculables.</p>'}</div>`).join('')
+    ver: s => {
+      const R = s.registros.map(r => `<div class="infil"><div class="infilh"><b>${esc(r.test)} · ${esc(fmtD(r.date))}</b><span class="mut">${esc(r.origen)}</span></div>${r.variables.length ? r.variables.map(v => `<div class="infir"><span class="n">${esc(v.variable)}</span><span class="v">${esc(prFn(v.valor))}</span><span class="u">${v.unidad ? esc(v.unidad) : 'sin unidad'}</span><span class="o mut">${esc(v.protocolo)}</span></div>`).join('') : '<p class="mut infn">Este registro no tiene resultados calculables.</p>'}</div>`).join('');
+      const I = s.indices.length ? `<div class="infil infidx"><div class="infilh"><b>Índices calculados por sesión</b><span class="mut">No son intentos individuales</span></div>${s.indices.map(i => `<div class="infir infixr"><span class="f">${esc(fmtD(i.date))}</span><span class="n">${esc(i.indice)}</span><span class="v">${esc(prFn(i.valor))}</span><span class="u">${i.unidad ? esc(i.unidad) : 'sin unidad'}</span><span class="o mut">${esc(i.origen)}</span></div>`).join('')}<p class="mut infn">Se calculan con el mejor salto de cada modalidad del día y de la misma procedencia (evaluación general o una lesión concreta); nunca mezclan lesiones distintas.</p></div>` : '';
+      return R + I;
+    }
   },
 
   ejercicio: {
@@ -143,6 +148,7 @@ ${E.weeks.length ? `<b class="infsub">Planes semanales</b>${infiBulk('week')}<di
 // Listas visibles en la configuración (según el filtro por tipo / por test)
 const infiAnVisibles = x => x.anots.filter(a => !x.cfg.an.tipos.length || x.cfg.an.tipos.includes(a.tipo));
 const infiTsVisibles = x => x.tests.filter(t => !x.cfg.ts.kinds.length || x.cfg.ts.kinds.includes(t.kind));
+const infiIdxVisibles = x => x.idx.filter(i => !x.cfg.ts.kinds.length || x.cfg.ts.kinds.includes(i.kind));
 
 // ================= PANTALLA =================
 function infiLesionesHTML(x) {
@@ -154,7 +160,7 @@ function infiLesionesHTML(x) {
   if (m == 'una') cuerpo = S.incl.length ? `<label class="lb infb">Lesión<select data-inf="i:les1" aria-label="Lesión"><option value="">Elige una lesión…</option>${S.incl.map(l => `<option value="${esc(l.id)}" ${l.id === (cfg.les.ids || [])[0] ? 'selected' : ''}>${txt(l)}</option>`).join('')}</select></label>` : '';
   else if (m == 'varias') cuerpo = S.incl.length ? `<div class="row infibk"><button class="chip" data-a="infibulk" data-t="les" data-v="1">Todas</button><button class="chip" data-a="infibulk" data-t="les" data-v="0">Ninguna</button></div><div class="lst">${S.incl.map(l => infiChk('i:lesm', cfg.les.ids.includes(l.id), `data-id="${esc(l.id)}"`, esc(l.name || 'Lesión sin nombre'), `${esc(lesNombre(l))}${l.opened ? ' · desde ' + esc(fmtC(l.opened) || l.opened) : ''}`)).join('')}</div>` : '';
   const n = S.sel.length;
-  const res = m == 'ninguna' ? 'No se incluye ninguna lesión.' : !S.incl.length ? 'Ninguna lesión empieza dentro del periodo elegido.' : m == 'una' && !n ? 'Elige una lesión.' : m == 'varias' && !n ? 'Marca al menos una lesión.' : `${infiN(n, 'lesión seleccionada', 'lesiones seleccionadas')} de ${S.todas.length}${S.incl.length != S.todas.length ? ` (${S.incl.length} empiezan en el periodo)` : ''}.`;
+  const res = !S.ok ? 'Corrige el periodo para ver y elegir lesiones: lo que ya habías elegido se conserva.' : m == 'ninguna' ? 'No se incluye ninguna lesión.' : !S.incl.length ? 'Ninguna lesión empieza dentro del periodo elegido.' : m == 'una' && !n ? 'Elige una lesión.' : m == 'varias' && !n ? 'Marca al menos una lesión.' : `${infiN(n, 'lesión seleccionada', 'lesiones seleccionadas')} de ${S.todas.length}${S.incl.length != S.todas.length ? ` (${S.incl.length} empiezan en el periodo)` : ''}.`;
   return `<div class="card"><b>Lesiones</b><div class="infb">${seg}</div>${cuerpo}<p class="mut infn">${res}</p>${S.sinFecha.length ? inuAviso(`${infiN(S.sinFecha.length, 'lesión sin fecha de inicio real', 'lesiones sin fecha de inicio real')}: con un periodo elegido no se puede decidir si entra${S.sinFecha.length == 1 ? '' : 'n'}.`, 'mut') : ''}</div>`;
 }
 
@@ -168,7 +174,7 @@ function infiApartadosHTML(x) {
   const cfg = x.cfg;
   const filas = INFI_SEC.map(s => {
     const V = INFI_VISTA[s.id], on = !!cfg.sec[s.id], ab = on && !s.pend && cfg.abre[s.id], disp = s.pend ? '' : V.disp(x);
-    const estado = s.pend ? '<span class="infrec">Pendiente</span>' : `<span class="mut infs">${disp ? esc(disp) : 'sin datos'}</span>`;
+    const estado = s.pend ? '<span class="infrec">Pendiente</span>' : `<span class="mut infs">${!x.S.ok ? 'periodo por corregir' : disp ? esc(disp) : 'sin datos'}</span>`;
     return `<div class="infap${on ? ' on' : ''}" data-sec="${s.id}"><div class="infaph"><label class="infapl"><input type="checkbox" data-inf="i:sec" data-id="${s.id}" ${on ? 'checked' : ''} ${s.pend ? 'disabled' : ''}><span class="t"><b>${esc(s.t)}</b><span class="mut infs">${esc(s.d)}</span>${estado}</span></label>
 ${on && !s.pend ? `<button class="infifh" data-a="infifold" data-id="${s.id}" aria-expanded="${!!ab}" aria-label="Ajustes de ${esc(s.t)}">${ic('chev', 16)}</button>` : ''}</div>
 ${s.pend ? `<p class="mut infn">${esc(s.pend)}</p>` : ''}${ab ? `<div class="infapb">${V.cfg(x)}</div>` : ''}</div>`;
@@ -183,6 +189,7 @@ function infiConfigHTML(c, cfg) {
 
 function infiPrevHTML(c, cfg) {
   const R = infiInforme(c, cfg), L = R.lesiones;
+  if (!R.ok) return `<section class="card inublk infihead" data-bloque="infi-cabecera"><b class="inut">${esc(R.paciente.nombre || 'Paciente')}</b></section>${inuAviso('No se genera el informe: ' + esc(R.avisos[0] || 'el periodo no es válido') + ' Corrige las fechas en Configurar; lo que ya habías elegido se conserva.', 'mal')}`;
   const lesTxt = L.modo == 'ninguna' ? 'Sin lesiones' : L.seleccionadas.length ? L.seleccionadas.map(f => esc(f.nombre)).join(' · ') : 'Ninguna lesión seleccionada';
   let h = `<section class="card inublk infihead" data-bloque="infi-cabecera"><b class="inut">${esc(R.paciente.nombre || 'Paciente')}</b>${R.paciente.deporte ? `<span class="mut">${esc(R.paciente.deporte)}</span>` : ''}
 <div class="infikv"><span class="mut">Periodo</span><span>${esc(R.periodo.txt)}</span></div><div class="infikv"><span class="mut">Lesiones</span><span>${lesTxt}</span></div><p class="mut inunota">${esc(R.criterios.join(' '))}</p></section>`;
@@ -222,7 +229,7 @@ function infiAccion(a, b) {
   if (a == 'infilm') {
     if (!INFI_TIPOS_LES.some(m => m[0] == v)) return true;
     cfg.les.modo = v;
-    if (v == 'una') { const S = infiSeleccion(c, cfg); if (!S.incl.some(f => f.id === (cfg.les.ids || [])[0])) cfg.les.ids = S.incl.length ? [S.incl[0].id] : []; }
+    if (v == 'una') { const S = infiSeleccion(c, cfg); if (S.ok && !S.incl.some(f => f.id === (cfg.les.ids || [])[0])) cfg.les.ids = S.incl.length ? [S.incl[0].id] : []; }
     infiRepinta(); return true;
   }
   if (a == 'infifold') { cfg.abre[b.dataset.id] = !cfg.abre[b.dataset.id]; infiRepinta(); return true; }
@@ -230,10 +237,11 @@ function infiAccion(a, b) {
   if (a == 'infiats') { if (!v) cfg.ts.kinds = []; else if (TESTREG[v]) infiToggle(cfg.ts.kinds, v, !cfg.ts.kinds.includes(v)); infiRepinta(); return true; }
   if (a == 'infibulk') {
     const x = infiFuentes(c, cfg), t = b.dataset.t, on = v == '1';
-    if (t == 'les') cfg.les.ids = on ? x.S.incl.map(f => f.id) : [];
+    if (t == 'les') { if (on && !x.S.ok) return true; cfg.les.ids = on ? x.S.incl.map(f => f.id) : []; }   // con el periodo inválido no hay lista: no se pierde lo elegido
     else if (t == 'ev') x.vars.forEach(z => infiToggle(cfg.ev.vars, z.id, on));
     else if (t == 'an') infiAnVisibles(x).forEach(y => infiToggle(cfg.an.ids, y.id, on));
     else if (t == 'ts') infiTsVisibles(x).forEach(y => infiToggle(cfg.ts.ids, y.id, on));
+    else if (t == 'tsx') infiIdxVisibles(x).forEach(y => infiToggle(cfg.ts.idx, y.id, on));
     else if (t == 'plan') x.ej.plans.forEach(y => infiToggle(cfg.ej.plans, y.id, on));
     else if (t == 'week') x.ej.weeks.forEach(y => infiToggle(cfg.ej.weeks, y.id, on));
     infiRepinta(); return true;
@@ -256,6 +264,7 @@ function infiInput(t) {
   else if (d == 'i:ev') infiToggle(cfg.ev.vars, id, t.checked);
   else if (d == 'i:an') infiToggle(cfg.an.ids, id, t.checked);
   else if (d == 'i:ts') infiToggle(cfg.ts.ids, id, t.checked);
+  else if (d == 'i:tsx') infiToggle(cfg.ts.idx, id, t.checked);
   else if (d == 'i:ej') infiToggle(t.dataset.k == 'week' ? cfg.ej.weeks : cfg.ej.plans, id, t.checked);
   else return true;
   infiRepinta(); return true;

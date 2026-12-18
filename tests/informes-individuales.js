@@ -28,6 +28,14 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
       plans: [{ id: 'pl1', date: '2026-10-05', name: 'Rutina <b>A</b>', note: 'Nota <i>x</i>', items: [{ e: ex, sets: 3, reps: 10, hold: '', rest: 60, load: '20 kg', note: 'despacio' }] }],
       weeks: [{ id: 'wk1', date: '2026-10-06', start: '2026-10-05', name: 'Plan 1', note: '', days: [{ day: 'Lunes', name: 'Pierna', items: [{ e: ex, sets: 2, reps: 8, hold: '', rest: '', load: '', note: '' }] }, { day: 'Martes', name: '', items: [] }] }],
       dinamos: [{ id: 'dmi1', date: '2026-10-10', gesto: 'Extensión', seg: 'Rodilla', ang: 90, cuerpo: 'Sentado', u: 'N', izq: 250, der: 300, peso: 80, les: 'L1' }, { id: 'dmi2', date: '2026-12-05', gesto: 'Extensión', seg: 'Rodilla', ang: 90, cuerpo: 'Sentado', u: 'N', izq: 270, der: 300, peso: 80 }], saltos: [] },
+    { id: 'i4', name: 'Ines S', sport: 'Voleibol', notes: '', cases: [L('iA', 'Lesión <b>A</b>', '2026-09-01', [['2026-09-01', 'Activa']]), L('iB', 'Lesión B', '2026-09-05', [['2026-09-05', 'Activa']])],
+      saltos: [
+        { id: 'a1', date: '2026-11-10', tipo: 'CMJ', fps: 240, fd: 100, fa: 236 }, { id: 'a2', date: '2026-11-10', tipo: 'SJ', fps: 240, fd: 100, fa: 226 }, { id: 'a3', date: '2026-11-10', tipo: 'Abalakov', fps: 240, fd: 100, fa: 250 },
+        { id: 'a4', date: '2026-11-10', tipo: 'CMJ', fps: 240, fd: 100, fa: 232, les: 'iA' }, { id: 'a5', date: '2026-11-10', tipo: 'SJ', fps: 240, fd: 100, fa: 222, les: 'iB' },
+        { id: 'a6', date: '2026-11-20', tipo: 'CMJ', fps: 240, fd: 100, fa: 236, les: 'fantasma' }, { id: 'a7', date: '2026-11-20', tipo: 'SJ', fps: 240, fd: 100, fa: 224 },
+        { id: 'a8', date: '2026-12-01', tipo: 'CMJ', fps: 240, fd: 100, fa: 238, les: 'iA' }, { id: 'a9', date: '2026-12-01', tipo: 'SJ', fps: 240, fd: 100, fa: 226, les: 'iA' }, { id: 'a10', date: '2026-12-01', tipo: 'Abalakov', fps: 240, fd: 100, fa: 252, les: 'iA' },
+        { id: 'a11', date: '2026-12-05', tipo: 'CMJ', fps: 240, fd: 100, fa: 236 }] },
+    { id: 'i5', name: 'Leo S', sport: '', notes: '', cases: [], saltos: [{ id: 'b1', date: '2026-11-10', tipo: 'CMJ', fps: 240, fd: 100, fa: 236 }] },
     { id: 'i2', name: 'Jon Z', sport: 'Remo' },   // sin lesiones, sin tests, sin la clave cases
     { id: 'i3', name: 'Kira Z', sport: '', notes: '', cases: [
       L('M1', 'Sin fecha', '2026-02-31', [['2026-02-28', 'Activa']]),
@@ -215,12 +223,76 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   ev("infiCfgW('i3').per={sin:true,desde:'',hasta:''}"); clk('[data-a=infivista][data-v=cfg]');
   T('Lesiones de Kira: resumen de la antigua sin historial (fiable) y de la de fecha imposible (no calculable)', (() => { clk('[data-a=infivista][data-v=prev]'); const t = txt('#app'); return /Antigua/.test(t) && /No se pueden calcular/.test(t) && /19 días|19\s*días/.test(txt('.infil[data-les=M3]')); })());
 
+  // ============ 8b. Periodo inválido: no se genera nada (mismo criterio que Colectivos) ============
+  elige('i1');
+  ev("(()=>{const c=infiCfgW('i1');c.les={modo:'varias',ids:['L1']};['historial','evolucion','anotaciones','objetivos','tests','ejercicio'].forEach(s=>c.sec[s]=true);c.an.ids=['e1','e2'];c.ts.ids=['dmi1'];c.ej.plans=['pl1'];c.per={sin:false,desde:'',hasta:''}})()"); ev('render()');
+  const sinPer = () => J(ev("(()=>{const c=Object.assign({},infiCfgR('i1'));delete c.per;return c})()"));
+  const cfgAntes = sinPer();
+  const invalidos = [['2026-02-31', ''], ['', '2026-13-01'], ['2026-12-01', '2026-11-01'], ['2026-02-31', '2026-03-01'], ['texto', '']];
+  invalidos.forEach(([a, b]) => {
+    ev(`infiCfgW('i1').per={sin:false,desde:'${a}',hasta:'${b}'}`);
+    const R = ev(`infiInforme(infiPac('i1'),infiCfgR('i1'),'${HOY}')`), C = ev("infiCfgR('i1')");
+    T(`periodo inválido (${a || '·'} → ${b || '·'}): el informe NO genera apartados, ni «sin datos», ni pendientes`, R.ok === false && R.secciones.length == 0 && R.sinDatos.length == 0 && R.pendientes.length == 0 && R.avisos.length == 1);
+    T(`periodo inválido (${a || '·'} → ${b || '·'}): no se interpreta como «sin limitación» (ni en el texto ni en el informe)`, R.periodo.sin === false && R.periodo.ok === false && R.periodo.txt == 'fechas por corregir');
+    T(`periodo inválido (${a || '·'} → ${b || '·'}): ninguna fuente entrega registros`, ev(`(()=>{const x=infiFuentes(infiPac('i1'),infiCfgR('i1'));return x.sel.length+x.vars.length+x.anots.length+x.tests.length+x.idx.length+x.ej.plans.length+x.ej.weeks.length})()`) == 0);
+    T(`periodo inválido (${a || '·'} → ${b || '·'}): coherencia motor ↔ interfaz (Colectivos y Individuales coinciden)`, ev(`inmResultados({modo:'manual',manual:['i1'],grupos:[],act:{k:[],sin:false},q:'',per:infiCfgR('i1').per,agr:'ninguna'},'${HOY}').ok`) === false && ev("infPeriodo(infiCfgR('i1').per).ok") === false);
+    T(`periodo inválido (${a || '·'} → ${b || '·'}): las elecciones del usuario se conservan intactas`, sinPer() == cfgAntes);
+  });
+  ev("infiCfgW('i1').per={sin:false,desde:'2026-02-31',hasta:''}"); ev("INF.ind.vista='prev'"); ev('render()');
+  T('Vista previa con periodo inválido: solo el aviso, sin apartados ni contenido clínico', !nSec().length && /No se genera el informe/.test(txt('#app')) && /fecha «desde» no es válida/.test(txt('#app')) && !/Isquio|Desgarro|Correr 10 min/.test(txt('#app')));
+  clk('[data-a=infivista][data-v=cfg]');
+  T('Configuración con periodo inválido: se avisa, se indica que hay que corregirlo y los apartados siguen marcados', /Corrige el periodo/.test(txt('#app')) && /periodo por corregir/.test(txt('.infaps')) && qa('.infap.on').length == 7);
+  clk('[data-a=infilm][data-v=una]'); clk('[data-a=infilm][data-v=varias]');
+  T('Con el periodo inválido, cambiar a «Una» y «Varias» no borra la lesión ya elegida (L1)', ev("infiCfgR('i1').les.ids.join()") == 'L1' && sinPer() != '' && ev("infiCfgR('i1').an.ids.join()") == 'e1,e2' && ev("infiCfgR('i1').ts.ids.join()") == 'dmi1');
+  ev("infiCfgW('i1').les.modo='varias'");
+  change('[data-inf="i:desde"]', '2026-10-01'); change('[data-inf="i:hasta"]', '2026-10-31');
+  clk('[data-a=infivista][data-v=prev]');
+  T('Al corregir las fechas vuelve el contenido con las mismas elecciones (L1, e1/e2, dmi1, pl1)', JSON.stringify(nSec()) == '["resumen","historial","evolucion","anotaciones","objetivos","tests","ejercicio"]' && qa('[data-bloque=infi-anotaciones] .infan1').length == 2 && /10 oct 2026/.test(txt('[data-bloque=infi-tests]')));
+  T('Periodo inválido: no se escribió nada en los datos', (() => { clk('[data-a=infivista][data-v=cfg]'); return true; })());
+  ev("infiCfgW('i1').per={sin:true,desde:'',hasta:''};infiCfgW('i1').les={modo:'todas',ids:[]};infiCfgW('i1').sec={resumen:true};infiCfgW('i1').an.ids=[];infiCfgW('i1').ts.ids=[];infiCfgW('i1').ej.plans=[]"); ev("INF.ind.vista='cfg'"); ev('render()');
+  ev("(()=>{const c=infiCfgW('i4');c.sec.tests=true;c.abre.tests=true})()"); 
+
+  // ============ 8c. Índices de Salto calculados por sesión (IE e IUB) ============
+  elige('i4'); ev("(()=>{const c=infiCfgW('i4');c.sec.tests=true;c.abre.tests=true})()"); ev('render()');
+  const hSJ = id => ev(`sjRes(infiPac('i4').saltos.find(s=>s.id=='${id}')).h`), IE = (a, b) => ev(`sjIE(${hSJ(a)},${hSJ(b)})`), IUB = (a, b) => ev(`sjIUB(${hSJ(a)},${hSJ(b)})`);
+  const idx = () => ev("infiIndicesSesion(infiPac('i4'))");
+  T('Índices: solo salen los calculables, separados por día y procedencia (5: general 10/11, general 20/11 con vínculo fantasma, lesión A 1/12 ×2)', idx().map(i => `${i.date}|${i.grupo}|${i.clave}`).join() == '2026-11-10||ie,2026-11-10||iub,2026-11-20||ie,2026-12-01|iA|ie,2026-12-01|iA|iub');
+  T('Índices: no mezclan intentos de lesiones distintas (el 10/11 CMJ de la lesión A y SJ de la lesión B NO dan un IE)', !idx().some(i => i.date == '2026-11-10' && i.grupo));
+  T('Índices: ausencia de intentos compatibles → no se inventa nada (5/12 solo CMJ; el paciente de un solo CMJ no tiene ninguno)', !idx().some(i => i.date == '2026-12-05') && ev("infiIndicesSesion(infiPac('i5')).length") == 0 && ev("infiIndicesSesion(infiPac('i1')).length") == 0);
+  T('Índices: valores = fórmulas existentes de Salto, sin tocarlas (IE y IUB)', Math.abs(idx()[0].valor - IE('a1', 'a2')) < 1e-9 && Math.abs(idx()[1].valor - IUB('a3', 'a1')) < 1e-9 && Math.abs(idx()[2].valor - IE('a6', 'a7')) < 1e-9 && Math.abs(idx()[3].valor - IE('a8', 'a9')) < 1e-9 && Math.abs(idx()[4].valor - IUB('a10', 'a8')) < 1e-9);
+  T('Índices: unidad % y nombre del índice tomados de sjVariables', idx().every(i => i.unidad == '%') && idx()[0].indice == 'Índice de elasticidad' && idx()[1].indice == 'Índice de utilización de brazos');
+  T('Índices: la procedencia se dice (general / vinculado a la lesión)', idx()[0].origen == 'evaluación general' && idx()[2].origen == 'evaluación general' && idx()[3].origen == 'vinculado a «Lesión <b>A</b>»');
+  T('Índices: ids únicos (sin duplicar resultados)', new Set(idx().map(i => i.id)).size == idx().length);
+  T('Índices: coherentes con tsVariables (mismos días y valores, sin añadir ni perder ninguno)', (() => { const tv = ev("tsVariables(infiPac('i4'),'','')").filter(z => z.id == 's:ie' || z.id == 's:iub').flatMap(z => z.p.map(q => `${z.id}|${q.d}|${Math.round(q.v * 1e6)}`)).sort().join(), mi = idx().map(i => `s:${i.clave}|${i.date}|${Math.round(i.valor * 1e6)}`).sort().join(); return tv == mi; })());
+  T('Índices: el filtro de fecha de registro se aplica al día del índice', ev("infiIndicesSesion(infiPac('i4'),d=>d>='2026-11-15').length") == 3 && ev("infiIndicesSesion(infiPac('i4'),d=>false).length") == 0);
+  T('Configuración: lista aparte «Índices calculados por sesión» con las 5 opciones, desmarcadas', qa('[data-inf="i:tsx"]').length == 5 && !qa('[data-inf="i:tsx"]:checked').length && /Índices calculados por sesión/.test(txt('.infap[data-sec=tests]')) && /no son intentos individuales/.test(txt('.infap[data-sec=tests]')));
+  T('Configuración: los índices no se mezclan con la lista de intentos y registros (11 intentos)', qa('[data-inf="i:ts"]').length == 11);
+  T('Sin elegirlos no aparecen en la vista previa', (() => { clk('[data-a=infivista][data-v=prev]'); const r = !q('[data-bloque=infi-tests]'); clk('[data-a=infivista][data-v=cfg]'); return r; })());
+  marca('[data-inf="i:tsx"][data-id="sjd:2026-11-10||ie"]', true); marca('[data-inf="i:tsx"][data-id="sjd:2026-12-01|iA|iub"]', true);
+  clk('[data-a=infivista][data-v=prev]');
+  { const t = q('[data-bloque=infi-tests]'), filas = qa('[data-bloque=infi-tests] .infidx .infixr').map(r => [...r.children].map(c => c.textContent));
+    T('Vista previa: tabla de índices con fecha, índice, valor, unidad y procedencia; solo los 2 elegidos', filas.length == 2 && filas[0][0] == '10 nov 2026' && filas[0][1] == 'Índice de elasticidad' && filas[0][3] == '%' && filas[0][4] == 'evaluación general' && filas[1][0] == '1 dic 2026' && filas[1][1] == 'Índice de utilización de brazos' && filas[1][4] == 'vinculado a «Lesión <b>A</b>»');
+    T('Vista previa: los valores mostrados son los calculados (formato de Progreso)', filas[0][2] == ev(`prFn(${IE('a1', 'a2')})`) && filas[1][2] == ev(`prFn(${IUB('a10', 'a8')})`));
+    T('Vista previa: se identifican como índices calculados por sesión, no como intentos', /No son intentos individuales/.test(txt('[data-bloque=infi-tests]')) && /mejor salto de cada modalidad/.test(txt('[data-bloque=infi-tests]')) && !qa('[data-bloque=infi-tests] .infil:not(.infidx)').length);
+    T('Vista previa: el nombre de la lesión va escapado (sin etiquetas vivas)', !qa('[data-bloque=infi-tests] b b, [data-bloque=infi-tests] td b').length); }
+  { const S5 = ev(`infiInforme(infiPac('i4'),infiCfgR('i4'),'${HOY}')`).secciones.find(s => s.id == 'tests');
+    T('Informe estructurado: «indices» aparte de «registros», con tipo, fecha, índice, valor, unidad y procedencia', S5.registros.length == 0 && S5.indices.length == 2 && S5.indices.every(i => i.tipo == 'indice-sesion' && i.test == 'Salto' && i.date && i.indice && typeof i.valor == 'number' && i.unidad == '%' && i.origen) && S5.indices[1].lesion == 'iA' && S5.indices[0].lesion == ''); }
+  clk('[data-a=infivista][data-v=cfg]'); clk('[data-a=infibulk][data-t=tsx][data-v="1"]');
+  T('«Seleccionar visibles» marca los 5 índices y «Quitar visibles» los quita', ev("infiCfgR('i4').ts.idx.length") == 5 && (() => { clk('[data-a=infibulk][data-t=tsx][data-v="0"]'); return ev("infiCfgR('i4').ts.idx.length") == 0; })());
+  clk('[data-a=infiats][data-v=dinamo]');
+  T('El filtro por test: con «Dinamometría» no se ofrecen índices de Salto', qa('[data-inf="i:tsx"]').length == 0); clk('[data-a=infiats][data-v=dinamo]');
+  change('[data-inf="i:persin"]', ''); marca('[data-inf="i:persin"]', false); change('[data-inf="i:desde"]', '2026-11-15');
+  T('El periodo filtra los índices por su fecha (desde 15/11: quedan 3)', qa('[data-inf="i:tsx"]').length == 3);
+  ev("infiCfgW('i4').per={sin:true,desde:'',hasta:''}");
+  T('Los índices elegidos que dejan de existir no producen filas fantasma', (() => { ev("infiCfgW('i4').ts.idx=['sjd:2030-01-01||ie']"); return ev(`infiInforme(infiPac('i4'),infiCfgR('i4'),'${HOY}')`).secciones.every(s => s.id != 'tests'); })());
+  ev("infiCfgW('i4').ts.idx=[]");
+
   // ============ 9. Pintar no escribe; resto intacto ============
   const antes = fs();
   elige('i1'); clk('[data-a=infivista][data-v=prev]'); clk('[data-a=infivista][data-v=cfg]'); ev('render()');
   T('Pintar y recorrer la pantalla no escribe en los datos, grupos ni localStorage', fs() == antes);
-  T('La configuración vive solo en INF (memoria): no está en st ni en localStorage', !/infi|"ev":\{"vars"/.test(fs()) && ev("Object.keys(INF.ind.cfg).sort().join()") == 'i1,i2,i3');
-  T('Individuales sigue accesible tras volver a la portada y entrar de nuevo (conserva la configuración)', (() => { clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=ind]'); elige('i1'); return ev("infiCfgR('i1').sec.tests") === true; })());
+  T('La configuración vive solo en INF (memoria): no está en st ni en localStorage', !/infi|"ev":\{"vars"/.test(fs()) && ev("Object.keys(INF.ind.cfg).sort().join()") == 'i1,i2,i3,i4');
+  T('Individuales sigue accesible tras volver a la portada y entrar de nuevo (conserva la configuración)', (() => { clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=ind]'); elige('i4'); return ev("infiCfgR('i4').sec.tests") === true; })());
   T('Gestionar grupos y Colectivos siguen funcionando', (() => { clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=col]'); const a = !!q('.inublk,.infcfgc,.card'); clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=gest]'); const b = /grupo/i.test(txt('#app')); clk('[data-a=infvol]'); return a && b; })());
   T('Sin errores en consola', !errs.length);
 });

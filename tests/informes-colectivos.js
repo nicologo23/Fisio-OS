@@ -216,12 +216,12 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   T('«Resultados de»: con agrupación aparece «Total global» + un resultado por paciente', opts()[0].startsWith('Total global') && opts().length == 4);
   clk('[data-a=inftab][data-v=res]');
   const totalG = M().global.general.lesiones;
-  change('select[data-inf=csel]', 'q2');
+  change('select[data-inf=csel]', 'p:q2');
   const sel = M().agrupacion.cubos.find(b => b.id == 'q2').R.general;
   T('«Resultados de»: elegir un paciente muestra SUS resultados (motor) y el total no se altera', kv('Lesiones') == String(sel.lesiones) && /Berto K/.test(txt('.inucab')) && M().global.general.lesiones == totalG && sel.lesiones != totalG);
   change('select[data-inf=csel]', '');
   T('«Resultados de»: volver a «Total global»', kv('Lesiones') == String(totalG) && /Total global/.test(txt('.inucab')));
-  change('select[data-inf=csel]', 'q2'); clk('[data-a=inftab][data-v=dur]');
+  change('select[data-inf=csel]', 'p:q2'); clk('[data-a=inftab][data-v=dur]');
   T('«Resultados de»: la selección se mantiene al cambiar de pestaña', /Berto K/.test(txt('.inucab')));
   ev("INF.col.manual=['q1','q3'];render()");
   T('«Resultados de»: si el resultado elegido desaparece de la selección se vuelve al total global (sin error ni resultados viejos)', /Total global/.test(txt('.inucab')) && opts().length == 3 && q('select[data-inf=csel]').value == '');
@@ -232,6 +232,34 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   clk('[data-a=infagr][data-v=deporte]');
   T('Agrupar por deporte: aparecen los deportes y «Sin actividad registrada» si procede', opts().length >= 3);
   clk('[data-a=infagr][data-v=ninguna]');
+
+  // ---- 8b. Identificadores de interfaz inequívocos: «Total global» ('') ≠ «Sin grupo» / «Sin actividad» (antes todos usaban '') ----
+  const gOrig = J(ev('st.groups')), sportsOrig = J(ev('st.clients.map(c=>[c.id,c.sport])')), datosAntes = J(ev('st.clients'));
+  ev("st.groups=[{id:'gZ',name:'Grupo Z',members:['q1']}];INF.col=Object.assign(infCfg(),{modo:'manual',manual:['q1','q2','q3'],agr:'grupo'});INF.cui.sel='';INF.cui.tab='res';render()");
+  const vals = () => qa('select[data-inf=csel] option').map(o => o.value);
+  T('Sin grupo: las opciones del selector tienen valores únicos y «Total global» es el único vacío', vals().join() == ',g:gZ,sin-grupo' && new Set(vals()).size == vals().length);
+  T('Sin grupo: por defecto se ve el Total global (no «Sin grupo»)', /Total global/.test(txt('.inucab')) && !/Sin grupo/.test(txt('.inucab')) && M().global.general.pacientes == 3);
+  change('select[data-inf=csel]', 'sin-grupo');
+  const dirS = ev(`inmCalcula(st.clients.filter(c=>['q2','q3'].includes(c.id)),infPeriodo({sin:true}),'${HOY}')`), totS = M().global.general;
+  T('Sin grupo: muestra exclusivamente a los pacientes sin grupo (q2 y q3), igual que el cálculo directo', /Sin grupo/.test(txt('.inucab')) && /2 pacientes/.test(txt('.inucab')) && kv('Lesiones') == String(dirS.general.lesiones) && dirS.general.lesiones != totS.lesiones && q('select[data-inf=csel]').value == 'sin-grupo');
+  clk('[data-a=inftab][data-v=dur]'); clk('[data-a=inftab][data-v=les]'); clk('[data-a=inftab][data-v=res]');
+  T('Sin grupo: la selección se mantiene al cambiar de pestaña', /Sin grupo/.test(txt('.inucab')) && q('select[data-inf=csel]').value == 'sin-grupo');
+  change('select[data-inf=csel]', 'g:gZ');
+  T('Grupo Z: muestra solo a q1', /Grupo Z/.test(txt('.inucab')) && /1 paciente/.test(txt('.inucab')) && !/Sin grupo/.test(txt('.inucab')));
+  change('select[data-inf=csel]', '');
+  T('Total global: sigue mostrando todos (q1, q2 y q3) sin alterarse', /Total global/.test(txt('.inucab')) && M().global.general.pacientes == 3 && kv('Lesiones') == String(totS.lesiones));
+  change('select[data-inf=csel]', 'sin-grupo'); ev("INF.col.manual=['q1','q2'];render()");
+  T('Sin grupo: al cambiar los filtros (selección de pacientes) se actualiza y sigue siendo «Sin grupo» (solo q2)', /Sin grupo/.test(txt('.inucab')) && /1 paciente/.test(txt('.inucab')));
+  ev("INF.col.manual=['q1'];render()");
+  T('Sin grupo: si deja de existir (todos tienen grupo) se vuelve al total global sin error', /Total global/.test(txt('.inucab')) && q('select[data-inf=csel]').value == '' && !errs.length);
+  ev("INF.col.manual=['q1','q2','q3'];render()"); clk('[data-a=infagr][data-v=deporte]');
+  T('Por actividad: «Sin actividad registrada» no choca con el total (clave propia) y las claves no se repiten entre agrupaciones', vals()[0] == '' && vals().slice(1).every(v => v && /^(a:|sin-actividad)/.test(v)) && new Set(vals()).size == vals().length);
+  clk('[data-a=infagr][data-v=paciente]');
+  T('Por paciente: claves p:<id> únicas y el valor vacío es solo el total global', vals().filter(v => v === '').length == 1 && vals().slice(1).every(v => /^p:/.test(v)) && new Set(vals()).size == vals().length);
+  T('Las claves nuevas son de interfaz: los id de los cubos (grupo, actividad, paciente) no cambian', ev("infAgrupa(st.clients.filter(c=>['q1','q2','q3'].includes(c.id)),'grupo').cubos.map(b=>b.id).join()") == 'gZ,' && ev("infAgrupa(st.clients.filter(c=>c.id=='q1'),'paciente').cubos[0].id") == 'q1');
+  T('el motor entrega la clave en cada subtotal y no la inventa en «sin agrupar» (sin cubos)', ev("inmResultados(Object.assign(infCfg(),{modo:'manual',manual:['q1','q2'],agr:'grupo'}),'" + HOY + "').agrupacion.cubos.every(b=>!!b.clave)") && M().agrupacion.cubos.length > 0);
+  ev(`st.groups=${gOrig};INF.cui.sel='';render()`);
+  T('Sin grupo: recorrer y elegir no escribe nada en los datos de los pacientes ni en sus grupos', J(ev('st.clients')) == datosAntes && J(ev('st.groups')) == gOrig);
 
   // ============ 9. Estados vacíos y nada inventado ============
   ev("INF.col=Object.assign(infCfg(),{agr:'ninguna'});INF.cui.sel='';render()");

@@ -20,7 +20,7 @@ const infiCfgDef = () => ({
   sec: { resumen: true },                       // apartados incluidos {id: true}
   ev: { vars: [] },                             // ids de variables (Progreso) elegidas para Evolución clínica
   an: { tipos: [], ids: [] },                   // tipos = filtro de la lista; ids = anotaciones elegidas una a una
-  ts: { kinds: [], ids: [] },                   // kinds = filtro de la lista; ids = registros de test elegidos
+  ts: { kinds: [], ids: [], idx: [] },          // kinds = filtro de la lista; ids = registros de test elegidos; idx = índices calculados por sesión elegidos (IE, IUB)
   ej: { plans: [], weeks: [] },                 // rutinas y planes semanales elegidos
   abre: {}                                      // apartados desplegados en la configuración (solo pantalla)
 });
@@ -32,6 +32,8 @@ const infiLes = c => (c && c.cases) || [];       // lectura directa: cs_() crear
 // → { per (infPeriodo), todas (todas las del paciente), incl (incluidas por periodo), sel (seleccionadas), sinFecha (excluidas por no tener fecha de inicio real), modo, ok }
 function infiSeleccion(c, cfg) {
   const per = infPeriodo(cfg.per), todas = infiLes(c), incl = [], sinFecha = [];
+  // Periodo inválido: NO se interpreta como «sin limitación». No se incluye nada (las elecciones del usuario quedan intactas en cfg) hasta que se corrija.
+  if (!per.ok) return { per, todas, incl, sel: [], sinFecha, modo: cfg.les.modo, ok: false };
   todas.forEach(f => {
     const i = inmIncluye(f, per);
     if (i == 'si') incl.push(f); else if (i == 'sin-fecha') sinFecha.push(f);
@@ -48,8 +50,8 @@ function infiSeleccion(c, cfg) {
 
 // ¿Una fecha de REGISTRO cae dentro del periodo? (límites inclusivos; extremos abiertos si faltan; sin periodo válido o sin limitación: todo)
 const infiEnPeriodo = (d, per) => {
-  if (!per || per.sin || (!per.from && !per.to)) return true;
-  if (!per.ok) return true;
+  if (!per || !per.ok) return false;   // periodo inválido: nada entra (igual que en Colectivos: no se calcula)
+  if (per.sin || (!per.from && !per.to)) return true;
   if (!lesFechaReal(d || '')) return false;
   if (per.from && d < per.from) return false;
   if (per.to && d > per.to) return false;
@@ -83,6 +85,25 @@ function infiTests(c, S) {
     R.push({ id: r.id, kind, test: TESTREG[kind].n, date: r.date, origen: tsOriTxt(c, r, ''), les: r.les || '' });
   }));
   return R.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || String(a.id).localeCompare(String(b.id)));
+}
+
+// Índices de Salto calculados POR SESIÓN (índice de elasticidad IE e índice de utilización de brazos IUB). No son intentos individuales: salen del mejor salto de cada modalidad de un día
+// (sjSesiones) y por eso no cuelgan de ningún registro. Se calculan por GRUPO de procedencia —evaluación general, o cada lesión por separado— con las mismas funciones de Salto
+// (TESTREG.salto.vars = sjVariables → sjSesiones → sjIE/sjIUB, sin tocar ninguna fórmula), igual que tsVariables: nunca se mezclan intentos de lesiones distintas ni con los generales.
+// Reutilizable (Comparativas): → [{id, kind:'salto', clave:'ie'|'iub', indice, date, grupo ('' = general | id de lesión), origen, valor, unidad, fuente}] ordenado por fecha. `dentro(fecha)` filtra por fecha de registro.
+const INFI_IDX = { 's:ie': 'ie', 's:iub': 'iub' };
+function infiIndicesSesion(c, dentro) {
+  const G = new Map();
+  tsLista(c, 'salto').forEach(r => { if (!r) return; const lk = tsLes(c, r), g = lk ? lk.id : ''; (G.get(g) || G.set(g, []).get(g)).push(r); });
+  const R = [];
+  G.forEach((arr, g) => {
+    const origen = tsOriTxt(c, g ? { les: g } : {}, '');
+    TESTREG.salto.vars({ saltos: arr }, dentro || (() => true)).forEach(z => {
+      const clave = INFI_IDX[z.id]; if (!clave) return;
+      z.p.forEach(q => R.push({ id: `sjd:${q.d}|${g}|${clave}`, kind: 'salto', clave, indice: z.s, date: q.d, grupo: g, origen, valor: q.v, unidad: z.u || '', fuente: q.src || '' }));
+    });
+  });
+  return R.sort((a, b) => a.date.localeCompare(b.date) || a.grupo.localeCompare(b.grupo) || (a.clave == 'ie' ? -1 : 1) - (b.clave == 'ie' ? -1 : 1));
 }
 
 // Rutinas asignadas (c.plans) y planes semanales (c.weeks) dentro del periodo, por su fecha de asignación
@@ -169,15 +190,17 @@ function infiSecObjetivos(x) {
 }
 
 function infiSecTests(x) {
-  const ids = new Set(x.cfg.ts.ids), R = x.tests.filter(t => ids.has(t.id));
-  if (!R.length) return null;
+  const ids = new Set(x.cfg.ts.ids), R = x.tests.filter(t => ids.has(t.id)), ix = new Set(x.cfg.ts.idx || []), I = x.idx.filter(i => ix.has(i.id));
+  if (!R.length && !I.length) return null;
   const V = x.tvars;
   return {
     registros: R.map(t => {
       const vs = [];
       V.forEach(z => z.p.forEach(q => { if (q.ent === t.id) vs.push({ variable: z.s, unidad: z.u || '', valor: q.v, protocolo: q.src || '' }); }));
       return { id: t.id, test: t.test, kind: t.kind, date: t.date, origen: t.origen, variables: vs };
-    })
+    }),
+    // índices calculados por sesión (no son intentos individuales): una fila por índice, día y procedencia
+    indices: I.map(i => ({ id: i.id, tipo: 'indice-sesion', test: TESTREG[i.kind].n, indice: i.indice, date: i.date, valor: i.valor, unidad: i.unidad, origen: i.origen, lesion: i.grupo, fuente: i.fuente }))
   };
 }
 
@@ -207,20 +230,20 @@ const INFI_SEC = [
 // ---- Recogida de todo lo que el usuario puede elegir (la pantalla de configuración y el informe parten de lo mismo) ----
 function infiFuentes(c, cfg, hoy) {
   const S = infiSeleccion(c, cfg);
-  return { c, cfg, S, hoy: hoy || today(), sel: S.sel, todas: infiLes(c), vars: infiVariables(c, S), anots: infiAnotaciones(c, S), tests: infiTests(c, S), tvars: tsVariables(c, '', ''), ej: infiEjercicio(c, S) };
+  return { c, cfg, S, hoy: hoy || today(), sel: S.sel, todas: infiLes(c), vars: infiVariables(c, S), anots: infiAnotaciones(c, S), tests: infiTests(c, S), idx: S.ok ? infiIndicesSesion(c, d => infiEnPeriodo(d, S.per)) : [], tvars: tsVariables(c, '', ''), ej: infiEjercicio(c, S) };
 }
 
 // ---- Informe estructurado: ÚNICA fuente de lo que enseña la vista previa (y de lo que usará el PDF) ----
-// → { paciente, periodo, criterios, lesiones, secciones:[{id, titulo, ...datos}], sinDatos:[{id,titulo}], pendientes:[{id,titulo,motivo}], avisos:[] }
+// → { ok (false = periodo inválido: sin apartados), paciente, periodo, criterios, lesiones, secciones:[{id, titulo, ...datos}], sinDatos:[{id,titulo}], pendientes:[{id,titulo,motivo}], avisos:[] }
 function infiInforme(c, cfg, hoy) {
   const x = infiFuentes(c, cfg, hoy), S = x.S, R = {
-    version: 1, generado: x.hoy, paciente: { id: c.id, nombre: c.name || '', deporte: c.sport || '' },
-    periodo: { sin: S.per.sin || (!S.per.from && !S.per.to), from: S.per.from, to: S.per.to, txt: infPeriodoTxt(cfg.per), ok: S.per.ok },
+    version: 1, ok: S.ok, generado: x.hoy, paciente: { id: c.id, nombre: c.name || '', deporte: c.sport || '' },
+    periodo: { sin: S.per.ok && (S.per.sin || (!S.per.from && !S.per.to)), from: S.per.from, to: S.per.to, txt: infPeriodoTxt(cfg.per), ok: S.per.ok },
     criterios: [INFI_CRITERIO],
     lesiones: { modo: S.modo, total: S.todas.length, enPeriodo: S.incl.length, seleccionadas: S.sel.map(f => ({ id: f.id, nombre: f.name || 'Lesión sin nombre', opened: f.opened || '' })), sinFecha: S.sinFecha.map(f => ({ id: f.id, nombre: f.name || 'Lesión sin nombre' })) },
     secciones: [], sinDatos: [], pendientes: [], avisos: []
   };
-  if (!S.ok) R.avisos.push(S.per.aviso);
+  if (!S.ok) { R.avisos.push(S.per.aviso); return R; }   // periodo inválido: no se genera ningún apartado (ni «sin datos» ni «pendientes»)
   if (S.sinFecha.length) R.avisos.push(`${S.sinFecha.length} ${S.sinFecha.length == 1 ? 'lesión no se puede incluir' : 'lesiones no se pueden incluir'} por no tener una fecha de inicio real; con un periodo elegido no se puede decidir si entran.`);
   INFI_SEC.forEach(s => {
     if (!cfg.sec[s.id]) return;

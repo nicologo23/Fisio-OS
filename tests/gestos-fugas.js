@@ -53,6 +53,7 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     ['Informes · Colectivos · configuración plegada', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=col]'); clk('[data-a=infcfg]'); }],
     ['Informes · Individuales (configuración)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='cfg'"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); }],
     ['Informes · Individuales (vista previa con apartados)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='prev';(()=>{const c=infiCfgW(st.clients[0].id);['historial','evolucion','anotaciones','objetivos','tests','ejercicio'].forEach(s=>c.sec[s]=true);const x=infiFuentes(st.clients[0],c);c.ev.vars=x.vars.map(z=>z.id);c.an.ids=x.anots.map(a=>a.id);c.ts.ids=x.tests.map(t=>t.id);c.ej.plans=x.ej.plans.map(p=>p.id);c.ej.weeks=x.ej.weeks.map(p=>p.id)})()"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); }],
+    ['Informes · Individuales (periodo inválido)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='prev';infiCfgW(st.clients[0].id).per={sin:false,desde:'2026-02-31',hasta:''}"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); }],
     ['Informes · Comparativas', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=infmodo][data-v=grupos]'); }],
     ['Informes · Gestionar grupos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=gest]'); }],
     ['Biblioteca', () => tab('lib')],

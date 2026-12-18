@@ -73,8 +73,8 @@ function infPeriodo(p) {
 // Texto corto del periodo para mostrarlo en el resumen.
 const infPeriodoTxt = p => {
   const r = infPeriodo(p);
+  if (!r.ok) return 'fechas por corregir';   // un periodo inválido nunca se lee como «sin limitación» (aunque no tenga ninguna fecha válida)
   if (r.sin || (!r.from && !r.to)) return 'Sin limitación temporal';
-  if (!r.ok) return 'fechas por corregir';
   return r.from && r.to ? `${fmtD(r.from)} – ${fmtD(r.to)}` : r.from ? `Desde ${fmtD(r.from)}` : `Hasta ${fmtD(r.to)}`;
 };
 
@@ -82,7 +82,8 @@ const infPeriodoTxt = p => {
 //   modo: 'ninguna' | 'grupo' | 'deporte' | 'paciente'
 //   → { modo, total (pacientes únicos), cubos:[{id,nombre,pacientes}], compartidos:bool }
 // 'grupo': un paciente aparece en cada grupo al que pertenece (los subtotales pueden contener pacientes compartidos: `compartidos`);
-// los que no están en ningún grupo van a «Sin grupo». El total global cuenta cada paciente una sola vez.
+// los que no están en ningún grupo van a «Sin grupo».
+// `id` es el de siempre (grupo, actividad normalizada, paciente; '' para «Sin grupo»/«Sin actividad»); `clave` es el identificador de INTERFAZ, único y nunca vacío ('g:…', 'a:…', 'p:…', 'sin-grupo', 'sin-actividad', 'todos'; no se repiten entre agrupaciones): el vacío ('') se reserva para «Total global» en los selectores. El total global cuenta cada paciente una sola vez.
 function infAgrupa(pacientes, modo) {
   const ord = (a, b) => String(a.name).localeCompare(String(b.name), 'es', { sensitivity: 'base' });
   const pac = pacientes.slice().sort(ord), total = pac.length;
@@ -92,18 +93,18 @@ function infAgrupa(pacientes, modo) {
     gs.forEach(g => {
       const m = pac.filter(c => (g.members || []).includes(c.id));
       m.forEach(c => usados.add(c.id));
-      if (m.length) cubos.push({ id: g.id, nombre: g.name, pacientes: m });
+      if (m.length) cubos.push({ id: g.id, clave: 'g:' + g.id, nombre: g.name, pacientes: m });
     });
     const sin = pac.filter(c => !usados.has(c.id));
-    if (sin.length) cubos.push({ id: '', nombre: 'Sin grupo', pacientes: sin });
+    if (sin.length) cubos.push({ id: '', clave: 'sin-grupo', nombre: 'Sin grupo', pacientes: sin });
   } else if (modo == 'deporte') {
     const m = new Map();
-    pac.forEach(c => { const k = infActClave(c); const o = m.get(k) || { id: k, nombre: k ? String(c.sport).replace(/\s+/g, ' ').trim() : 'Sin actividad registrada', pacientes: [] }; o.pacientes.push(c); m.set(k, o); });
+    pac.forEach(c => { const k = infActClave(c); const o = m.get(k) || { id: k, clave: k ? 'a:' + k : 'sin-actividad', nombre: k ? String(c.sport).replace(/\s+/g, ' ').trim() : 'Sin actividad registrada', pacientes: [] }; o.pacientes.push(c); m.set(k, o); });
     cubos = [...m.values()].sort((a, b) => (a.id === '') - (b.id === '') || a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
   } else if (modo == 'paciente') {
-    cubos = pac.map(c => ({ id: c.id, nombre: c.name, pacientes: [c] }));
+    cubos = pac.map(c => ({ id: c.id, clave: 'p:' + c.id, nombre: c.name, pacientes: [c] }));
   } else {
-    cubos = total ? [{ id: '', nombre: 'Todos los pacientes seleccionados', pacientes: pac }] : [];
+    cubos = total ? [{ id: '', clave: 'todos', nombre: 'Todos los pacientes seleccionados', pacientes: pac }] : [];
   }
   const suma = cubos.reduce((s, b) => s + b.pacientes.length, 0);
   return { modo: modo || 'ninguna', total, cubos, compartidos: suma > total };
