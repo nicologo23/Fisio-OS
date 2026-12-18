@@ -541,3 +541,16 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .infir{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:7px 0;border-bottom:.5px solid var(--bd);font-size:14px}.infir:last-child{border-bottom:0}
 .infir .f,.infir .n{font-weight:700}.infir .v{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}.infir .o{flex-basis:100%;font-size:12.5px;overflow-wrap:anywhere}
 .infixr .n{flex:1;min-width:0}.infixr .v{margin-left:0}
+
+/* Informes · Comparativas (bloque 5): componentes inuhb / inulin (07e) y pantalla cmt* (07j) */
+.cmtk .inuk{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}.cmtk .inuki{padding:8px 10px}.cmtk .inuki b{font-size:20px}.cmtk .inuki span{font-size:12px}
+.cmtf{display:block;margin:8px 0}.cmtf select{width:100%}.cmtf .segc{margin:4px 0}
+.cmtn{margin:4px 2px 10px;font-size:13px;line-height:1.4}.cmtn p{margin:4px 0}
+.cmto{margin-bottom:10px}.cmtch{gap:6px;margin:8px 0}.cmtp{display:inline-block;white-space:normal;min-width:140px}
+.cmtdet{margin-top:10px}.cmtdet summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:14px;font-weight:600}
+.inuhb{display:flex;flex-direction:column;gap:10px}
+.inuhr{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:baseline}
+.inuhn{overflow-wrap:anywhere;font-size:14px}.inuhv{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.inuhr.sin .inuhv{font-size:13px}
+.inuhbar{grid-column:1/-1;position:relative;height:8px;border-radius:4px;background:var(--fill)}.inuhbar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--ac)}
+.inulin svg{display:block;color:var(--tx);max-width:560px}.inuleg2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.inulg{display:flex;align-items:center;gap:6px}.inulg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+@media (min-width:900px){#cmt{max-width:980px}}

@@ -189,7 +189,7 @@ function infcDur(R) {
 }
 
 // ---- Pestaña Tests ----
-const infcTes = R => inuBloque('tes-aviso', 'Tests', inuVacio('Los resultados colectivos de los tests llegarán con el bloque de Comparativas', 'Aquí solo se muestran estadísticas de lesiones. Los tests de evaluación (Salto, Dinamometría…) se comparan en «Comparativas».'));
+const infcTes = R => cmtColHTML(R);   // (07j) el mismo motor y los mismos componentes que Comparativas, sobre la población del resultado elegido
 
 // ---- Configuración (plegable) y salida ----
 function infcRazon() {
