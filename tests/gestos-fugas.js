@@ -21,6 +21,8 @@ for (const f of fs.readdirSync(JS).filter(x => x.endsWith('.js'))) {
 // y `prg` (configuración de las gráficas de Progreso) se reinicia al previsualizar Progreso de otro paciente.
 const EXCEPCIONES = new Set(['_all', 'prg']);
 
+// Pacientes ficticios con tests (Salto y Dinamometría, con y sin lesión vinculada) para pintar Comparativas y la pestaña Tests de Colectivos
+const CMP_DATOS = "if(!st.clients.some(c=>c.id=='zc1'))st.clients.push({id:'zc1',name:'Zeta C',sport:'Fútbol',plans:[],weeks:[],cases:[{id:'zl1',name:'L',status:'Activa',opened:'2026-11-05',estados:[{id:'zh',de:'',a:'Activa',t:'2026-11-05T00:00'}],zones:[],entries:[]}],saltos:[{id:'zs1',date:'2026-11-02',tipo:'CMJ',fps:100,fd:20,fa:60,fi:0},{id:'zs2',date:'2026-12-01',tipo:'CMJ',fps:100,fd:20,fa:70,fi:0,les:'zl1'},{id:'zs3',date:'2026-12-01',tipo:'SJ',fps:100,fd:20,fa:60,les:'zl1'}],dinamos:[{id:'zd1',date:'2026-11-03',gesto:'Extensión',seg:'Rodilla',ang:90,cuerpo:'Sentado',u:'N',izq:200,der:250,peso:70},{id:'zd2',date:'2026-12-02',gesto:'Extensión',seg:'Rodilla',ang:90,cuerpo:'Sentado',u:'N',izq:300,der:280,peso:70}]})";
 const H = open({ wait: 900 });
 H.run(async ({ w, d, clk, tab, T, errs }) => {
   const ev = s => w.eval(s);
@@ -55,6 +57,10 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     ['Informes · Individuales (vista previa con apartados)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='prev';(()=>{const c=infiCfgW(st.clients[0].id);['historial','evolucion','anotaciones','objetivos','tests','ejercicio'].forEach(s=>c.sec[s]=true);const x=infiFuentes(st.clients[0],c);c.ev.vars=x.vars.map(z=>z.id);c.an.ids=x.anots.map(a=>a.id);c.ts.ids=x.tests.map(t=>t.id);c.ej.plans=x.ej.plans.map(p=>p.id);c.ej.weeks=x.ej.weeks.map(p=>p.id)})()"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); }],
     ['Informes · Individuales (periodo inválido)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='prev';infiCfgW(st.clients[0].id).per={sin:false,desde:'2026-02-31',hasta:''}"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); }],
     ['Informes · Comparativas', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=infmodo][data-v=grupos]'); }],
+    ['Informes · Comparativas (comparación con tests)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); }],
+    ['Informes · Comparativas (evolución, configuración plegada)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=inftstcfg]'); clk('[data-a=inftstvista][data-v=evo]'); }],
+    ['Informes · Colectivos · Tests', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=col]'); clk('[data-a=inftab][data-v=tes]'); }],
+    ['Informes · Comparativas (periodo inválido)', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); ev("INF.cmp.per={sin:false,desde:'2026-12-31',hasta:'2026-01-01'};render()"); }],
     ['Informes · Gestionar grupos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=gest]'); }],
     ['Biblioteca', () => tab('lib')],
   ];

@@ -205,7 +205,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   // ============ 7. Pestaña Tests ============
   clk('[data-a=inftab][data-v=tes]');
-  T('Tests: solo un aviso discreto (sin datos de tests ni segundo motor)', /llegarán con el bloque de Comparativas/.test(txt('.inupan')) && !q('.inupan table') && !q('.inupan svg:not([data-ic])') );
+  T('Tests: ya no es un aviso provisional: es el panel del motor de Comparativas (bloque 5)', !/llegarán con el bloque de Comparativas/.test(txt('.inupan')) && !!q('.inupan [data-bloque=cmt-disponibles]') && !!q('.inupan [data-bloque=cmt-seleccion]'));
   T('pestañas: las cuatro funcionan y solo se ve una a la vez', ['res', 'les', 'dur', 'tes'].every(k => { clk(`[data-a=inftab][data-v=${k}]`); return q('.inupan').dataset.panel == k && qa('.inupan').length == 1; }));
 
   // ============ 8. «Resultados de» y agrupaciones ============
@@ -269,7 +269,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   ev("INF.cui.tab='res';render()");
   T('paciente sin lesiones: Resumen sin gráfica mensual vacía', /Sin lesiones en la selección/.test(txt('[data-bloque=res-mes]')) && !q('[data-bloque=res-mes] svg'));
   clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=cmp]');
-  T('Comparativas no tiene el panel de Colectivos', !q('#infc') && !q('.inutabs'));
+  T('Comparativas no tiene el panel de Colectivos (ni sus pestañas)', !q('#infc') && !q('[data-a=inftab]') && !q('[data-a=infcfg]'));
   ev("INF.col=Object.assign(infCfg(),{agr:'ninguna'});INF.v='';render()");
 
   // ============ 10. Pintar no escribe nada; Gestionar grupos intacto ============

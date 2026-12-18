@@ -28,6 +28,8 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `07e-informes-ui.js` | **Informes · componentes visuales puros** (`inuN`, `inuKpis`, `inuBars`, `inuEstados`, `inuColumnas`, `inuTabla`, `inuFold`, `inuMapa`, `inuTabs`, `inuSeg`, `inuBloque`, `inuAviso`, `inuVacio`). Ver `docs/informes.md` |
 | `07g-informes-ind-datos.js` | **Informes · Individuales, datos puros**: `INFI_SEC`, `infiSeleccion`, `infiInforme` (representación estructurada). Ver `docs/informes.md` |
 | `07h-informes-ind-ui.js` | **Informes · Individuales, pantalla**: `infiPantalla`, `INFI_VISTA`, `infiAccion`, `infiInput` |
+| `07i-comparativas-motor.js` | **Informes · Comparativas, motor** (puro): `CMT_REG`, `cmtDatos`, `cmtCatalogo`, `cmtSel`, `cmtComparacion`, `cmtEvolucion`, `cmtOrdena`, `cmtEstad`, `cmtCambio` |
+| `07j-comparativas-ui.js` | **Informes · Comparativas, pantalla** (y pestaña Tests de Colectivos): `cmtPantalla`, `cmtColHTML`, `cmtPanelHTML`, `cmtAccion`, `cmtInput` |
 | `07f-informes-colectivos.js` | **Informes · panel de Colectivos** (`infCol`, `infcRes/Les/Dur/Tes`, `infcAccion`, listas de consulta). Ver `docs/informes.md` |
 | `07c-informes.js` | Estado `INF`, `INF_CARDS`/`INF_VISTAS`, `infPantalla`, `infRoot`, `infInd/infCol/infCmp/infGest`, componentes `infSelHTML/infActHTML/infPerHTML/infAgrHTML/infResumenHTML`, `infAccion`, `infInput`, `infParcial` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_MAIN/NAV_TOOLS/NAV_MAS`, `nav()`, `estadoPintar()`, panel «Más» con `masOn`), ajustes de aspecto |

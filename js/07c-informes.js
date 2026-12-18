@@ -3,7 +3,7 @@
 // Pintar es una función pura de INF y de los datos (nunca escribe): las vistas previas de los gestos no pueden alterar nada.
 // Para añadir una tarjeta de análisis en el futuro: una fila en INF_CARDS + su pantalla en INF_VISTAS (+ su estado en INF si lo necesita).
 // cui = estado de la interfaz del panel de Colectivos (07f): cfg (configuración desplegada), tab, sel (resultado elegido: '' = total global o id de grupo/deporte/paciente), folds (plegables que el usuario cambió),
-// dset/dmet (selectores de Duración), sort (orden de la tabla por paciente), det (lista de consulta abierta)
+// dset/dmet (selectores de Duración), sort (orden de la tabla por paciente), det (lista de consulta abierta), tst (bloque 5, 07j: selección de test/protocolo/variable. No existe hasta que el usuario la toca: INF.cmp.tst e INF.cui.tst se crean al actuar y, mientras no existen, se lee un valor por defecto)
 const INF = { v: '', ind: { id: '', vista: 'cfg', cfg: {} }, col: Object.assign(infCfg(), { agr: 'ninguna' }), cmp: infCfg(), cui: { cfg: true, tab: 'res', sel: '', folds: {}, dset: 'finalizadas', dmet: 'baja', sort: { k: 'paciente', dir: 1 }, det: null } };
 
 const INF_CARDS = [
@@ -22,7 +22,7 @@ const INF_AGR = [
 const INF_PEND = {
   ind: 'En desarrollo: exportación a PDF del informe individual. La vista previa ya muestra su contenido.',
   col: 'En desarrollo: exportación a PDF del informe colectivo. El informe de grupos de siempre sigue en «Gestionar grupos».',
-  cmp: 'En desarrollo: selección de variables de los tests y gráficas comparativas.',
+  cmp: 'En desarrollo: exportación a PDF de las comparativas.',
 };
 
 const infNPac = n => `${n} ${n == 1 ? 'paciente' : 'pacientes'}`;
@@ -107,7 +107,7 @@ const infP = x => x == null ? '—' : String(Math.round(x));
 const infResHTML = w => `<div class="card infres" id="infres-${w}">${infResumenHTML(w)}</div>`;
 
 // ---- Pantallas internas ----
-const infCmp = () => infCab('Comparativas') + infSelHTML('cmp') + infActHTML('cmp') + infPerHTML('cmp') + infResHTML('cmp') + infPend('cmp');
+const infCmp = () => cmtPantalla();   // (07j) configuración plegable + selector de test/variable + pestañas Comparación / Evolución
 const infGest = () => infCab('Gestionar grupos') + grp();   // la gestión de grupos de siempre (con su informe y su PDF), sin cambios
 
 const INF_VISTAS = { ind: () => infiPantalla(), col: () => infCol(), cmp: infCmp, gest: infGest };   // infCol (07f) e infiPantalla (07h) se cargan después
@@ -120,6 +120,7 @@ function infAccion(a, b) {
   if (a == 'infgo') { if (!INF_VISTAS[v]) return true; INF.v = v; render(); window.scrollTo(0, 0); return true; }
   if (a == 'infvol') { INF.v = ''; render(); window.scrollTo(0, 0); return true; }
   if (a == 'infagr') { if (infOk(v, INF_AGR)) { INF.col.agr = v; render(); } return true; }
+  if (cmtAccion(a, b)) return true;    // Comparativas y pestaña Tests de Colectivos (07j): acciones «inftst…»
   if (infcAccion(a, b)) return true;   // panel de Colectivos (07f): pestañas, plegables, listas de consulta, orden
   if (infiAccion(a, b)) return true;   // constructor de Individuales (07h)
   if (!C) return false;
@@ -143,7 +144,7 @@ function infAccion(a, b) {
 // Repinta solo una parte (para no perder el foco al escribir ni la posición de la lista). partes: 'l' lista, 'r' resumen, 'a' aviso de fechas, 'm' resultados del panel (07f)
 function infParcial(w, partes) {
   const m = { l: ['#infl-', infListaHTML], r: ['#infres-', infResumenHTML], a: ['#infav-', infAvisoHTML] };
-  [...partes].forEach(p => { if (p == 'm') { if (w == 'col') infcRepinta(); return; } const el = $(m[p][0] + w); if (el) el.innerHTML = m[p][1](w); });
+  [...partes].forEach(p => { if (p == 'm') { if (w == 'col') infcRepinta(); else if (w == 'cmp') cmtRepinta('cmp'); return; } const el = $(m[p][0] + w); if (el) el.innerHTML = m[p][1](w); });
 }
 // Campos de Informes (input/change): devuelve true si el campo era suyo. Idempotente (se llama en input y en change).
 function infInput(t) {
@@ -152,6 +153,7 @@ function infInput(t) {
   const w = t.dataset.w, C = (w == 'col' || w == 'cmp') ? INF[w] : null;
   if (d == 'ind') { if (INF.ind.id !== t.value) { INF.ind.id = t.value; INF.ind.vista = 'cfg'; render(); } return true; }   // cada paciente conserva su configuración (INF.ind.cfg)
   if (infiInput(t)) return true;   // campos del constructor de Individuales (data-inf="i:…", 07h)
+  if (cmtInput(t)) return true;    // selectores de test, protocolo, variable y criterio (data-inf="tst", 07j)
   if (d == 'csel') { INF.cui.sel = t.value; INF.cui.det = null; infcRepinta(); return true; }   // «Resultados de» (Colectivos)
   if (!C) return true;
   if (d == 'q') { C.q = t.value; infParcial(w, 'lr'); return true; }
