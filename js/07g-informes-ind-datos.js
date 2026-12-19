@@ -196,7 +196,7 @@ function infiSecTests(x) {
   return {
     registros: R.map(t => {
       const vs = [];
-      V.forEach(z => z.p.forEach(q => { if (q.ent === t.id) vs.push({ variable: z.s, unidad: z.u || '', valor: q.v, protocolo: q.src || '' }); }));
+      V.forEach(z => z.p.forEach(q => { if (q.ent === t.id) vs.push({ variable: z.s, unidad: z.u || '', valor: q.v, protocolo: q.src || '', vid: z.id, pr: z.pr || '' }); }));
       return { id: t.id, test: t.test, kind: t.kind, date: t.date, origen: t.origen, variables: vs };
     }),
     // índices calculados por sesión (no son intentos individuales): una fila por índice, día y procedencia

@@ -63,7 +63,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S, flush }) => {
   const mm = modelo(IND + '{metodo:true})'), gm = gen(mm);
   T('metodología · desactivada por defecto: no aparece el apartado «Metodología»', !mi.bloques.some(b => b.titulo == 'Metodología') && mi.metodoDetallado === false);
   T('metodología · activada: aparece al final con explicaciones de cálculo (días acumulados y efectivos)', mm.metodoDetallado && mm.bloques.some(b => b.titulo == 'Metodología') && /acumulados/.test(todo(gm)) && gm.n >= gi.n);
-  T('metodología · las aclaraciones imprescindibles (criterio de inclusión de lesiones) salen aunque no se pida la detallada', mi.bloques.some(b => b.t == 'nota' && /fecha de inicio|duración completa/i.test(b.txt)));
+  T('metodología · las aclaraciones imprescindibles (criterio de inclusión de lesiones) salen aunque no se pida la detallada, cuando el periodo está limitado', modelo(IND.replace('infiCfgR(st.clients[0].id)', "Object.assign({},infiCfgR(st.clients[0].id),{per:{sin:false,desde:'2020-01-01',hasta:''}})") + '{})').bloques.some(b => b.t == 'nota' && /fecha de inicio/i.test(b.txt)));
   T('texto · no se vuelcan los textos explicativos de la app (p. ej. «Pulsa», «Toca», «pantalla») en el PDF', !/\b(pulsa|toca|pantalla|botón)\b/i.test(todo(gi) + todo(gm)));
   // caracteres especiales
   const ESP = 'Niño pequeño – 3 µm · 90° · m² · −5 % · ≥ 5 · café ¿qué? Ñandú Ü';
@@ -121,7 +121,7 @@ H.run(async ({ w, d, clk, tab, T, errs, S, flush }) => {
   const filas = Array.from({ length: 140 }, (_, i) => ['Paciente ' + (i + 1), String(i * 3), 'texto de prueba ' + i]);
   const mt = { tipo: 'Informe colectivo', titulo: 'Tabla larga', sub: ['Prueba'], meta: ['Periodo: sin limitación temporal'], corto: 'Prueba', bloques: [{ t: 'sec', titulo: 'Por paciente' }, { t: 'tabla', cols: [{ t: 'Paciente', w: 3 }, { t: 'Valor', w: 1, a: 'r' }, { t: 'Detalle', w: 3 }], filas }, { t: 'sec', titulo: 'Final' }, { t: 'nota', marca: '*', txt: 'Una nota final.' }], apartados: [], observaciones: '', metodoDetallado: false };
   const gt = gen(mt);
-  T('paginación · una tabla de 140 filas ocupa varias páginas y repite la cabecera en cada una', gt.n >= 3 && gt.fallos.length == 0 && gt.cuerpo.filter(l => l[1] == 'Paciente' && l[2] == 8).map(l => l[0]).filter((p, i, a) => a.indexOf(p) == i).length == gt.n);
+  T('paginación · una tabla de 140 filas ocupa varias páginas y repite la cabecera en cada una', gt.n >= 3 && gt.fallos.length == 0 && gt.cuerpo.filter(l => l[1] == 'Paciente' && l[2] == 8.6).map(l => l[0]).filter((p, i, a) => a.indexOf(p) == i).length == gt.n);
   T('paginación · ninguna fila se parte, no hay páginas vacías ni títulos huérfanos y están las 140 filas', gt.sinTexto.length == 0 && huerfanos(gt).length == 0 && gt.cuerpo.filter(l => /^Paciente \d+$/.test(l[1])).length == 140);
   T('paginación · texto largo de varias páginas: no se sale del margen ni deja huecos (cada página tiene contenido)', (g => g.fallos.length == 0 && g.sinTexto.length == 0)(gen(Object.assign({}, mt, { bloques: [{ t: 'sec', titulo: 'Texto' }, { t: 'texto', txt: Array.from({ length: 160 }, (_, i) => 'Línea de observación número ' + i + ' con bastante texto para ocupar el ancho de la página.').join('\n') }] }))));
   T('paginación · un bloque desconocido no rompe el PDF y queda registrado como fallo (red de seguridad)', gen(Object.assign({}, mt, { bloques: [{ t: 'inventado' }] })).fallos.some(f => /desconocido/.test(f)));

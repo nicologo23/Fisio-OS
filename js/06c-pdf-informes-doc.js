@@ -41,67 +41,187 @@ const pdfcAp = (id, t, d, bloques, x) => { bloques = (bloques || []).filter(Bool
 const pdfcNota = (k, marca, txt) => ({ k, marca, txt });
 
 // ---- Ensamblado común: cabecera + apartados elegidos (con sus notas, una sola vez) + criterios + metodología detallada + observaciones ----
-// cab = {tipo, titulo, sub[], meta[], corto} · aps = apartados con contenido · opc = {sec:{id:bool}, metodo, obs, criterios[], metodoGlobal[]}
+// cab = {tipo, titulo, sub[], meta[], corto} · aps = apartados con contenido · opc = {sec:{id:bool}, nivel:'resumido'|'detallado', metodo, obs, criterios[], metodoGlobal[]}
+// Cada apartado va precedido de un marcador {t:'ap', n, clase} (la capa 06b decide los saltos de página: 'principal' empieza en página nueva, 'breve' aprovecha el hueco, 'fluye' nunca salta).
+// El modelo sigue siendo una lista plana de bloques (los marcadores no dibujan nada).
 function pdfcEnsambla(cab, aps, opc) {
   opc = opc || {};
   const usados = new Set(), B = [], elegidos = aps.filter(a => a && (!opc.sec || opc.sec[a.id])), metodo = [];
   elegidos.forEach(a => {
+    const marca = { t: 'ap', n: 0, clase: a.clase || PDFC_CLASE[a.id] || 'breve', id: a.id }, i0 = B.length;
+    B.push(marca);
     if (!a.sinTitulo) B.push({ t: 'sec', titulo: a.t, sig: a.sig });
     a.bloques.forEach(b => B.push(b));
-    (a.notas || []).forEach(n => { if (usados.has(n.k)) return; usados.add(n.k); B.push({ t: 'nota', marca: n.marca, txt: n.txt }); });
+    (a.notas || []).forEach(n => { if (!n || !String(n.txt || '').trim() || usados.has(n.k)) return; usados.add(n.k); B.push({ t: 'nota', marca: n.marca, txt: String(n.txt).trim() }); });
+    marca.n = B.length - i0 - 1;
     (a.metodo || []).forEach(t => metodo.push(t));
   });
-  if (elegidos.length) (opc.criterios || []).forEach(n => { if (!usados.has(n.k)) { usados.add(n.k); B.push({ t: 'nota', marca: n.marca || '', txt: n.txt }); } });
+  if (elegidos.length) (opc.criterios || []).forEach(n => { if (n && !usados.has(n.k)) { usados.add(n.k); B.push({ t: 'nota', marca: n.marca || '', txt: n.txt }); } });
   if (opc.metodo && (metodo.length || (opc.metodoGlobal || []).length)) {
-    B.push({ t: 'sec', titulo: 'Metodología', sig: 0 });
+    const m = { t: 'ap', n: 0, clase: 'fluye', id: 'metodo' }, i0 = B.length;
+    B.push(m, { t: 'sec', titulo: 'Metodología', sig: 0 });
     (opc.metodoGlobal || []).concat(metodo).forEach(t => B.push({ t: 'metodo', txt: t }));
+    m.n = B.length - i0 - 1;
   }
   const obs = String(opc.obs || '').trim();
-  if (obs) { B.push({ t: 'sec', titulo: 'Observaciones', sig: 0 }); B.push({ t: 'texto', txt: obs }); }
-  return Object.assign({ version: 1, bloques: B, apartados: elegidos.map(a => a.id), observaciones: obs, metodoDetallado: !!opc.metodo }, cab);
+  if (obs) { B.push({ t: 'ap', n: 2, clase: 'fluye', id: 'obs' }, { t: 'sec', titulo: 'Observaciones', sig: 0 }, { t: 'texto', txt: obs }); }
+  return Object.assign({ version: 2, bloques: B, apartados: elegidos.map(a => a.id), observaciones: obs, metodoDetallado: !!opc.metodo, nivel: opc.nivel == 'resumido' ? 'resumido' : 'detallado' }, cab);
 }
-// Título inicial coherente con el contenido (el usuario puede cambiarlo antes de exportar)
-const pdfcTituloIni = (ids, def) => def || 'Informe';
+// Cómo se reparte cada apartado en las páginas: 'principal' empieza página nueva (salvo que quede casi toda la página libre); 'breve' va junto al anterior si cabe entero; 'fluye' nunca provoca salto
+const PDFC_CLASE = { evolucion: 'principal', anotaciones: 'principal', tests: 'principal', ejercicio: 'principal', tipo: 'principal', dias: 'principal', pac: 'principal', tes: 'principal', evo: 'principal' };
+const pdfcPerLim = per => { try { const r = infPeriodo(per); return !!(r.ok && !r.sin && (r.from || r.to)); } catch (e) { return false; } };
+const pdfcNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Decimales necesarios (0-2) para escribir todos los valores de una fila con el mismo número de decimales
+function pdfcDec(vals) {
+  let d = 0;
+  vals.forEach(v => { if (typeof v != 'number' || !isFinite(v)) return; const r = Math.round(v * 100) / 100; if (Math.abs(r * 10 - Math.round(r * 10)) > 1e-9) d = 2; else if (Math.abs(r - Math.round(r)) > 1e-9) d = Math.max(d, 1); });
+  return d;
+}
+const pdfcSg = (x, d, u) => (x > 0 ? '+' : x < 0 ? '−' : '') + pdfcN(Math.abs(x), d) + (u ? (u == '%' ? ' pp' : ' ' + u) : '');
+// «Matriz longitudinal»: una fila por variable y una columna por fecha (cada registro es una columna: varios intentos el mismo día se muestran por separado, sin elegir ni promediar).
+// G = {cols:[{k, date, origen}], filas:[{t, u, vals:{colK: número}}]} · det = detallado · → {bloques, repetidos (hay fechas repetidas), recortada (se muestran solo la primera y la última fecha)}
+function pdfcMatriz(G, det, conOrigen) {
+  let cols = G.cols.slice(), recortada = false;
+  const fechas = [...new Set(cols.map(c => c.date))];
+  if (!det && fechas.length > 2) { const a = fechas[0], z = fechas[fechas.length - 1]; cols = cols.filter(c => c.date == a || c.date == z); recortada = true; }
+  const cuenta = {}; G.cols.forEach(c => { cuenta[c.date] = (cuenta[c.date] || 0) + 1; });
+  const idx = {}, lab = c => { const rep = cuenta[c.date] > 1; if (rep) idx[c.date] = (idx[c.date] || 0) + 1; return pdfcF(c.date, false) + (rep ? ' (' + idx[c.date] + ')' : '') + '\n' + c.date.slice(0, 4); };
+  const origenes = [...new Set(cols.map(c => c.origen).filter(Boolean))], multi = origenes.length > 1 && conOrigen !== false;
+  const corto = o => /^vinculado a /i.test(o) ? o.replace(/^vinculado a /i, '').replace(/[«»]/g, '') : /general/i.test(o) ? 'General' : o;
+  const cab = cols.map(c => ({ c, t: lab(c) + (multi ? '\n' + (corto(c.origen).length > 12 ? corto(c.origen).slice(0, 11) + '…' : corto(c.origen)) : '') }));
+  const prim = cols[0], ult = cols[cols.length - 1];
+  const cambioOk = cols.length >= 2 && prim.date != ult.date && cuenta[prim.date] == 1 && cuenta[ult.date] == 1;   // con varios intentos en la primera o la última fecha no se elige uno
+  const MAXC = 6, nT = Math.ceil(cab.length / MAXC), POR = Math.ceil(cab.length / nT), trozos = []; for (let i = 0; i < cab.length; i += POR) trozos.push(cab.slice(i, i + POR));   // trozos de tamaño parecido (nunca una columna suelta)
+  const bloques = [];
+  trozos.forEach((tr, ti) => {
+    const ultimo = ti == trozos.length - 1, conCambio = cambioOk && ultimo;
+    const columnas = [{ t: 'Variable', w: 3.4 }].concat(tr.map(x => ({ t: x.t, w: 1.25, a: 'r' }))).concat(conCambio ? [{ t: 'Cambio', w: 1.5, a: 'r', b: true }] : []);
+    const filas = G.filas.map(f => {
+      const d = pdfcDec(cols.map(c => f.vals[c.k]));
+      const cel = tr.map(x => typeof f.vals[x.c.k] == 'number' ? pdfcN(f.vals[x.c.k], d) : '—');
+      const cam = conCambio ? (typeof f.vals[prim.k] == 'number' && typeof f.vals[ult.k] == 'number' ? pdfcSg(f.vals[ult.k] - f.vals[prim.k], d, f.u) : '—') : null;
+      return [f.t + (f.u ? ' (' + f.u + ')' : '')].concat(cel).concat(conCambio ? [cam] : []);
+    });
+    bloques.push({ t: 'tabla', cols: columnas, filas });
+  });
+  return { bloques, repetidos: Object.values(cuenta).some(n => n > 1), recortada, nCols: cols.length, fechas: fechas.length, origenes };
+}
+// Una serie por fila para una gráfica de evolución de un grupo de tests (puntos en su fecha real; varios intentos el mismo día son varios puntos)
+function pdfcSeriesMatriz(G, ids) {
+  return ids.map(id => { const f = G.filas.find(x => x.rid == id); return f ? { n: f.t, pts: G.cols.filter(c => typeof f.vals[c.k] == 'number').map(c => ({ x: pdfcDiaN(c.date), y: f.vals[c.k] })).filter(p => isFinite(p.x)) } : null; }).filter(s => s && s.pts.length);
+}
+// Título de test y fila de cada variable (agrupa por tipo de test, protocolo y variable). Un test nuevo del registro común cae en el caso general sin tocar nada.
+function pdfcGrupoTest(r, v) {
+  const vid = String(v.vid || '');
+  if (vid.startsWith('dm:') && v.pr) { const rid = vid.split('|').pop(); return { gk: 'Dinamometría · ' + v.pr, test: 'Dinamometría', sub: v.pr, rid, fila: String(v.variable).replace(v.pr + ' · ', '').replace(/^./, c => c.toUpperCase()) }; }
+  const m = /^s:([a-z]+)\|(.+)$/.exec(vid);
+  if (m) {
+    const key = m[2], mod = /^cajón/i.test(key) ? 'Drop jump · ' + key : key, fila = String(v.variable).replace(new RegExp('\\s*·?\\s*' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '') || v.variable;
+    return { gk: 'Salto · ' + mod, test: 'Salto', sub: mod, rid: m[1], fila };
+  }
+  return { gk: r.test || 'Test', test: r.test || 'Test', sub: '', rid: vid || v.variable, fila: v.variable };
+}
+const PDFC_GRAF_TEST = { dinamo: [{ ids: ['fi', 'fd'], t: 'Fuerza izquierda y derecha (N)', det: false, zero: true }, { ids: ['as'], t: 'Asimetría (%)', det: true, zero: true }], salto: [{ ids: ['h'], t: 'Altura (cm)', det: true, zero: false }] };
+// → bloques + notas de todo el apartado de tests
+function pdfcTestsBloques(s, det) {
+  const grupos = new Map(), B = [], N = [], K = Object.keys(TESTREG);
+  s.registros.forEach(r => r.variables.forEach(v => {
+    const g = pdfcGrupoTest(r, v);
+    let G = grupos.get(g.gk); if (!G) { G = { gk: g.gk, test: g.test, sub: g.sub, kind: r.kind, cols: [], filas: [] }; grupos.set(g.gk, G); }
+    if (!G.cols.some(c => c.k == r.id)) G.cols.push({ k: r.id, date: r.date, origen: r.origen });
+    const nm = g.fila + '|' + (v.unidad || ''); let f = G.filas.find(x => x.nm == nm);
+    if (!f) { f = { nm, t: g.fila, u: v.unidad || '', rid: g.rid, vals: {} }; G.filas.push(f); }
+    if (typeof v.valor == 'number') f.vals[r.id] = v.valor;
+  }));
+  const origGlob = new Set(s.registros.map(r => r.origen).filter(Boolean)), variasOrig = origGlob.size > 1;   // con una sola procedencia en todo el apartado no se repite en cada tabla
+  const lista = [...grupos.values()].sort((a, b) => K.indexOf(a.kind) - K.indexOf(b.kind));
+  let rep = false, rec = false;
+  lista.forEach(G => {
+    G.cols.sort((a, b) => a.date.localeCompare(b.date));
+    const M = pdfcMatriz(G, det, variasOrig); rep = rep || M.repetidos; rec = rec || M.recortada;
+    const orig = variasOrig && M.origenes.length == 1 && !/^evaluación general$/i.test(M.origenes[0]) ? M.origenes[0] : '';
+    B.push({ t: 'gr', n: 2 });
+    B.push({ t: 'tit', titulo: G.gk + (orig ? '  ·  ' + orig : '') });
+    M.bloques.forEach((b, i) => { if (i == 1) B.push({ t: 'gr', n: 1 }); B.push(b); });
+    (PDFC_GRAF_TEST[G.kind] || []).filter(c => det || !c.det).forEach(c => {
+      const series = pdfcSeriesMatriz(G, c.ids), xs = series.flatMap(q => q.pts.map(p => p.x)), nf = new Set(xs).size;
+      if (!series.length || nf < 3) return;   // con menos de tres fechas la tabla ya lo dice todo
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: c.t }, { t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 46, zero: c.zero });
+    });
+  });
+  if (s.indices.length) {
+    const G = { cols: [], filas: [] };
+    s.indices.forEach(i => {
+      const k = i.date + '|' + i.origen; if (!G.cols.some(c => c.k == k)) G.cols.push({ k, date: i.date, origen: i.origen });
+      let f = G.filas.find(x => x.t == i.indice); if (!f) { f = { t: i.indice, u: i.unidad || '', rid: i.indice, vals: {} }; G.filas.push(f); }
+      f.vals[k] = i.valor;
+    });
+    G.cols.sort((a, b) => a.date.localeCompare(b.date));
+    const M = pdfcMatriz(G, det, variasOrig); rep = rep || M.repetidos; rec = rec || M.recortada;
+    B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: 'Salto · Índices calculados por sesión' }); M.bloques.forEach(b => B.push(b));
+  }
+  if (rep) N.push(pdfcNota('intentos', '', 'Varios registros el mismo día: se muestran por separado, sin elegir uno ni promediarlos. No se calcula cambio si la primera o la última fecha tiene varios.'));
+  if (rec) N.push(pdfcNota('recorte', '', 'Informe resumido: se muestran la primera y la última fecha evaluada; el detalle completo está en el informe detallado.'));
+  return { B, N };
+}
 
 // ============================================================ INDIVIDUALES ============================================================
 const PDFC_IND_METODO = {
   historial: ['Días acumulados: suma de los días de cada lesión (cada una es un proceso independiente; si dos coinciden en el tiempo, esos días cuentan en las dos).',
     'Días efectivos: días naturales del paciente en baja o en seguimiento; cada día cuenta una sola vez, aunque tenga varias lesiones abiertas. Los días de baja y de seguimiento pueden coincidir.'],
   resumen: ['La gravedad solo se define en lesiones con alta y fechas fiables, según los días acumulados en Baja: leve 0, mínima 1-3, ligera 4-7, moderada 8-28, severa más de 28. Las lesiones abiertas no tienen gravedad definitiva.'],
-  evolucion: ['Inicial y último son la primera y la última medición del periodo en cada lesión y variable; el cambio es una resta entre ambas, sin valoración. Las variables con distinta unidad no se mezclan.'],
-  tests: ['Se muestran los resultados guardados de cada test tal como se registraron, sin compararlos con otros pacientes. Los índices por sesión se calculan con el mejor salto de cada modalidad del día y dentro de cada procedencia (evaluación general o cada lesión).'],
+  evolucion: ['Inicial y último son la primera y la última medición del periodo en cada lesión y variable; la variación es una resta entre ambas, sin valoración. Las variables con distinta unidad no se mezclan, y las mediciones registradas con nombres distintos se consideran variables distintas (no se unen por parecido).'],
+  tests: ['Los resultados se agrupan por test, protocolo y variable; cada columna es un registro guardado, tal como se registró, sin compararlo con otros pacientes. Con varios registros el mismo día se muestran todos. El cambio es la resta entre el primer y el último registro, y la asimetría se expresa en puntos porcentuales (pp). Los índices por sesión se calculan con el mejor salto de cada modalidad del día y dentro de cada procedencia (evaluación general o cada lesión).'],
   ejercicio: ['Solo se muestra lo prescrito (rutinas y planes asignados). Fisio OS no registra el entrenamiento realizado, por lo que no se puede afirmar que se cumpliera.']
 };
-// Detalle del protocolo sin lo que ya dicen el título del registro (test y procedencia) o el nombre de la variable
-function pdfcProto(v, r) {
-  const resto = String(v.protocolo || '').split(' · ').map(x => x.trim()).filter(x => x && x != r.test && !/^evaluación general$/i.test(x) && !/^vinculado a /i.test(x) && !String(v.variable).includes(x));
-  return resto.join(' · ');
+// Nota de duraciones: solo habla de lo que hay (las lesiones abiertas se cuentan hasta la fecha de emisión únicamente si existen)
+const pdfcNotaDur = les => pdfcNota('dur-nat', '', 'Duraciones en días naturales' + (les.some(l => !l.closed) ? '; las lesiones abiertas se cuentan hasta la fecha de emisión' : '') + '.');
+// Criterio temporal: solo si el periodo está limitado y solo para lo que aparece en el documento
+function pdfcCriterioInd(cfg, ids) {
+  const r = infPeriodo(cfg.per);
+  if (!r.ok || r.sin || (!r.from && !r.to)) return null;
+  const has = L => L.some(i => ids.includes(i)), P = [], reg = [];
+  if (has(['resumen', 'historial', 'objetivos'])) P.push('las lesiones entran por su fecha de inicio');
+  if (has(['evolucion'])) reg.push('las mediciones');
+  if (has(['anotaciones'])) reg.push('las anotaciones');
+  if (has(['tests'])) reg.push('los tests');
+  if (reg.length) P.push(reg.length > 1 ? reg.slice(0, -1).join(', ') + ' y ' + reg[reg.length - 1] + ', por su fecha de registro' : reg[0] + ', por su fecha de registro');
+  if (has(['ejercicio'])) P.push('las rutinas y planes, por su fecha de asignación');
+  return P.length ? pdfcNota('crit-ind', '', 'Periodo: ' + P.join('; ') + '.') : null;
 }
-function pdfcIndApartados(R) {
-  const aps = [], S = id => R.secciones.find(s => s.id == id), eg = {};
-  INFI_SEC.forEach(x => eg[x.id] = x);
+function pdfcIndApartados(R, det) {
+  det = det !== false;
+  const aps = [], S = id => R.secciones.find(s => s.id == id);
   const sec = (id, f) => { const s = S(id); if (!s) return; const a = f(s); if (a) aps.push(Object.assign(a, { metodo: PDFC_IND_METODO[id] || [] })); };
   const tFecha = iso => iso ? pdfcF(iso) : '—';
 
   sec('resumen', s => {
-    const B = []; let dur = false;
+    const B = [];
     s.lesiones.forEach(l => {
-      B.push({ t: 'lesion', titulo: l.nombre, pill: { t: l.estadoN, estado: PDFC_EST[l.estado] }, sub: l.dx ? 'Diagnóstico registrado: ' + l.dx : '' });
+      const tit = pdfcNorm(l.nombre), g = [];
+      g.push({ t: 'lesion', titulo: l.nombre, pill: { t: l.estadoN, estado: PDFC_EST[l.estado] }, sub: l.dx ? 'Diagnóstico registrado: ' + l.dx : '' });
       const k = [{ t: 'Inicio', v: l.opened ? pdfcF(l.opened, false) : 'Sin fecha', s: l.opened ? l.opened.slice(0, 4) : '' }];
       if (l.dur) {
-        dur = true;
-        k.push({ t: 'Días en baja', v: pdfcN(l.dur.baja), s: 'días naturales' }, { t: 'Días en seguimiento', v: pdfcN(l.dur.seg), s: 'días naturales' });
-        k.push(l.closed ? { t: 'Alta', v: pdfcF(l.closed, false), s: l.closed.slice(0, 4) } : { t: 'Duración del proceso', v: pdfcN(l.dur.crono), s: 'días naturales' });
+        k.push({ t: 'Días en baja', v: pdfcN(l.dur.baja) }, { t: 'Días en seguimiento', v: pdfcN(l.dur.seg) });
+        k.push(l.closed ? { t: 'Alta', v: pdfcF(l.closed, false), s: l.closed.slice(0, 4) } : { t: 'Duración del proceso', v: pdfcN(l.dur.crono) });
       }
-      B.push({ t: 'kpis', items: k, por: k.length });
+      g.push({ t: 'kpis', items: k, por: k.length });
       const nz = x => x && x != 'Sin clasificar' ? x : '';
-      B.push({ t: 'kv', pares: [['Zonas', l.zonas.join(', ')], ['Lado', l.lado && l.lado != 'Sin registrar' ? l.lado : ''], ['Tipo', nz(l.tipo)], ['Acción', nz(l.accion)], ['Contacto', nz(l.contacto)], ['Momento', nz(l.momento)],
-        ['Recaída', l.recaida ? (l.recaida.de ? 'De: ' + l.recaida.de.nombre + (l.recaida.de.opened ? ' (' + pdfcF(l.recaida.de.opened) + ')' : '') : 'Lesión anterior sin vincular') : '']] });
-      if (l.gravedad) B.push({ t: 'texto', txt: 'Gravedad (por días en baja): ' + l.gravedad + '.', sz: 9, col: PDFI.col.pizarra });
-      if (!l.fiable) B.push({ t: 'texto', txt: 'No se calculan duraciones ni gravedad de esta lesión: sus fechas faltan o son incoherentes.', sz: 8.5, col: PDFI.col.pizarra });
+      // zona y lado solo si no están ya dichos en el título de la lesión
+      const zonas = l.zonas.filter(z => !pdfcNorm(z).split(/[^a-z0-9]+/).filter(w => w.length > 2).every(w => tit.includes(w)));
+      const lado = l.lado && l.lado != 'Sin registrar' && !tit.includes(pdfcNorm(l.lado).slice(0, -1)) ? l.lado : '';
+      const pares = [['Tipo', nz(l.tipo)], ['Acción', nz(l.accion)]];
+      if (det) pares.unshift(['Zonas', zonas.join(', ')], ['Lado', lado]);
+      if (det) pares.push(['Contacto', nz(l.contacto)], ['Momento', nz(l.momento)]);
+      pares.push(['Recaída', l.recaida ? (l.recaida.de ? 'De: ' + l.recaida.de.nombre + (l.recaida.de.opened ? ' (' + pdfcF(l.recaida.de.opened) + ')' : '') : 'Lesión anterior sin vincular') : '']);
+      g.push({ t: 'kv', pares });
+      if (l.gravedad) g.push({ t: 'texto', txt: 'Gravedad (por días en baja): ' + l.gravedad + '.', sz: 9.2, col: PDFI.col.pizarra });
+      if (!l.fiable) g.push({ t: 'texto', txt: 'No se calculan duraciones ni gravedad de esta lesión: sus fechas faltan o son incoherentes.', sz: 9, col: PDFI.col.pizarra });
+      B.push({ t: 'gr', n: g.length }); g.forEach(b => B.push(b));
     });
     const a = pdfcAp('resumen', 'Resumen clínico', 'Datos de cada lesión', B, { sinTitulo: true });
-    if (a && dur) a.notas.push(pdfcNota('dur-nat', '', 'Duraciones en días naturales; en lesiones abiertas se cuentan hasta la fecha de emisión.'));
+    if (a && s.lesiones.some(l => l.dur)) a.notas.push(pdfcNotaDur(s.lesiones));
     return a;
   });
 
@@ -109,10 +229,10 @@ function pdfcIndApartados(R) {
     const r = s.resumen, B = [];
     B.push({ t: 'tabla', cols: [{ t: 'Lesión', w: 3 }, { t: 'Inicio', w: 1.5 }, { t: 'Alta', w: 1.5 }, { t: 'Estado', w: 1.6 }, { t: 'Baja', w: 1, a: 'r' }, { t: 'Seguim.', w: 1.1, a: 'r' }, { t: 'Total', w: 1, a: 'r' }, { t: 'Gravedad', w: 1.4 }],
       filas: s.filas.map(f => [f.nombre + (f.rel ? ' (recaída)' : ''), tFecha(f.opened), f.closed ? tFecha(f.closed) : '—', f.estadoN, f.dur ? pdfcN(f.dur.baja) : '—', f.dur ? pdfcN(f.dur.seg) : '—', f.dur ? pdfcN(f.dur.crono) : '—', f.gravedad || '—']) });
-    if (r.fiables) B.push({ t: 'kpis', items: [{ t: 'Lesiones', v: pdfcN(r.lesiones), s: pdfcPl(r.recaidas, 'recaída', 'recaídas') }, { t: 'Días de baja*', v: pdfcN(r.efectivo.baja), s: 'efectivos' }, { t: 'Días de seguimiento*', v: pdfcN(r.efectivo.seg), s: 'efectivos' }, { t: 'Proceso abierto*', v: pdfcN(r.efectivo.abierto), s: 'días efectivos' }] });
+    if (r.fiables) B.push({ t: 'kpis', items: [{ t: 'Lesiones', v: pdfcN(r.lesiones), s: pdfcPl(r.recaidas, 'recaída', 'recaídas') }, { t: 'Días de baja*', v: pdfcN(r.efectivo.baja), s: 'efectivos' }, { t: 'Días de seguimiento*', v: pdfcN(r.efectivo.seg), s: 'efectivos' }, { t: 'Proceso abierto*', v: pdfcN(r.efectivo.abierto), s: 'efectivos' }] });
     const a = pdfcAp('historial', 'Historial de lesiones', 'Lesiones con su estado y duración', B);
     if (a) {
-      a.notas.push(pdfcNota('dur-nat', '', 'Duraciones en días naturales; en lesiones abiertas se cuentan hasta la fecha de emisión.'));
+      a.notas.push(pdfcNotaDur(s.filas));
       if (r.fiables) a.notas.push(pdfcNota('efectivos', '*', 'Días efectivos: sin duplicar los días dentro del paciente; la baja y el seguimiento pueden coincidir.'));
       if (r.noFiables) a.notas.push(pdfcNota('nofiables', '', pdfcPl(r.noFiables, 'lesión sin duraciones', 'lesiones sin duraciones') + ' por tener fechas ausentes o incoherentes.'));
     }
@@ -120,51 +240,61 @@ function pdfcIndApartados(R) {
   });
 
   sec('evolucion', s => {
-    const B = [];
+    const B = [], unicos = [], varias = new Set(s.variables.flatMap(v => v.grupos.map(g => g.les))).size > 1;
     s.variables.forEach(v => {
-      B.push({ t: 'tit', titulo: v.titulo });
+      const eva = v.tipo == 'eva', u = eva ? '' : (v.z.u || ''), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + prFn(Math.abs(x)) + (u ? ' ' + u : '');
+      const multi = v.grupos.filter(g => g.n >= 2), solos = v.grupos.filter(g => g.n < 2);
+      solos.forEach(g => unicos.push({ v, g }));
+      if (!multi.length) return;
       const por = new Map(); v.puntos.forEach(p => { const k = p.les || ''; (por.get(k) || por.set(k, []).get(k)).push(p); });
-      const series = [...por.entries()].map(([les, ps]) => ({ n: (v.grupos.find(g => g.les == les) || {}).lesN || 'Sin lesión', pts: ps.map(p => ({ x: pdfcDiaN(p.d), y: p.v })).filter(p => isFinite(p.x)) }));
-      const xs = series.flatMap(q => q.pts.map(p => p.x));
-      if (xs.length) {
-        const x0 = Math.min(...xs), x1 = Math.max(...xs), eva = v.tipo == 'eva';
-        B.push(Object.assign({ t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 54 }, eva ? { ymin: 0, ymax: 10, ticksY: [0, 2, 4, 6, 8, 10] } : { zero: false }));
+      const series = multi.map(g => ({ n: g.lesN || 'Sin lesión', pts: (por.get(g.les || '') || []).map(p => ({ x: pdfcDiaN(p.d), y: p.v })).filter(p => isFinite(p.x)) })).filter(q => q.pts.length >= 2);
+      if (!series.length) return;
+      const xs = series.flatMap(q => q.pts.map(p => p.x)), x0 = Math.min(...xs), x1 = Math.max(...xs);
+      const gr = [{ t: 'tit', titulo: v.titulo }, Object.assign({ t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 50 }, eva ? { ymin: 0, ymax: 10, ticksY: [0, 2, 4, 6, 8, 10] } : { zero: false })];
+      if (multi.length == 1) {
+        const g = multi[0];
+        gr.push({ t: 'kpis', items: [{ t: 'Inicial', v: infiFmtV(v.z, g.inicial.v), s: pdfcF(g.inicial.d) }, { t: 'Último', v: infiFmtV(v.z, g.ultimo.v), s: pdfcF(g.ultimo.d) }, { t: 'Variación', v: g.cambio == null ? '—' : sg(g.cambio), s: pdfcPl(g.n, 'registro', 'registros') }], por: 3 });
+      } else {
+        gr.push({ t: 'tabla', cols: [{ t: 'Lesión', w: 2.6 }, { t: 'Inicial', w: 2 }, { t: 'Último', w: 2 }, { t: 'Variación', w: 1.3, a: 'r' }, { t: 'Regist.', w: 1.1, a: 'r' }],
+          filas: multi.map(g => [g.lesN || 'Sin lesión', infiFmtV(v.z, g.inicial.v) + ' · ' + pdfcF(g.inicial.d), infiFmtV(v.z, g.ultimo.v) + ' · ' + pdfcF(g.ultimo.d), g.cambio == null ? '—' : sg(g.cambio), pdfcN(g.n)]) });
       }
-      const sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + prFn(Math.abs(x));
-      B.push({ t: 'tabla', cols: [{ t: 'Lesión', w: 2.6 }, { t: 'Inicial', w: 2 }, { t: 'Último', w: 2 }, { t: 'Cambio', w: 1.3, a: 'r' }, { t: 'Registros', w: 1.1, a: 'r' }],
-        filas: v.grupos.map(g => [g.lesN || 'Sin lesión', infiFmtV(v.z, g.inicial.v) + ' · ' + pdfcF(g.inicial.d), infiFmtV(v.z, g.ultimo.v) + ' · ' + pdfcF(g.ultimo.d), g.cambio == null ? '—' : sg(g.cambio) + (v.tipo == 'eva' ? '' : (v.z.u ? ' ' + v.z.u : '')), pdfcN(g.n)]) });
+      B.push({ t: 'gr', n: gr.length }); gr.forEach(b => B.push(b));
+      if (det && (multi.length > 1 || multi[0].n > 3)) {   // detallado: todas (con 2-3 puntos la gráfica y las tarjetas ya lo dicen todo) las mediciones, una columna por fecha (cada medición es una columna; no se promedia nada)
+        const G = { cols: [], filas: [] };
+        multi.forEach(g => { const f = { t: g.lesN || 'Sin lesión', u: '', vals: {} }; (por.get(g.les || '') || []).forEach((p, i) => { const k = p.d + '#' + i; G.cols.push({ k, date: p.d, origen: '' }); f.vals[k] = p.v; }); G.filas.push(f); });
+        G.cols.sort((a, b) => a.date.localeCompare(b.date));
+        const M = pdfcMatriz(G, true); M.bloques.forEach(b => { b.cols[0].t = multi.length > 1 ? 'Lesión' : 'Todas las mediciones' + (u ? ' (' + u + ')' : ''); b.cols = b.cols.filter(c => c.t != 'Cambio'); b.filas = b.filas.map(f => f.slice(0, b.cols.length)); B.push(b); });
+      }
     });
-    return pdfcAp('evolucion', 'Evolución clínica', 'Dolor y mediciones', B);
+    if (unicos.length) {
+      const l1 = new Set(unicos.map(x => x.g.lesN || '')).size > 1 || varias;
+      B.push({ t: 'tit', titulo: 'Mediciones con un único registro' });
+      B.push({ t: 'tabla', cols: [{ t: 'Variable', w: 3.2 }].concat(l1 ? [{ t: 'Lesión', w: 2.4 }] : []).concat([{ t: 'Valor', w: 1.4, a: 'r', b: true }, { t: 'Fecha', w: 1.4 }]),
+        filas: unicos.map(({ v, g }) => [v.titulo.replace(/\s*\([^)]*\)\s*$/, '')].concat(l1 ? [g.lesN || 'Sin lesión'] : []).concat([infiFmtV(v.z, g.inicial.v), pdfcF(g.inicial.d)])) });
+    }
+    const a = pdfcAp('evolucion', 'Evolución clínica', 'Dolor y mediciones', B, { clase: 'principal' });
+    if (a && unicos.length) a.notas.push(pdfcNota('unico', '', 'Con un único registro no se dibuja evolución.'));
+    return a;
   });
 
-  sec('anotaciones', s => pdfcAp('anotaciones', 'Anotaciones clínicas', 'En orden cronológico', s.anotaciones.map(a => {
-    const cab = [pdfcF(a.date), a.tipo, a.les].filter(Boolean).join('  ·  ') + (a.eva != null ? '  ·  EVA ' + prFn(a.eva) + '/10' : '');
-    return { t: 'anot', cab, txt: a.texto, extra: a.meds.map(m => 'Medición: ' + [m.l, m.s].filter(Boolean).join(' ') + ': ' + prFn(m.v) + (m.u ? ' ' + m.u : '')) };
-  })));
+  sec('anotaciones', s => {
+    const lesN = new Set(s.anotaciones.map(a => a.les).filter(Boolean)), una = lesN.size <= 1;
+    return pdfcAp('anotaciones', 'Anotaciones clínicas', 'En orden cronológico', s.anotaciones.map(a => {
+      const cab = [pdfcF(a.date), a.tipo, una ? '' : a.les].filter(Boolean).join('  ·  ') + (a.eva != null ? '  ·  EVA ' + prFn(a.eva) + '/10' : '');
+      return { t: 'anot', cab, txt: a.texto, extra: a.meds.map(m => 'Medición: ' + [m.l, m.s].filter(Boolean).join(' ') + ': ' + prFn(m.v) + (m.u ? ' ' + m.u : '')) };
+    }), { clase: 'principal' });
+  });
 
   sec('objetivos', s => {
     const B = [];
-    s.lesiones.forEach(l => { B.push({ t: 'tit', titulo: l.nombre + '  ·  ' + l.cumplidos + ' de ' + l.total + ' cumplidos' }); B.push({ t: 'check', items: l.objetivos.map(o => ({ t: o.texto, ok: o.cumplido, der: o.cumplido ? (o.fecha ? pdfcF(o.fecha) : 'Cumplido') : 'Pendiente' })) }); });
+    s.lesiones.forEach(l => { B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: l.nombre + '  ·  ' + l.cumplidos + ' de ' + l.total + ' cumplidos' }, { t: 'check', items: l.objetivos.map(o => ({ t: o.texto, ok: o.cumplido, der: o.cumplido ? (o.fecha ? pdfcF(o.fecha) : 'Cumplido') : 'Pendiente' })) }); });
     return pdfcAp('objetivos', 'Objetivos terapéuticos', 'Estado de cada objetivo', B);
   });
 
   sec('tests', s => {
-    const B = [];
-    if (s.registros.length) {
-      const filas = [];
-      s.registros.forEach(r => {
-        filas.push({ tit: pdfcF(r.date) + '  ·  ' + r.test + (r.origen ? '  ·  ' + r.origen : '') });
-        if (!r.variables.length) filas.push(['Sin variables calculables', '—', '']);
-        r.variables.forEach(v => filas.push([v.variable, (typeof v.valor == 'number' ? pdfcN(v.valor, 2).replace(/,00$/, '') : String(v.valor)) + (v.unidad ? ' ' + v.unidad : ''), pdfcProto(v, r)]));
-      });
-      const hayP = filas.some(f => Array.isArray(f) && f[2]);
-      B.push({ t: 'tabla', cols: hayP ? [{ t: 'Variable', w: 3.2 }, { t: 'Valor', w: 1.6, a: 'r', b: true }, { t: 'Detalle', w: 2.4 }] : [{ t: 'Variable', w: 4.6 }, { t: 'Valor', w: 1.6, a: 'r', b: true }], filas: hayP ? filas : filas.map(f => Array.isArray(f) ? f.slice(0, 2) : f) });
-    }
-    if (s.indices.length) {
-      B.push({ t: 'tit', titulo: 'Índices calculados por sesión' });
-      B.push({ t: 'tabla', cols: [{ t: 'Fecha', w: 1.4 }, { t: 'Índice', w: 3 }, { t: 'Valor', w: 1.4, a: 'r', b: true }, { t: 'Procedencia', w: 3 }], filas: s.indices.map(i => [pdfcF(i.date), i.indice, pdfcN(i.valor, 2).replace(/,00$/, '') + (i.unidad ? ' ' + i.unidad : ''), i.origen]) });
-    }
-    return pdfcAp('tests', 'Resultados de tests', 'Resultados guardados', B);
+    const T = pdfcTestsBloques(s, det), a = pdfcAp('tests', 'Resultados de tests', 'Resultados guardados', T.B, { clase: 'principal' });
+    if (a) T.N.forEach(n => a.notas.push(n));
+    return a;
   });
 
   sec('ejercicio', s => {
@@ -172,26 +302,26 @@ function pdfcIndApartados(R) {
     const fila = (i, hay) => hay ? [i.ejercicio, i.dosis, i.nota] : [i.ejercicio, i.dosis];
     s.rutinas.forEach(r => {
       B.push({ t: 'tit', titulo: r.nombre + (r.date ? '  ·  asignada el ' + pdfcF(r.date) : '') });
-      if (r.nota) B.push({ t: 'texto', txt: r.nota, sz: 8.8, col: PDFI.col.pizarra });
+      if (r.nota) B.push({ t: 'texto', txt: r.nota, sz: 9.2, col: PDFI.col.pizarra });
       const hay = r.items.some(i => i.nota); if (r.items.length) B.push({ t: 'tabla', cols: cols(hay), filas: r.items.map(i => fila(i, hay)) });
     });
     s.planes.forEach(w => {
       B.push({ t: 'tit', titulo: w.nombre + '  ·  semana del ' + pdfcF(w.inicio) + (w.inicioDeducido ? ' (deducida)' : '') });
-      if (w.nota) B.push({ t: 'texto', txt: w.nota, sz: 8.8, col: PDFI.col.pizarra });
+      if (w.nota) B.push({ t: 'texto', txt: w.nota, sz: 9.2, col: PDFI.col.pizarra });
       const hay = w.dias.some(d => d.items.some(i => i.nota));
       B.push({ t: 'tabla', cols: cols(hay), filas: w.dias.flatMap(d => [{ tit: d.dia + (d.nombre ? '  ·  ' + d.nombre : '') }].concat(d.items.map(i => fila(i, hay)))) });
     });
-    const a = pdfcAp('ejercicio', 'Ejercicio terapéutico', 'Rutinas y planes prescritos', B);
+    const a = pdfcAp('ejercicio', 'Ejercicio terapéutico', 'Rutinas y planes prescritos', B, { clase: 'principal' });
     if (a) a.notas.push(pdfcNota('prescrito', '', 'Ejercicio prescrito (asignado). Fisio OS no registra lo realizado: no se supone cumplimiento.'));
     return a;
   });
   return aps;
 }
 // Apartados disponibles + modelo. R = infiInforme(c, cfg, hoy) (misma fuente que la vista previa de Individuales)
-function pdfcIndInfo(c, cfg, hoy) {
+function pdfcIndInfo(c, cfg, hoy, det) {
   hoy = hoy || today();
   const R = infiInforme(c, cfg, hoy);
-  return { R, ok: R.ok, aviso: R.ok ? '' : (R.avisos[0] || 'El periodo no es válido.'), aps: R.ok ? pdfcIndApartados(R) : [] };
+  return { R, ok: R.ok, aviso: R.ok ? '' : (R.avisos[0] || 'El periodo no es válido.'), aps: R.ok ? pdfcIndApartados(R, det) : [] };
 }
 function pdfcIndTitulo(aps) {
   const ids = aps.map(a => a.id), clin = ids.some(i => ['resumen', 'historial', 'evolucion', 'anotaciones', 'objetivos'].includes(i));
@@ -199,12 +329,13 @@ function pdfcIndTitulo(aps) {
 }
 function pdfcIndModelo(c, cfg, hoy, opc) {
   hoy = hoy || today(); opc = opc || {};
-  const I = pdfcIndInfo(c, cfg, hoy), R = I.R;
+  const det = opc.nivel != 'resumido', I = pdfcIndInfo(c, cfg, hoy, det), R = I.R;
   if (!I.ok) return { ok: false, aviso: I.aviso };
   const sub = [(c.name || 'Paciente sin nombre') + (c.sport ? '  ·  ' + c.sport : '')];
   if (R.lesiones.modo != 'todas' && R.lesiones.seleccionadas.length) sub.push((R.lesiones.seleccionadas.length == 1 ? 'Lesión: ' : 'Lesiones: ') + R.lesiones.seleccionadas.map(l => l.nombre).join(', '));
+  const ids = I.aps.filter(a => !opc.sec || opc.sec[a.id]).map(a => a.id);
   const cab = { tipo: 'Informe individual', titulo: String(opc.titulo || '').trim() || pdfcIndTitulo(I.aps), sub, meta: [pdfcPer(cfg.per), 'Emitido: ' + pdfcF(hoy)], corto: c.name || '' };
-  const m = pdfcEnsambla(cab, I.aps, Object.assign({}, opc, { criterios: [pdfcNota('crit-ind', '', R.criterios[0])], metodoGlobal: [] }));
+  const m = pdfcEnsambla(cab, I.aps, Object.assign({}, opc, { criterios: [pdfcCriterioInd(cfg, ids)], metodoGlobal: [] }));
   m.ok = true; m.avisos = R.avisos.slice();
   return m;
 }
@@ -227,7 +358,7 @@ function pdfcCmpBloquesCmp(R, E) {
   const sel = R.sel, F = cmtOrdena(R.filas, E.sort), B = [];
   B.push({ t: 'barras', filas: F.map(f => ({ k: f.nombre, v: f.sin ? null : f.valor, txt: f.error ? 'Error al calcular' : f.sin ? 'Sin resultados' : cmtVal(sel, f.valor) })) });
   const hayProc = F.some(f => f.procs.length), media = R.crit == 'media';
-  const cols = [{ t: 'Paciente', w: 3 }, { t: media ? 'Media' : 'Resultado', w: 1.9, a: 'r', b: true }, { t: media ? 'Fechas' : 'Fecha', w: 2.3 }, { t: 'Registros', w: 1.2, a: 'r' }, { t: 'Días', w: 0.9, a: 'r' }];
+  const cols = [{ t: 'Paciente', w: 3 }, { t: media ? 'Media' : 'Resultado', w: 1.9, a: 'r', b: true }, { t: media ? 'Fechas' : 'Fecha', w: 2.3 }, { t: 'Regist.', w: 1.2, a: 'r' }, { t: 'Días', w: 0.9, a: 'r' }];
   if (hayProc) cols.push({ t: 'Procedencia', w: 2.6 });
   B.push({ t: 'tabla', cols, filas: F.map(f => {
     const fila = [f.nombre, f.error ? 'Error' : f.sin ? 'Sin resultados' : cmtVal(sel, f.valor), f.sin ? '—' : f.desde == f.hasta ? pdfcF(f.hasta) : pdfcF(f.desde) + ' - ' + pdfcF(f.hasta), f.sin ? '—' : String(f.regs), f.sin ? '—' : String(f.dias)];
@@ -305,13 +436,13 @@ function pdfcColApartados(M, R, U, X) {
   const kp = [{ t: 'Pacientes', v: pdfcN(g.pacientes), s: pdfcPl(g.conLesion, 'con lesión', 'con lesión') }, { t: 'Lesiones', v: pdfcN(n), s: pdfcPl(g.recaidas, 'recaída', 'recaídas') }, { t: 'Lesiones en baja', v: pdfcN(g.baja), s: 'estado actual' }];
   if (du.lesionesFiables) kp.push({ t: 'Días de baja*', v: pdfcN(du.efectivo.baja), s: 'efectivos' });
   const a1 = add(pdfcAp('kpi', 'Indicadores generales', 'Pacientes, lesiones y días de baja', [{ t: 'kpis', items: kp, por: kp.length }], { sinTitulo: true }));
-  if (a1) { a1.notas.push(pdfcNota('incl', '', 'Lesiones incluidas por fecha de inicio. Duración completa hasta el alta o la fecha de emisión.')); if (du.lesionesFiables) a1.notas.push(pdfcNota('efectivos', '*', PDFC_AST)); a1.metodo = ['El estado mostrado es el que tiene hoy cada lesión, no el que tenía al final del periodo.']; }
+  if (a1) { if (pdfcPerLim(INF.col.per)) a1.notas.push(pdfcNota('incl', '', 'Lesiones incluidas por fecha de inicio; se cuenta su duración completa hasta el alta o la fecha de emisión.')); if (du.lesionesFiables) a1.notas.push(pdfcNota('efectivos', '*', PDFC_AST)); a1.metodo = ['El estado mostrado es el que tiene hoy cada lesión, no el que tenía al final del periodo.']; }
 
   if (n) add(pdfcAp('estado', 'Estado actual', 'Baja, seguimiento y alta', [{ t: 'comp', partes: [['Baja', g.baja], ['Seguimiento', g.seguimiento], ['Alta', g.alta]].map(([k, v]) => ({ n: k, v, col: pdfcColEst(k) })) }]));
   if (n) {
     const mm = infcMeses(g.mensual), sum = g.mensual.reduce((s, x) => s + x.n, 0), sinMes = n - sum;
     const a = add(pdfcAp('mes', 'Nuevas lesiones por mes', 'Lesiones según su fecha de inicio', [{ t: 'barras', filas: mm.s.map(x => ({ k: mesTxt(x.mes), v: x.n, txt: String(x.n) })), lw: 34 }]));
-    if (a) { a.notas.push(pdfcNota('mes', '', 'Recuento de lesiones nuevas por mes según su fecha de inicio; no es una tasa de incidencia.' + (mm.rec ? ' Se omiten los meses vacíos de los extremos.' : '') + (sinMes > 0 ? ' ' + pdfcPl(sinMes, 'lesión no aparece', 'lesiones no aparecen') + ' por no tener fecha de inicio válida.' : ''))); }
+    if (a) { a.metodo = ['Recuento de lesiones nuevas por mes según su fecha de inicio; no es una tasa de incidencia.']; a.notas.push(pdfcNota('mes', '', (mm.rec ? 'Se omiten los meses vacíos de los extremos.' : '') + (sinMes > 0 ? ' ' + pdfcPl(sinMes, 'lesión no aparece', 'lesiones no aparecen') + ' por no tener fecha de inicio válida.' : ''))); }
   }
   if (n) add(pdfcAp('tipo', 'Tipo de lesión', 'Distribución por tipo', [{ t: 'barras', filas: d.tipo.map(([k, v]) => ({ k, v, txt: String(v) })) }]));
   if (n && (d.region.length || d.lado.length)) {
@@ -347,7 +478,7 @@ function pdfcColApartados(M, R, U, X) {
     const a = add(pdfcAp('dias', 'Días en baja y en seguimiento', 'Acumulados y efectivos', [{ t: 'tabla', cols: [{ t: 'Días naturales', w: 3.4 }, { t: 'Acumulados', w: 1.4, a: 'r' }, { t: 'Efectivos*', w: 1.4, a: 'r', b: true }],
       filas: [['Baja', pdfcN(ac.baja), pdfcN(ef.baja)], ['En seguimiento', pdfcN(ac.seg), pdfcN(ef.seg)], ['Proceso abierto (baja + seguimiento)', pdfcN(ac.abierto), pdfcN(ef.abierto)], ['Baja y seguimiento el mismo día', '—', pdfcN(ef.coincidentes)], ['Duración cronológica (inicio hasta alta u hoy)', pdfcN(ac.crono), '—']] }]));
     if (a) {
-      a.notas.push(pdfcNota('incl', '', 'Lesiones incluidas por fecha de inicio. Duración completa hasta el alta o la fecha de emisión.'), pdfcNota('efectivos', '*', PDFC_AST), pdfcNota('usadas', '', 'Lesiones usadas: ' + du.lesionesFiables + ' de ' + (du.lesionesFiables + du.lesionesNoFiables) + (du.lesionesNoFiables ? '; el resto tiene fechas ausentes o incoherentes.' : '.')));
+      if (pdfcPerLim(INF.col.per)) a.notas.push(pdfcNota('incl', '', 'Lesiones incluidas por fecha de inicio; se cuenta su duración completa hasta el alta o la fecha de emisión.')); a.notas.push(pdfcNota('efectivos', '*', PDFC_AST), pdfcNota('usadas', '', 'Lesiones usadas: ' + du.lesionesFiables + ' de ' + (du.lesionesFiables + du.lesionesNoFiables) + (du.lesionesNoFiables ? '; el resto tiene fechas ausentes o incoherentes.' : '.')));
       a.metodo = ['Los días acumulados suman la duración de cada lesión (procesos independientes). Los días efectivos eliminan fechas duplicadas dentro de cada paciente; los totales colectivos suman los efectivos de cada paciente. La baja y el seguimiento pueden coincidir, por lo que su suma no tiene por qué coincidir con el total efectivo.'];
     }
     const set = INFC_DSET.some(x => x[0] == U.dset) ? U.dset : 'finalizadas', E = du.estadisticas[set], setN = (INFC_DSET.find(x => x[0] == set) || [0, ''])[1];
