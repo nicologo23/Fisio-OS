@@ -86,7 +86,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
 
   // ============ 2. Pantalla: entrada, paciente y estructura ============
   abre();
-  T('Individuales: se abre con el selector de paciente y sin apartados hasta elegir', !!q('select[data-inf=ind]') && !q('[data-a=infivista]') && /En desarrollo/.test(txt('#app')));
+  T('Individuales: se abre con el selector de paciente y sin apartados hasta elegir', !!q('select[data-inf=ind]') && !q('[data-a=infivista]') && !!q('[data-a=infxabre][data-v=ind]'));
   elige('i1');
   T('Individuales: al elegir paciente salen Configurar / Vista previa y las tarjetas de configuración', qa('.infiv [data-a=infivista]').length == 2 && /Lesiones/.test(txt('#app')) && /Periodo/.test(txt('#app')) && /Apartados del informe/.test(txt('#app')));
   T('Individuales: el criterio temporal se ve en la configuración', /fecha de inicio/.test(txt('#app')) && /fecha de registro/.test(txt('#app')));

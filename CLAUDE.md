@@ -37,7 +37,7 @@ Una línea por decisión (el motivo y el detalle están en el documento indicado
 - **Biblioteca:** no copiar ejercicios, textos ni imágenes de Wibbi ni de otras plataformas; los ejercicios propios se redactan y dibujan desde cero. → `docs/biblioteca-y-dibujo.md`.
 - **Estilo Deportivo:** no volver a poner `text-transform:uppercase` en botones ni tarjetas. → `docs/pacientes-y-navegacion.md`.
 - **Aparcado por el usuario:** carrusel del Resumen y «Ver historial». → `docs/pacientes-y-navegacion.md`.
-- **Informes (bloques 1 a 5 hechos; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; el motor `07d` es la única fuente de estadísticas de Informes; **gravedad = días acumulados en Baja** (no la duración del proceso); lesiones incluidas por fecha de inicio con duración completa; Individuales: constructor transitorio por paciente, sin apartado «Plan de actuación» (el usuario no quiere añadirlo de momento); Comparativas/Tests de Colectivos: un solo motor (`07i`); varios intentos el mismo día = mejor según Salto o media; **sin «mejor resultado del periodo»** en ninguna variable; procedencias juntas mostrando el origen; sin semáforos ni baremos; media colectiva temporal pendiente; no añadir paneles, gráficas ni PDFs ni cambiar criterios sin pedirlo. → `docs/informes.md`.
+- **Informes (bloques 1 a 5 y PDF hechos; el resto, por bloques):** la pestaña «Informes» (id interno `grp`) sustituye a «Grupos»; el motor `07d` es la única fuente de estadísticas de Informes; **gravedad = días acumulados en Baja** (no la duración del proceso); lesiones incluidas por fecha de inicio con duración completa; Individuales: constructor transitorio por paciente, sin apartado «Plan de actuación» (el usuario no quiere añadirlo de momento); Comparativas/Tests de Colectivos: un solo motor (`07i`); varios intentos el mismo día = mejor según Salto o media; **sin «mejor resultado del periodo»** en ninguna variable; procedencias juntas mostrando el origen; sin semáforos ni baremos; media colectiva temporal pendiente; no añadir paneles, gráficas ni PDFs ni cambiar criterios sin pedirlo; **PDF de Informes hecho (v-62)**: capa común `06b` + generadores `06c` + pantalla `07k`, sin tocar `06-pdf.js` ni ningún cálculo. → `docs/informes.md`.
 - **Cada novedad de la app, a Informes (decisión del usuario, 18/12/2026):** al añadir o cambiar algo (datos nuevos de lesiones, pacientes, tests, ejercicio, objetivos…) comprobar siempre si debe entrar en Informes (motor `07d`, Individuales, Colectivos) y proponerlo o incluirlo, igual que se vigila el efecto sobre los gestos. → `docs/informes.md`.
 - **Marca/identidad visual:** aplazada; no proponerla sin que la pida. → «Cómo trabajar con el usuario».
 
@@ -63,6 +63,7 @@ No hay paso de compilación: lo que está en el repositorio es lo que se publica
 |---|---|
 | `index.html` | Solo la estructura de la página (cabecera, contenedores) y la carga de los demás archivos. |
 | `css/app.css` | Todos los estilos (3 estilos visuales, claro/oscuro, iPhone/iPad/ordenador). |
+| `datos/pdf-recursos.js` | Fuente Inter (subconjunto, base64) e icono para los PDF de Informes. Licencia de Inter: SIL OFL 1.1. No editar a mano |
 | `datos/ejercicios.js` | Biblioteca `LIB`: 911 ejercicios en una sola línea (~710 KB; fila = `[id,nombre,grupo,función,equipo,[acción,articulación],músculos,instrucciones,imágenes,etiquetas,nombreInglés?]`). **No abrir entero**: leerlo por trozos o con búsquedas. Cambia rara vez. |
 | `js/00-datos.js` | **Capa de datos**: `Datos` (IndexedDB, registros sincronizables) y `uid()`. Ver abajo. |
 | `js/01-base.js` … `js/14-inicio.js` | Toda la lógica, dividida por temas y numerada **en orden de carga** (ver tabla de abajo). Primera línea de cada archivo: qué contiene. |
@@ -92,7 +93,9 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `05f-dinamometria.js` | Test **Dinamometría**: cálculos puros `dmN/dmRel/dmAsim`, pantalla `paDinamo`, `dmAccion`, `dmVariables` |
 | `05g-tests.js` | **Registro común de tests** (`TESTREG`: un test nuevo se da de alta UNA vez) y vínculo test ↔ lesión (`tsVariables`, `tsDeLesion`) |
 | `05h-objetivos.js` | **Objetivos terapéuticos** opcionales de una lesión: `objLista`, `objCard`, `fObjetivo`, `objAccion` |
-| `06-pdf.js` | `buildPDF`, `buildGroupPDF`, `pdfSave` y compartir/descargar |
+| `06-pdf.js` | `buildPDF`, `buildGroupPDF`, `pdfSave` y compartir/descargar (rutinas, planes y Gestionar grupos: **no tocar** al trabajar en los PDF de Informes) |
+| `06b-pdf-informes.js` | **PDF de Informes**: capa de presentación común (`PDFI`, `pdfiRender`), sin cálculos |
+| `06c-pdf-informes-doc.js` | **PDF de Informes**: generadores (resultados de los motores → modelo de documento por apartados) |
 | `07-grupos.js` | `grpReport` (cálculo), `grpView`, `grp()` (hoy dentro de «Informes › Gestionar grupos») |
 | `07b-informes-base.js` | **Informes**: funciones puras de selección de pacientes, actividad, periodo y agrupación (`infSeleccion`, `infAgrupa`…). Ver `docs/informes.md` |
 | `07c-informes.js` | **Informes**: estado transitorio `INF`, portada de 4 tarjetas, pantallas internas, `infAccion`, `infInput` |
@@ -102,6 +105,7 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `07h-informes-ind-ui.js` | **Informes**: constructor de Individuales, configuración y vista previa (`infiPantalla`, `INFI_VISTA`, `infiAccion`) |
 | `07i-comparativas-motor.js` | **Informes**: motor de Comparativas (puro, sin HTML): `CMT_REG` (registro ampliable de variables comparables), `cmtDatos`, `cmtComparacion`, `cmtEvolucion`. Ver `docs/informes.md` |
 | `07j-comparativas-ui.js` | **Informes**: pantalla de Comparativas y pestaña Tests de Colectivos (mismo motor): `cmtPantalla`, `cmtColHTML`, `cmtAccion` |
+| `07k-informes-exportar.js` | **Informes**: pantalla «Exportar PDF» (`infxPantalla`, `infxAccion`, estado `INF.exp`) |
 | `07f-informes-colectivos.js` | **Informes**: panel de Colectivos con 4 pestañas (Resumen · Lesiones · Duración · Tests). Ver `docs/informes.md` |
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_*`, `nav()`, `estadoPintar()`, panel «Más»), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |

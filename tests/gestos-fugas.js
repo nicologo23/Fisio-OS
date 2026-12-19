@@ -61,6 +61,9 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     ['Informes · Comparativas (evolución, configuración plegada)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=inftstcfg]'); clk('[data-a=inftstvista][data-v=evo]'); }],
     ['Informes · Colectivos · Tests', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=col]'); clk('[data-a=inftab][data-v=tes]'); }],
     ['Informes · Comparativas (periodo inválido)', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); ev("INF.cmp.per={sin:false,desde:'2026-12-31',hasta:'2026-01-01'};render()"); }],
+    ['Informes · Exportar PDF (individual)', () => { ev("INF.v='';INF.ind.id=st.clients[0].id;INF.ind.vista='prev'"); tab('grp'); clk('[data-a=infgo][data-v=ind]'); clk('[data-a=infxabre][data-v=ind]'); }],
+    ['Informes · Exportar PDF (colectivo)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=col]'); clk('[data-a=infxabre][data-v=col]'); }],
+    ['Informes · Exportar PDF (comparativa)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=infxabre][data-v=cmp]'); }],
     ['Informes · Gestionar grupos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=gest]'); }],
     ['Biblioteca', () => tab('lib')],
   ];
