@@ -10,7 +10,7 @@ const PDFI = {
   pie: 'Fisio OS',       // identificación discreta del pie de página
   W: 210, H: 297, M: 16, TOPB: 26, LIM: 277, PIE: 283,   // ancho, alto, margen, inicio del contenido en páginas siguientes, límite inferior del contenido, línea del pie (mm)
   col: {
-    navy: [16, 45, 76], medio: [40, 106, 157], hielo: [241, 246, 250], pizarra: [100, 118, 136], linea: [222, 230, 237], blanco: [255, 255, 255],
+    navy: [16, 45, 76], medio: [40, 106, 157], hielo: [241, 246, 250], pizarra: [82, 98, 116], linea: [222, 230, 237], blanco: [255, 255, 255],
     baja: [178, 74, 76], seg: [167, 111, 32], alta: [35, 120, 80]       // semánticos: SOLO para estados clínicos (nunca para valorar rendimiento)
   },
   bajaFondo: [247, 228, 228], segFondo: [250, 238, 218], altaFondo: [224, 241, 232],
@@ -98,15 +98,15 @@ function pdfiNuevo(m) {
     txt(PDFI.marca, M + 10.5, 15.6, 10.5, 'b', C.navy);
     const der = pdfiLimpia(m.tipo || '').toUpperCase() + (m.corto ? '  ·  ' + m.corto : '');
     let t = der; const mx = CW - 52;
-    while (t.length > 4 && ancho(t, 7.5, 's') > mx) t = t.slice(0, -2);
-    txt(t == der ? t : t.trim() + '…', R, 15.2, 7.5, 's', C.medio, 'r');
+    while (t.length > 4 && ancho(t, 8.2, 's') > mx) t = t.slice(0, -2);
+    txt(t == der ? t : t.trim() + '…', R, 15.2, 8.2, 's', C.medio, 'r');
     linea(M, 21, R, 21, C.medio, 0.35);
     P.y = PDFI.TOPB;
   };
   const cabeceraPrincipal = () => {
     icono(M, 12, 14);
     txt(PDFI.marca, M + 18, 22.5, 18, 'b', C.navy);
-    txt(pdfiLimpia(m.tipo || '').toUpperCase(), R, 20.5, 8.5, 's', C.medio, 'r');
+    txt(pdfiLimpia(m.tipo || '').toUpperCase(), R, 20.5, 9, 's', C.medio, 'r');
     linea(M, 32, R, 32, C.medio, 0.5);
     let sz = 24, L = envuelve(m.titulo || '', CW, sz, 'b');
     while (L.length > 2 && sz > 16) { sz -= 2; L = envuelve(m.titulo || '', CW, sz, 'b'); }
@@ -120,10 +120,10 @@ function pdfiNuevo(m) {
       let x = M;
       meta.forEach((s, i) => {
         if (i) { linea(x + 1.6, y - 3.4, x + 1.6, y + 0.4, C.pizarra, 0.25); x += 4; }
-        const ls = envuelve(s, CW - (x - M), 8.5, 'r');
-        txt(ls[0], x, y, 8.5, 'r', C.pizarra); x += ancho(ls[0], 8.5, 'r') + 1.2;
+        const ls = envuelve(s, CW - (x - M), 9, 'r');
+        txt(ls[0], x, y, 9, 'r', C.pizarra); x += ancho(ls[0], 9, 'r') + 1.2;
       });
-      y += lh(8.5);
+      y += lh(9);
     }
     P.y = y + 5;
   };
@@ -132,8 +132,8 @@ function pdfiNuevo(m) {
     for (let i = 1; i <= N; i++) {
       doc.setPage(i); P.pag = i;
       linea(M, PDFI.PIE, R, PDFI.PIE, C.linea, 0.25);
-      txt(PDFI.pie + (m.corto ? '  /  ' + m.corto : ''), M, PDFI.PIE + 5, 7.5, 'r', C.pizarra);
-      txt('Página ' + i + ' de ' + N, R, PDFI.PIE + 5, 7.5, 's', C.navy, 'r');
+      txt(PDFI.pie + (m.corto ? '  /  ' + m.corto : ''), M, PDFI.PIE + 5, 8.2, 'r', C.pizarra);
+      txt('Página ' + i + ' de ' + N, R, PDFI.PIE + 5, 8.2, 's', C.navy, 'r');
     }
   };
   const salto = () => { doc.addPage(); P.pag = doc.getNumberOfPages(); cabeceraSec(); };
@@ -158,14 +158,14 @@ function pdfiNuevo(m) {
     } });
   };
   P.tit = t => {
-    const ls = envuelve(t, CW, 9.5, 'b');
-    P.pend.push({ h: ls.length * lh(9.5) + 2, f: () => {
-      ls.forEach(l => { P.y += lh(9.5) * 0.85; txt(l, M, P.y, 9.5, 'b', C.navy); P.y += lh(9.5) * 0.15; });
+    const ls = envuelve(t, CW, 10, 'b');
+    P.pend.push({ h: ls.length * lh(10) + 2, f: () => {
+      ls.forEach(l => { P.y += lh(10) * 0.85; txt(l, M, P.y, 10, 'b', C.navy); P.y += lh(10) * 0.15; });
       P.y += 2;
     } });
   };
   P.texto = (t, o) => {
-    o = o || {}; const sz = o.sz || 9.5, w = o.w || 'r', col = o.col || C.navy, an = o.an || CW, x = o.x == null ? M : o.x, ls = envuelve(t, an, sz, w);
+    o = o || {}; const sz = o.sz || 10, w = o.w || 'r', col = o.col || C.navy, an = o.an || CW, x = o.x == null ? M : o.x, ls = envuelve(t, an, sz, w);
     ls.forEach((l, i) => { if (i == 0) P.asegura(Math.min(ls.length, 2) * lh(sz)); else if (P.y + lh(sz) > PDFI.LIM) salto(); P.y += lh(sz) * 0.82; txt(l, x, P.y, sz, w, col); P.y += lh(sz) * 0.18; });
     P.y += o.despues == null ? 1.5 : o.despues;
   };
@@ -176,13 +176,13 @@ function pdfiNuevo(m) {
   };
   // Lesión (o cualquier encabezado con estado a la derecha)
   P.lesion = (b) => {
-    const pa = b.pill ? ancho(pdfiLimpia(b.pill.t), 8, 's') + 7 : 0, ls = envuelve(b.titulo || '', CW - pa - 4, 13, 's'), sub = b.sub ? envuelve(b.sub, CW, 9.5, 'r') : [];
-    P.asegura(ls.length * lh(13) + sub.length * lh(9.5) + 38); P.y += 4;
+    const pa = b.pill ? ancho(pdfiLimpia(b.pill.t), 8, 's') + 7 : 0, ls = envuelve(b.titulo || '', CW - pa - 4, 13, 's'), sub = b.sub ? envuelve(b.sub, CW, 10, 'r') : [];
+    P.asegura(ls.length * lh(13) + sub.length * lh(10) + 38); P.y += 4;
     const y0 = P.y;
     ls.forEach(l => { P.y += lh(13) * 0.86; txt(l, M, P.y, 13, 's', C.navy); P.y += lh(13) * 0.14; });
     if (b.pill) P.pildora(b.pill.t, 0, y0 - 0.2, b.pill.estado);
     P.y += 1;
-    sub.forEach(l => { P.y += lh(9.5) * 0.85; txt(l, M, P.y, 9.5, 'r', C.navy); P.y += lh(9.5) * 0.15; });
+    sub.forEach(l => { P.y += lh(10) * 0.85; txt(l, M, P.y, 10, 'r', C.navy); P.y += lh(10) * 0.15; });
     P.y += 3.5;
   };
   // Tarjetas estadísticas (hasta 4 por fila)
@@ -194,10 +194,10 @@ function pdfiNuevo(m) {
       const prep = fila.map(k => {
         let sz = 19, v = pdfiLimpia(k.v == null ? '—' : k.v);
         while (sz > 12 && ancho(v, sz, 'b') > inn) sz -= 1;
-        const tl = envuelve(k.t || '', inn, 7.5, 'r').slice(0, 2), sl = k.s ? envuelve(k.s, inn, 7.5, 'r').slice(0, 2) : [];
+        const tl = envuelve(k.t || '', inn, 8.2, 'r').slice(0, 2), sl = k.s ? envuelve(k.s, inn, 8.2, 'r').slice(0, 2) : [];
         return { k, sz, v, tl, sl };
       });
-      const hv = Math.max(...prep.map(p => pdfiMm(p.sz) * 1.0)), ht = Math.max(...prep.map(p => p.tl.length)) * lh(7.5), hs = Math.max(0, ...prep.map(p => p.sl.length)) * lh(7.5);
+      const hv = Math.max(...prep.map(p => pdfiMm(p.sz) * 1.0)), ht = Math.max(...prep.map(p => p.tl.length)) * lh(8.2), hs = Math.max(0, ...prep.map(p => p.sl.length)) * lh(8.2);
       filas.push({ prep, w, pad, h: 4.6 + ht + 1.6 + hv + (hs ? 2 + hs : 0) + 4.4 });
     }
     // las tarjetas de un mismo bloque no se parten entre páginas (si caben todas juntas)
@@ -207,9 +207,9 @@ function pdfiNuevo(m) {
       if (P.y + f.h > PDFI.LIM) salto();
       f.prep.forEach((p, j) => {
         const x = M + j * (f.w + gap); caja(x, P.y, f.w, f.h, C.hielo, 3);
-        let y = P.y + 4.6; p.tl.forEach(l => { y += lh(7.5) * 0.85; txt(l, x + f.pad, y, 7.5, 'r', C.pizarra); y += lh(7.5) * 0.15; });
+        let y = P.y + 4.6; p.tl.forEach(l => { y += lh(8.2) * 0.85; txt(l, x + f.pad, y, 8.2, 'r', C.pizarra); y += lh(8.2) * 0.15; });
         y += 1.6 + pdfiMm(p.sz) * 1.0; txt(p.v, x + f.pad, y, p.sz, 'b', C.navy);
-        if (p.sl.length) { y += 2; p.sl.forEach(l => { y += lh(7.5) * 0.85; txt(l, x + f.pad, y, 7.5, 'r', C.pizarra); y += lh(7.5) * 0.15; }); }
+        if (p.sl.length) { y += 2; p.sl.forEach(l => { y += lh(8.2) * 0.85; txt(l, x + f.pad, y, 8.2, 'r', C.pizarra); y += lh(8.2) * 0.15; }); }
       });
       P.y += f.h + gap;
     });
@@ -227,7 +227,7 @@ function pdfiNuevo(m) {
       const y0 = P.y, yc = y0 + p.h / 2;
       let y = yc - (p.ls.length * lh(9)) / 2;
       p.ls.forEach(l => { y += lh(9) * 0.82; txt(l, M, y, 9, 'r', C.navy); y += lh(9) * 0.18; });
-      if (p.f.v == null) txt(p.f.txt || 'Sin resultados', bx, yc + 1.2, 8.5, 'r', C.pizarra);
+      if (p.f.v == null) txt(p.f.txt || 'Sin resultados', bx, yc + 1.2, 9, 'r', C.pizarra);
       else {
         caja(bx, yc - 1.6, bw, 3.2, C.hielo, 1.6);
         const w = Math.max(p.f.v > 0 ? 1.4 : 0, Math.min(bw, p.f.v / mx * bw));
@@ -255,20 +255,20 @@ function pdfiNuevo(m) {
     leg.forEach((l, i) => {
       const cx = M + (i % cols) * cw, cy = P.y + Math.floor(i / cols) * 6.4;
       doc.setFillColor(...l.p.col); doc.roundedRect(cx, cy - 2.2, 2.6, 2.6, 0.6, 0.6, 'F');
-      txt(l.t, cx + 4.4, cy, 8.5, 'b', C.navy);
+      txt(l.t, cx + 4.4, cy, 9, 'b', C.navy);
     });
     P.y += filas * 6.4 + 1;
   };
   // Tabla con cabecera que se repite al cambiar de página. cols: [{t, w (peso), a:'l'|'r', b (negrita)}] · filas: [[texto…]] · una fila puede ser {tit:'…'} (subtítulo) · pie: texto pequeño
   P.tabla = (cols, filas, o) => {
     o = o || {}; filas = filas || []; if (!filas.length) return;
-    const pesos = cols.reduce((s, c) => s + (c.w || 1), 0), ws = cols.map(c => (c.w || 1) / pesos * CW), pad = 2.4, sz = o.sz || 8.8;
+    const pesos = cols.reduce((s, c) => s + (c.w || 1), 0), ws = cols.map(c => (c.w || 1) / pesos * CW), pad = 2.4, sz = o.sz || 9.2;
     const cab = () => {
-      const hs = cols.map((c, i) => envuelve(c.t, ws[i] - 2 * pad, 8, 's').length), h = Math.max(...hs) * lh(8) + 3.6;
+      const hs = cols.map((c, i) => envuelve(c.t, ws[i] - 2 * pad, 8.6, 's').length), h = Math.max(...hs) * lh(8.6) + 3.6;
       caja(M, P.y, CW, h, C.hielo, 1.8);
       cols.forEach((c, i) => {
         const x = M + ws.slice(0, i).reduce((s, v) => s + v, 0); let y = P.y + 1.8;
-        envuelve(c.t, ws[i] - 2 * pad, 8, 's').forEach(l => { y += lh(8) * 0.85; txt(l, c.a == 'r' ? x + ws[i] - pad : x + pad, y, 8, 's', C.navy, c.a == 'r' ? 'r' : null); y += lh(8) * 0.15; });
+        envuelve(c.t, ws[i] - 2 * pad, 8.6, 's').forEach(l => { y += lh(8.6) * 0.85; txt(l, c.a == 'r' ? x + ws[i] - pad : x + pad, y, 8.6, 's', C.navy, c.a == 'r' ? 'r' : null); y += lh(8.6) * 0.15; });
       });
       P.y += h; return h;
     };
@@ -277,11 +277,12 @@ function pdfiNuevo(m) {
       const cel = f.map((v, i) => envuelve(v == null || v === '' ? '—' : String(v), ws[i] - 2 * pad, sz, cols[i].b ? 'b' : 'r'));
       return { f, cel, h: Math.max(...cel.map(c => c.length)) * lh(sz) + 4.2 };
     });
-    P.asegura(8.5 + prep[0].h + 2);
+    P.asegura(9 + prep[0].h + 2);
     cab();
     let n = 0;
-    prep.forEach(p => {
-      if (P.y + p.h > PDFI.LIM) { salto(); cab(); }
+    prep.forEach((p, ip) => {
+      const sig = p.tit ? (prep.slice(ip + 1).find(q => !q.tit) || { h: 0 }).h : 0;   // un subtítulo exige sitio para él y para la fila siguiente
+      if (P.y + p.h + sig > PDFI.LIM) { salto(); cab(); }
       if (p.tit) { P.y += 2.2 + lh(9) * 0.8; txt(p.tit, M + pad, P.y, 9, 'b', C.medio); P.y += lh(9) * 0.2 + 1.6; linea(M, P.y, R, P.y, C.linea, 0.25); return; }
       cols.forEach((c, i) => {
         const x = M + ws.slice(0, i).reduce((s, v) => s + v, 0); let y = P.y + 2.1;
@@ -298,10 +299,10 @@ function pdfiNuevo(m) {
     pares = (pares || []).filter(p => p && p[1] != null && p[1] !== ''); if (!pares.length) return;
     const nc = (o && o.cols) || 2, gap = 6, w = (CW - gap * (nc - 1)) / nc;
     for (let i = 0; i < pares.length; i += nc) {
-      const fila = pares.slice(i, i + nc).map(([k, v]) => ({ k, ls: envuelve(String(v), w, 9.2, 'r') })), h = lh(7.5) + Math.max(...fila.map(f => f.ls.length)) * lh(9.2) + 3.2;
+      const fila = pares.slice(i, i + nc).map(([k, v]) => ({ k, ls: envuelve(String(v), w, 9.2, 'r') })), h = lh(8.2) + Math.max(...fila.map(f => f.ls.length)) * lh(9.2) + 3.2;
       P.asegura(h);
       fila.forEach((f, j) => {
-        const x = M + j * (w + gap); let y = P.y + lh(7.5) * 0.85; txt(f.k, x, y, 7.5, 'r', C.pizarra); y += lh(7.5) * 0.15;
+        const x = M + j * (w + gap); let y = P.y + lh(8.2) * 0.85; txt(f.k, x, y, 8.2, 'r', C.pizarra); y += lh(8.2) * 0.15;
         f.ls.forEach(l => { y += lh(9.2) * 0.85; txt(l, x, y, 9.2, 'r', C.navy); y += lh(9.2) * 0.15; });
       });
       P.y += h;
@@ -313,40 +314,42 @@ function pdfiNuevo(m) {
     items = items || []; if (!items.length) return;
     P.asegura(10);
     items.forEach(it => {
-      const dw = it.der ? ancho(pdfiLimpia(it.der), 8.5, 'r') + 4 : 0, ls = envuelve(it.t, CW - 9 - dw, 9.5, 'r'), h = Math.max(8.6, ls.length * lh(9.5) + 4.6);
+      const dw = it.der ? ancho(pdfiLimpia(it.der), 9, 'r') + 4 : 0, ls = envuelve(it.t, CW - 9 - dw, 10, 'r'), h = Math.max(8.6, ls.length * lh(10) + 4.6);
       if (P.y + h > PDFI.LIM) salto();
       const yc = P.y + h / 2;
       if (it.ok) {
         doc.setFillColor(...C.alta); doc.circle(M + 2.6, yc, 2.6, 'F'); doc.setDrawColor(...C.blanco); doc.setLineWidth(0.5); doc.line(M + 1.4, yc + 0.1, M + 2.3, yc + 1.05); doc.line(M + 2.3, yc + 1.05, M + 3.9, yc - 0.95);
       } else { doc.setDrawColor(...C.medio); doc.setLineWidth(0.4); doc.circle(M + 2.6, yc, 2.45, 'S'); }
-      let y = yc - (ls.length * lh(9.5)) / 2;
-      ls.forEach(l => { y += lh(9.5) * 0.82; txt(l, M + 9, y, 9.5, 'r', C.navy); y += lh(9.5) * 0.18; });
-      if (it.der) txt(it.der, R, yc + 1.1, 8.5, 'r', C.pizarra, 'r');
+      let y = yc - (ls.length * lh(10)) / 2;
+      ls.forEach(l => { y += lh(10) * 0.82; txt(l, M + 9, y, 10, 'r', C.navy); y += lh(10) * 0.18; });
+      if (it.der) txt(it.der, R, yc + 1.1, 9, 'r', C.pizarra, 'r');
       P.y += h; linea(M, P.y, R, P.y, C.linea, 0.22);
     });
     P.y += 2;
   };
   // Anotación clínica (cabecera «fecha · tipo» + texto); se puede partir entre páginas por líneas, nunca dejando la cabecera sola
   P.anot = (cab, t, extra) => {
-    const ls = envuelve(t || '', CW, 9.5, 'r');
-    P.asegura(lh(8.5) + 2 + Math.min(ls.length || 1, 2) * lh(9.5) + 3);
-    P.y += lh(8.5) * 0.85; txt(cab, M, P.y, 8.5, 's', C.medio); P.y += lh(8.5) * 0.15 + 1.4;
-    ls.forEach(l => { if (P.y + lh(9.5) > PDFI.LIM) salto(); P.y += lh(9.5) * 0.82; txt(l, M, P.y, 9.5, 'r', C.navy); P.y += lh(9.5) * 0.18; });
-    (extra || []).forEach(l => P.texto(l, { sz: 8.3, col: C.pizarra, despues: 0.4 }));
+    const ls = envuelve(t || '', CW, 10, 'r'), ex = (extra || []).map(l => envuelve(l, CW, 8.8, 'r')), nEx = ex.reduce((q, e) => q + e.length, 0);
+    const total = lh(9) + 1.6 + ls.length * lh(10) + nEx * lh(8.8) + 3.4;
+    // la anotación se mantiene entera en una página siempre que quepa en una; si es más larga que una página se divide por líneas (nunca dejando la cabecera sola)
+    P.asegura(total <= PDFI.LIM - PDFI.TOPB ? total : lh(9) + 2 + Math.min(ls.length || 1, 2) * lh(10) + 3);
+    P.y += lh(9) * 0.85; txt(cab, M, P.y, 9, 's', C.medio); P.y += lh(9) * 0.15 + 1.4;
+    ls.forEach(l => { if (P.y + lh(10) > PDFI.LIM) salto(); P.y += lh(10) * 0.82; txt(l, M, P.y, 10, 'r', C.navy); P.y += lh(10) * 0.18; });
+    (extra || []).forEach(l => P.texto(l, { sz: 8.8, col: C.pizarra, despues: 0.4 }));
     P.y += 3.4;
   };
   // Nota breve con asterisco al final del apartado
   P.nota = (marca, t) => {
-    const mw = marca ? ancho(marca, 7.8, 'b') + 2 : 0, ls = envuelve(t, CW - mw, 7.8, 'r');
-    P.asegura(Math.min(ls.length, 2) * lh(7.8) + 1);
-    ls.forEach((l, i) => { if (P.y + lh(7.8) > PDFI.LIM) salto(); P.y += lh(7.8) * 0.82; if (i == 0 && marca) txt(marca, M, P.y, 7.8, 'b', C.medio); txt(l, M + mw, P.y, 7.8, 'r', C.pizarra); P.y += lh(7.8) * 0.18 + 0.4; });
+    const mw = marca ? ancho(marca, 8.4, 'b') + 2 : 0, ls = envuelve(t, CW - mw, 8.4, 'r');
+    P.asegura(Math.min(ls.length, 2) * lh(8.4) + 1);
+    ls.forEach((l, i) => { if (P.y + lh(8.4) > PDFI.LIM) salto(); P.y += lh(8.4) * 0.82; if (i == 0 && marca) txt(marca, M, P.y, 8.4, 'b', C.medio); txt(l, M + mw, P.y, 8.4, 'r', C.pizarra); P.y += lh(8.4) * 0.18 + 0.4; });
     P.y += 1.2;
   };
   // Metodología detallada (solo si el usuario la pide): caja de fondo hielo
   P.metodo = (t) => {
-    const ls = envuelve(t, CW - 8, 8.3, 'r'), h = ls.length * lh(8.3) + 6;
+    const ls = envuelve(t, CW - 8, 9.2, 'r'), h = ls.length * lh(9.2) + 6;
     P.asegura(Math.min(h, 40));
-    ls.forEach((l, i) => { if (P.y + lh(8.3) > PDFI.LIM) salto(); P.y += lh(8.3) * 0.82; txt(l, M + 4, P.y, 8.3, 'r', C.pizarra); P.y += lh(8.3) * 0.18; });
+    ls.forEach((l, i) => { if (P.y + lh(9.2) > PDFI.LIM) salto(); P.y += lh(9.2) * 0.82; txt(l, M + 4, P.y, 9.2, 'r', C.pizarra); P.y += lh(9.2) * 0.18; });
     P.y += 2.2;
   };
   // Gráfica de líneas vectorial. g = {series:[{n, pts:[{x, y, tip?}]}], xmin, xmax, ymin?, ymax?, ticksX:[{x, t}], u (unidad), fmtY, h, zero (0 al eje Y)}
@@ -360,25 +363,25 @@ function pdfiNuevo(m) {
     const fmtY = g.fmtY || (v => (Math.round(v * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ','));
     const nl = S.length > 1 || (S[0].n && g.leyenda), leg = [];
     let lx = 0, ly = 0;
-    if (nl) S.forEach((s, i) => { const nm = pdfiLimpia(s.n || ''), w = ancho(nm, 8, 'r') + 12; if (lx + w > CW && lx) { lx = 0; ly += 5.2; } leg.push({ s, i, x: lx, y: ly }); lx += w + 3; });
-    const hl = nl ? ly + 7.5 : 0, hg = g.h || 56, tot = hl + hg + 11 + (g.u ? 0 : 0);
+    if (nl) S.forEach((s, i) => { const nm = pdfiLimpia(s.n || ''), w = ancho(nm, 8.6, 'r') + 12; if (lx + w > CW && lx) { lx = 0; ly += 5.2; } leg.push({ s, i, x: lx, y: ly }); lx += w + 3; });
+    const hl = nl ? ly + 8.2 : 0, hg = g.h || 56, tot = hl + hg + 11 + (g.u ? 0 : 0);
     P.asegura(tot);
     const y0 = P.y;
     leg.forEach(l => {
       const col = PDFI.serie[l.i % PDFI.serie.length];
       doc.setDrawColor(...col); doc.setLineWidth(0.9); if (l.i >= 4 && doc.setLineDashPattern) doc.setLineDashPattern([1.6, 1], 0);
       doc.line(M + l.x, y0 + l.y + 1.4, M + l.x + 6, y0 + l.y + 1.4); if (doc.setLineDashPattern) doc.setLineDashPattern([], 0);
-      txt(l.s.n || '', M + l.x + 8, y0 + l.y + 2.7, 8, 'r', C.pizarra);
+      txt(l.s.n || '', M + l.x + 8, y0 + l.y + 2.7, 8.6, 'r', C.pizarra);
     });
     const left = M + 11, right = R - 2, top = y0 + hl + 2, bot = top + hg - 6, ph = bot - top, pw = right - left;
     const px = x => left + (dx ? (x - x0) / dx : 0.5) * pw, py = v => bot - (v - esc.min) / (esc.max - esc.min) * ph;
-    esc.ticks.forEach(t => { const y = py(t); linea(left, y, right, y, C.linea, 0.25); txt(fmtY(t), left - 2, y + 1, 7.5, 'r', C.pizarra, 'r'); });
+    esc.ticks.forEach(t => { const y = py(t); linea(left, y, right, y, C.linea, 0.25); txt(fmtY(t), left - 2, y + 1, 8.2, 'r', C.pizarra, 'r'); });
     let ult = -1e9;
     (g.ticksX || []).forEach(t => {
-      const x = px(t.x), a = ancho(pdfiLimpia(t.t), 7.5, 'r');
+      const x = px(t.x), a = ancho(pdfiLimpia(t.t), 8.2, 'r');
       if (x - a / 2 < ult + 2) return;
       let xt = x, al = 'c'; if (x - a / 2 < M) { xt = M; al = null; } else if (x + a / 2 > R) { xt = R; al = 'r'; }
-      txt(t.t, xt, bot + 5, 7.5, 'r', C.pizarra, al); ult = Math.max(ult, (al == 'r' ? xt - a : al ? x - a / 2 : xt) + a);
+      txt(t.t, xt, bot + 5, 8.2, 'r', C.pizarra, al); ult = Math.max(ult, (al == 'r' ? xt - a : al ? x - a / 2 : xt) + a);
     });
     S.forEach((s, i) => {
       const col = PDFI.serie[i % PDFI.serie.length], P2 = s.pts.slice().sort((a, b) => a.x - b.x);
@@ -388,38 +391,69 @@ function pdfiNuevo(m) {
       if (doc.setLineDashPattern) doc.setLineDashPattern([], 0);
       doc.setFillColor(...col); P2.forEach(p => doc.circle(px(p.x), py(p.y), 0.95, 'F'));
     });
-    if (g.u) txt(g.u, M, top - 0.4, 7.5, 'r', C.pizarra);
+    if (g.u) txt(g.u, M, top - 0.4, 8.2, 'r', C.pizarra);
     P.graficas.push({ pag: P.pag, series: S.length, puntos: S.reduce((s, q) => s + q.pts.length, 0) });
     P.y = y0 + tot;
   };
 
   // ---- Documento ----
+  // Bloque suelto
+  P.dibuja = b => {
+    if (!b) return;
+    if (b.t == 'esp') P.esp(b.mm || 3);
+    else if (b.t == 'sec') P.sec(b.titulo);
+    else if (b.t == 'tit') P.tit(b.titulo);
+    else if (b.t == 'lesion') P.lesion(b);
+    else if (b.t == 'kpis') P.kpis(b.items, b);
+    else if (b.t == 'barras') P.barras(b.filas, b);
+    else if (b.t == 'comp') P.comp(b.partes);
+    else if (b.t == 'tabla') P.tabla(b.cols, b.filas, b);
+    else if (b.t == 'lineas') P.lineas(b);
+    else if (b.t == 'kv') P.kv(b.pares, b);
+    else if (b.t == 'check') P.check(b.items);
+    else if (b.t == 'texto') P.texto(b.txt, b);
+    else if (b.t == 'anot') P.anot(b.cab, b.txt, b.extra);
+    else if (b.t == 'nota') P.nota(b.marca, b.txt);
+    else if (b.t == 'metodo') P.metodo(b.txt);
+    else P.fallos.push('bloque desconocido: ' + b.t);
+  };
+  // Lista de bloques con dos MARCADORES (no dibujan nada; el modelo sigue siendo una lista plana):
+  //   {t:'gr', n}  → los n bloques siguientes se mantienen juntos en la misma página si caben en una (gráfica + su título + su resumen o tabla).
+  //   {t:'ap', n, clase} → los n bloques siguientes son un APARTADO. clase 'principal': empieza en página nueva salvo que la página esté casi vacía;
+  //   'breve': aprovecha el hueco si cabe entero (si no cabe y cabe en una página, pasa a la siguiente); 'fluye': nunca provoca salto (observaciones, metodología).
+  P.corre = bl => {
+    for (let i = 0; i < bl.length; i++) {
+      const b = bl[i];
+      if (b && b.t == 'gr') {
+        const h = pdfiMedir(bl.slice(i + 1, i + 1 + (b.n || 0)), m);
+        if (h.pags == 1) P.asegura(h.alto);
+      } else if (b && b.t == 'ap') {
+        const h = pdfiMedir(bl.slice(i + 1, i + 1 + (b.n || 0)), m), cuerpo = PDFI.LIM - PDFI.TOPB, libre = PDFI.LIM - P.y - hPend();
+        if (b.clase != 'fluye' && P.y > PDFI.TOPB + 1) {
+          if (b.clase == 'principal') { if (libre < 0.7 * cuerpo) salto(); }
+          else if (h.alto <= cuerpo && h.alto > libre) salto();
+        }
+      } else P.dibuja(b);
+    }
+  };
   P.render = () => {
     cabeceraPrincipal();
-    (m.bloques || []).forEach(b => {
-      if (!b) return;
-      const f = P[b.t];
-      if (b.t == 'esp') P.esp(b.mm || 3);
-      else if (b.t == 'sec') P.sec(b.titulo);
-      else if (b.t == 'tit') P.tit(b.titulo);
-      else if (b.t == 'lesion') P.lesion(b);
-      else if (b.t == 'kpis') P.kpis(b.items, b);
-      else if (b.t == 'barras') P.barras(b.filas, b);
-      else if (b.t == 'comp') P.comp(b.partes);
-      else if (b.t == 'tabla') P.tabla(b.cols, b.filas, b);
-      else if (b.t == 'lineas') P.lineas(b);
-      else if (b.t == 'kv') P.kv(b.pares, b);
-      else if (b.t == 'check') P.check(b.items);
-      else if (b.t == 'texto') P.texto(b.txt, b);
-      else if (b.t == 'anot') P.anot(b.cab, b.txt, b.extra);
-      else if (b.t == 'nota') P.nota(b.marca, b.txt);
-      else if (b.t == 'metodo') P.metodo(b.txt);
-      else P.fallos.push('bloque desconocido: ' + b.t);
-    });
+    P.corre(m.bloques || []);
     pie();
     return P;
   };
+  // Medición en seco (sin cabecera principal ni pie): altura total que ocuparían los bloques empezando arriba de una página
+  P.mide = () => {
+    P.y = PDFI.TOPB; P.corre(m.bloques || []); dibujaPend();
+    const cuerpo = PDFI.LIM - PDFI.TOPB, pags = doc.getNumberOfPages();
+    return { pags, alto: (pags - 1) * cuerpo + (P.y - PDFI.TOPB) };
+  };
   return P;
+}
+// Altura que ocuparían unos bloques (lista plana) si empezasen arriba de una página: {pags, alto (mm)}
+function pdfiMedir(bloques, m0) {
+  if (!bloques.length) return { pags: 1, alto: 0 };
+  return pdfiNuevo({ tipo: (m0 && m0.tipo) || '', titulo: '', corto: (m0 && m0.corto) || '', bloques }).mide();
 }
 // Dibuja un modelo y devuelve {doc, P}. Síncrono (todo es vectorial y local).
 function pdfiRender(m) { const P = pdfiNuevo(m).render(); return { doc: P.doc, P }; }
