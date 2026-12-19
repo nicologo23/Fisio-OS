@@ -211,10 +211,12 @@ function infcCfgHTML() {
   return `<div class="card infcfgc"><button class="inufh${o ? ' open' : ''}" data-a="infcfg" aria-expanded="${o}"><b>Configuración del análisis</b>${ic('chev', 16)}</button>${o ? '' : infcResumenLinea()}</div>`
     + (o ? infSelHTML('col') + infActHTML('col') + infPerHTML('col') + infAgrHTML() + infResHTML('col') : '');
 }
+// Resultado que se está viendo (el cubo elegido o, si ya no existe, el total global). Lo usan la pantalla y los selectores de Tests (07j) para trabajar sobre la MISMA población
+const infcCubo = M => { const b = M.agrupacion.cubos.find(x => x.clave === INF.cui.sel); return b ? b.R : M.global; };
 function infcSalida(M) {
   if (!M.ok) return `<div class="card">${inuAviso('No se calculan resultados: ' + esc(M.aviso), 'mal')}</div>`;
   if (!M.seleccion.n) return `<div class="card">${inuVacio('Ningún paciente incluido', esc(infcRazon()))}</div>`;
-  const U = INF.cui, G = M.agrupacion, b = G.cubos.find(x => x.clave === U.sel) || null, R = b ? b.R : M.global;   // si el resultado elegido ya no existe: total global (sin tocar el estado)
+  const U = INF.cui, G = M.agrupacion, b = G.cubos.find(x => x.clave === U.sel) || null, R = infcCubo(M);   // si el resultado elegido ya no existe: total global (sin tocar el estado)
   let sel = '';
   if (G.cubos.length) sel = `<div class="card inusel"><label class="lb">Resultados de<select data-inf="csel" data-w="col"><option value="">Total global · ${infNPac(M.seleccion.n)}</option>${G.cubos.map(x => `<option value="${esc(x.clave)}" ${b && b.clave === x.clave ? 'selected' : ''}>${esc(x.nombre)} · ${x.n}</option>`).join('')}</select></label>`
     + (G.solapados ? '<p class="mut inunota">* Los subtotales pueden contener pacientes compartidos entre grupos; el total global cuenta cada paciente una sola vez y no es la suma de los subtotales.</p>' : '') + '</div>';

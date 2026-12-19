@@ -31,8 +31,15 @@ const cmtOpts = (L, v) => L.map(([k, t]) => `<option value="${esc(k)}"${k === v 
 
 // ---- Contexto de un pintado (todo lo que se ve sale de aquí; no escribe nada) ----
 // w = 'cmp' | 'col' · pacientes (opcional): los de un cubo de Colectivos; si no, los de la selección de Comparativas
+// Pacientes del resultado que se está viendo en Colectivos (total global, grupo, actividad o paciente): los mismos que usa la pantalla, para que los selectores se calculen sobre ellos y no sobre la población global
+function cmtPacCol() {
+  const M = inmResultados(INF.col, today());
+  if (!M.ok || !M.seleccion.n) return [];
+  const ids = new Set(infcCubo(M).poblacion.ids);
+  return (st.clients || []).filter(c => ids.has(c.id));
+}
 function cmtCtx(w, pacientes) {
-  const E = cmtEst(w), C = cmtPobl(w), per = infPeriodo(C.per), pac = pacientes || infSeleccion(C).pacientes;
+  const E = cmtEst(w), C = cmtPobl(w), per = infPeriodo(C.per), pac = pacientes || (w == 'col' ? cmtPacCol() : infSeleccion(C).pacientes);
   const D = cmtDatos(pac, per, E.ori), cat = cmtCatalogo(D);
   return { w, E, C, per, D, cat, S: D.ok ? cmtSel(cat, E) : null, n: pac.length };
 }
@@ -45,9 +52,10 @@ const cmtRazon = C => {
 // Tests disponibles y pacientes evaluados / no evaluados (de la población, el periodo y el tipo de evaluaciones elegidos)
 function cmtDispHTML(X) {
   const c = X.cat, n = X.D.n;
-  const k = inuKpis([{ t: 'Pacientes', v: String(n) }, { t: 'Con algún test', v: String(c.nPacDatos), s: 'en el periodo' }, { t: 'Sin ningún test', v: String(n - c.nPacDatos) }]);
+  const k = inuKpis([{ t: 'Pacientes', v: String(n) }, { t: 'Con algún test', v: String(c.nPacDatos), s: 'en el periodo' }, { t: 'Sin ningún test', v: String(n - c.nPacDatos - c.errores.length) }].concat(c.errores.length ? [{ t: 'No calculados', v: String(c.errores.length), s: 'por un error' }] : []));
+  const err = c.errores.length ? inuAviso('No se han podido calcular los tests de ' + cmtPl(c.errores.length, 'paciente', 'pacientes') + ' (' + c.errores.map(x => esc(x.nombre)).join(', ') + '). No es lo mismo que no tener resultados: sus datos no se han tenido en cuenta en ninguna cifra.', 'mal') : '';
   const lista = c.tests.length ? inuBars(c.tests.map(t => [t.n, t.nPac, 'de ' + n])) : '';
-  return inuBloque('cmt-disponibles', 'Tests disponibles', `<div class="cmtk">${k}</div>${lista}`,
+  return inuBloque('cmt-disponibles', 'Tests disponibles', err + `<div class="cmtk">${k}</div>${lista}`,
     c.tests.length ? 'Número de pacientes con al menos un resultado de cada test dentro del periodo y del tipo de evaluaciones elegido.' : '');
 }
 // Selectores: evaluaciones · test · protocolo · variable · criterio
@@ -89,17 +97,17 @@ function cmtResumenHTML(R) {
 const cmtOrdenAct = s => s && s.k == 'valor' ? (s.dir == -1 ? 'desc' : 'asc') : s && s.k == 'paciente' && s.dir == 1 ? 'alf' : '';
 function cmtCompHTML(R, X) {
   const w = X.w, E = X.E, sel = R.sel, F = cmtOrdena(R.filas, E.sort);
-  const barras = inuBarrasH(F.map(f => ({ k: f.nombre, v: f.valor, txt: cmtVal(sel, f.valor), sub: f.sin ? '' : f.dias > 1 ? f.dias + ' días' : '' })));
+  const barras = inuBarrasH(F.map(f => ({ k: f.nombre, v: f.valor, txt: cmtVal(sel, f.valor), sub: f.error ? 'error al calcular' : f.sin ? '' : f.dias > 1 ? f.dias + ' días' : '' })));
   const ord = inuSeg('inftstorden', CMT_ORDEN, cmtOrdenAct(E.sort), 'Ordenar', ` data-w="${w}"`);
   const cols = [
     { k: 'paciente', t: 'Paciente', v: r => r.nombre, f: r => esc(r.nombre) },
-    { k: 'valor', t: R.crit == 'media' ? 'Media' : 'Resultado', num: true, v: r => r.valor, f: r => r.sin ? '<span class="mut">Sin resultados</span>' : '<b>' + esc(cmtVal(sel, r.valor)) + '</b>' },
+    { k: 'valor', t: R.crit == 'media' ? 'Media' : 'Resultado', num: true, v: r => r.valor, f: r => r.error ? '<span class="mut">Error al calcular</span>' : r.sin ? '<span class="mut">Sin resultados</span>' : '<b>' + esc(cmtVal(sel, r.valor)) + '</b>' },
     { k: 'fecha', t: R.crit == 'media' ? 'Fechas' : 'Fecha', v: r => r.sin ? null : r.hasta, f: r => cmtFechas(r) },
     { k: 'registros', t: 'Registros', num: true, v: r => r.sin ? null : r.regs, f: r => r.sin ? '—' : String(r.regs) },
     { k: 'dias', t: 'Días', num: true, v: r => r.sin ? null : r.dias, f: r => r.sin ? '—' : String(r.dias) },
     { k: 'procs', t: 'Procedencia', v: () => null, f: r => r.procs.length ? `<span class="cmtp">${esc(r.procs.join(' · '))}</span>` : '—' }
   ];
-  const nota = 'Registros = intentos o tests que intervienen en el cálculo; Días = días distintos con resultado. Un paciente sin resultado se muestra como «Sin resultados», nunca como 0. Ordenar por valor no indica quién rinde mejor: ningún valor se considera «mejor» automáticamente.';
+  const nota = 'Registros = intentos o tests que intervienen en el cálculo; Días = días distintos con resultado. Un paciente sin resultado se muestra como «Sin resultados», nunca como 0; si el cálculo falla se avisa como «Error al calcular». Ordenar por valor no indica quién rinde mejor: ningún valor se considera «mejor» automáticamente.';
   return inuBloque('cmt-barras', 'Comparación entre pacientes', `<div class="cmto">${ord}</div>${barras}`)
     + inuBloque('cmt-tabla', 'Tabla de resultados', inuTabla(w, cols, R.filas, E.sort, 'inftstsort'), nota);
 }

@@ -136,6 +136,13 @@ H.run(async ({ w, d, clk, T, errs, flush }) => {
   T('volver a «Comparación»: mismo test y variable', q('select[data-f=proto]').value == 'sesion');
   T('el nombre con HTML malicioso se muestra como texto (no se ejecuta)', (() => { ev(`INF.cmp.manual=['u1','u5'];INF.cmp.modo='manual';render()`); change('select[data-f=proto]', 'CMJ'); return !q('#cmt img') && /<img src=x/.test(txt('#cmt')); })());
   T('pantalla sin NaN/undefined/Infinity tras todo lo anterior', sinMalos());
+  // un paciente cuyo cálculo falla se avisa en pantalla (y no se disfraza de «Sin resultados»); se pinta sin tocar st ni el DOM
+  const HTML_MAL = ev(`(()=>{const bad={id:'bad',name:'Roto <b>x</b>',plans:[],weeks:[],cases:[]};Object.defineProperty(bad,'saltos',{get(){throw new Error('fallo interno')}});
+    return cmtPanelHTML(cmtCtx('cmp',[st.clients.find(c=>c.id=='u1'),bad,st.clients.find(c=>c.id=='u4')]))})()`);
+  const caja = d.createElement('div'); caja.innerHTML = HTML_MAL;
+  T('error · la pantalla avisa en rojo de qué paciente no se pudo calcular (y el nombre sale escapado)', /No se han podido calcular los tests de 1 paciente/.test(caja.textContent) && caja.querySelector('.inuav.mal') && /Roto <b>x<\/b>/.test(caja.textContent) && !caja.querySelector('b + b'));
+  T('error · la tabla dice «Error al calcular» para ese paciente y «Sin resultados» para el que no tiene tests', (() => { const t = [...caja.querySelectorAll('table[data-tabla=cmp] tbody tr')].map(tr => tr.textContent); return t.some(x => /Roto/.test(x) && /Error al calcular/.test(x)) && t.some(x => /Dani U/.test(x) && /Sin resultados/.test(x)); })());
+  T('error · el tablero separa «No calculados» de «Sin ningún test»', /No calculados\s*1/.test(caja.querySelector('[data-bloque=cmt-disponibles]').textContent.replace(/\s+/g, ' ')) && /Sin ningún test\s*1/.test(caja.querySelector('[data-bloque=cmt-disponibles]').textContent.replace(/\s+/g, ' ')));
 
   // ============ 7. Colectivos · pestaña Tests ============
   const irCol = (ids, agr = 'ninguna') => { ev(`INF.col=Object.assign(${MAN(ids)},{agr:'${agr}'});INF.cui.sel='';INF.cui.tab='tes';INF.cui.tst=undefined;delete INF.cui.tst;INF.v='col';render()`); };
@@ -163,6 +170,10 @@ H.run(async ({ w, d, clk, T, errs, flush }) => {
   change('select[data-inf=csel]', 'a:remo');
   T('Colectivos · «Remo»: la pestaña Tests usa SOLO la población de Remo (Carla y Dani)', J(colFilas().map(r => r[0]).sort()) == J(['Carla U', 'Dani U']) && ev('INF.cui.tab') == 'tes');
   T('Colectivos · «Remo»: pacientes 2, con algún test 1, sin ningún test 1', /Pacientes\s*2/.test(resumen('.inupan [data-bloque=cmt-disponibles]')) && /Con algún test\s*1/.test(resumen('.inupan [data-bloque=cmt-disponibles]')));
+  T('Colectivos · «Remo»: la pantalla enseña Dinamometría (la única que tiene esa población), aunque el total global empiece por Salto', ev("cmtCtx('col').S.kind") == 'dinamo' && ev("cmtCtx('col').cat.tests.length") == 1);
+  change('select[data-f=crit]', 'media');
+  T('Colectivos · «Remo»: al tocar un selector se conserva lo que se está viendo en ESE resultado (Dinamometría), no lo del total global (Salto)', ev('INF.cui.tst.kind') == 'dinamo' && ev('INF.cui.tst.crit') == 'media' && !!q('table[data-tabla=col]'));
+  T('Colectivos · «Remo»: la columna de la tabla es «Media» y sigue siendo la población de Remo', /Media/.test(txt('table[data-tabla=col] thead')) && J(colFilas().map(r => r[0]).sort()) == J(['Carla U', 'Dani U']));
   irCol(['u1', 'u2', 'u3', 'u4'], 'grupo');
   change('select[data-inf=csel]', 'sin-grupo');
   T('Colectivos · «Sin grupo»: solo Dani (Carla está en el grupo V) → 1 paciente, sin tests, estado vacío; no los del total global', !q('table[data-tabla=col]') && !!q('.inupan .inuvac') && /Pacientes\s*1/.test(resumen('.inupan [data-bloque=cmt-disponibles]')));
