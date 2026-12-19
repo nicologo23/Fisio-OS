@@ -99,7 +99,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   abre('col');
   T('Colectivos: modos Todos · Grupos · Manual, con «Todos» elegido', J(qa('[data-a=infmodo]').map(b => b.textContent)) == J(['Todos', 'Grupos', 'Manual']) && q('[data-a=infmodo][data-v=todos]').classList.contains('on'));
   T('Colectivos: resumen con el nº de pacientes y periodo sin limitar', new RegExp(nTodos + ' pacientes incluidos').test(txt('#infres-col')) && /Sin limitación temporal/.test(txt('#infres-col')));
-  T('Colectivos: muestra el aviso de lo que queda pendiente, sin botones falsos', /En desarrollo/.test(txt('#app')) && !qa('#app button').some(b => /PDF|Exportar|Generar/i.test(b.textContent)));
+  T('Colectivos: tiene su botón «Exportar PDF» (pantalla de exportación)', !!q('[data-a=infxabre][data-v=col]') && !/En desarrollo/.test(txt('#app')));
   clk('[data-a=infmodo][data-v=grupos]');
   T('Grupos: un botón por grupo, con su nº de pacientes que existen (ids desconocidos no cuentan)', qa('[data-a=infgrp]').length == 4 && qa('[data-a=infgrp]').some(b => /Grupo B · 2/.test(b.textContent)));
   T('Grupos: sin elegir ninguno el resumen lo explica', /Ningún paciente incluido/.test(txt('#infres-col')) && /Elige uno o varios grupos/.test(txt('#infres-col')));
@@ -168,7 +168,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   clk('[data-a=infmodo][data-v=grupos]'); clk('[data-a=infgrp][data-id=gB]');
   T('Comparativas: su selección no afecta a Colectivos', /2 pacientes incluidos/.test(txt('#infres-cmp')) && ev('INF.col.modo') == 'todos' && J(ev('INF.col.grupos')) == J(['gA']));
   clk('[data-a=infvol]'); clk('[data-a=infgo][data-v=ind]');
-  T('Individuales: selector de un paciente con todos los pacientes y aviso de pendiente', qa('select[data-inf=ind] option').length == nTodos + 1 && /En desarrollo/.test(txt('#app')));
+  T('Individuales: selector de un paciente con todos los pacientes y botón de exportar', qa('select[data-inf=ind] option').length == nTodos + 1 && !!q('[data-a=infxabre][data-v=ind]'));
   set('select[data-inf=ind]', 'ia');
   T('Individuales: elegir paciente se recuerda (solo en pantalla)', ev('INF.ind.id') == 'ia' && q('select[data-inf=ind]').value == 'ia');
   ev(`(()=>{st.clients=st.clients.filter(c=>c.id!='ia')})()`); ev('render()');

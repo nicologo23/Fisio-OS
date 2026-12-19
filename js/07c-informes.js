@@ -19,11 +19,6 @@ const INF_AGR = [
   ['deporte', 'Agrupar por deporte o actividad', 'Según la ficha del paciente'],
   ['paciente', 'Agrupar por paciente', 'Un bloque por paciente'],
 ];
-const INF_PEND = {
-  ind: 'En desarrollo: exportación a PDF del informe individual. La vista previa ya muestra su contenido.',
-  col: 'En desarrollo: exportación a PDF del informe colectivo. El informe de grupos de siempre sigue en «Gestionar grupos».',
-  cmp: 'En desarrollo: exportación a PDF de las comparativas.',
-};
 
 const infNPac = n => `${n} ${n == 1 ? 'paciente' : 'pacientes'}`;
 const infMiembros = g => (g.members || []).filter(id => (st.clients || []).some(c => c.id === id)).length;
@@ -32,7 +27,7 @@ const infMiembros = g => (g.members || []).filter(id => (st.clients || []).some(
 const infRoot = () => `<div class="infg">${INF_CARDS.map(c => `<button class="infc" data-a="infgo" data-v="${c.id}"><span class="infi">${ic(c.ic, 26)}</span><b>${c.t}</b><span class="mut">${c.d}</span></button>`).join('')}</div>`;
 
 const infCab = t => `<div class="dh lesbar"><button class="chip lesvol" data-a="infvol">${ic('chev', 16)} Informes</button></div><div class="lestit"><b>${t}</b></div>`;
-const infPend = k => `<p class="mut infpend">${esc(INF_PEND[k])}</p>`;
+const infPend = k => infxBtn(k);   // botón «Exportar PDF» de cada informe (07k)
 
 // ---- Componentes comunes (los usan Colectivos y Comparativas; `w` = 'col' | 'cmp') ----
 const infVacio = (w, txt) => `<p class="mut infn">${txt}</p>`;
@@ -110,15 +105,16 @@ const infResHTML = w => `<div class="card infres" id="infres-${w}">${infResumenH
 const infCmp = () => cmtPantalla();   // (07j) configuración plegable + selector de test/variable + pestañas Comparación / Evolución
 const infGest = () => infCab('Gestionar grupos') + grp();   // la gestión de grupos de siempre (con su informe y su PDF), sin cambios
 
-const INF_VISTAS = { ind: () => infiPantalla(), col: () => infCol(), cmp: infCmp, gest: infGest };   // infCol (07f) e infiPantalla (07h) se cargan después
+const INF_VISTAS = { ind: () => infiPantalla(), col: () => infCol(), cmp: infCmp, gest: infGest, exp: () => infxPantalla() };   // exp = pantalla final de «Exportar PDF» (07k); solo se abre con la acción infxabre   // infCol (07f) e infiPantalla (07h) se cargan después
 const infPantalla = () => (INF_VISTAS[INF.v] || infRoot)();
 
 // ---- Gestor de acciones de Informes (data-a="inf…"); lo llama 11-eventos.js ----
 const infOk = (v, L) => L.some(x => x[0] === v);
 function infAccion(a, b) {
   const w = b.dataset.w, C = (w == 'col' || w == 'cmp') ? INF[w] : null, v = b.dataset.v;
-  if (a == 'infgo') { if (!INF_VISTAS[v]) return true; INF.v = v; render(); window.scrollTo(0, 0); return true; }
-  if (a == 'infvol') { INF.v = ''; render(); window.scrollTo(0, 0); return true; }
+  if (a == 'infgo') { if (!INF_VISTAS[v] || v == 'exp') return true; INF.v = v; render(); window.scrollTo(0, 0); return true; }
+  if (a == 'infvol') { if (INF.v == 'exp') { infxCierra(); return true; } INF.v = ''; render(); window.scrollTo(0, 0); return true; }   // desde «Exportar PDF» se vuelve al informe de origen
+  if (infxAccion(a, b)) return true;   // exportar PDF (07k): acciones «infx…»
   if (a == 'infagr') { if (infOk(v, INF_AGR)) { INF.col.agr = v; render(); } return true; }
   if (cmtAccion(a, b)) return true;    // Comparativas y pestaña Tests de Colectivos (07j): acciones «inftst…»
   if (infcAccion(a, b)) return true;   // panel de Colectivos (07f): pestañas, plegables, listas de consulta, orden
@@ -152,6 +148,7 @@ function infInput(t) {
   if (!d) return false;
   const w = t.dataset.w, C = (w == 'col' || w == 'cmp') ? INF[w] : null;
   if (d == 'ind') { if (INF.ind.id !== t.value) { INF.ind.id = t.value; INF.ind.vista = 'cfg'; render(); } return true; }   // cada paciente conserva su configuración (INF.ind.cfg)
+  if (infxInput(t)) return true;   // campos de «Exportar PDF» (07k, data-inf="x…")
   if (infiInput(t)) return true;   // campos del constructor de Individuales (data-inf="i:…", 07h)
   if (cmtInput(t)) return true;    // selectores de test, protocolo, variable y criterio (data-inf="tst", 07j)
   if (d == 'csel') { INF.cui.sel = t.value; INF.cui.det = null; infcRepinta(); return true; }   // «Resultados de» (Colectivos)

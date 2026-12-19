@@ -554,3 +554,8 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .inuhbar{grid-column:1/-1;position:relative;height:8px;border-radius:4px;background:var(--fill)}.inuhbar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--ac)}
 .inulin svg{display:block;color:var(--tx);max-width:560px}.inuleg2{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px}.inulg{display:flex;align-items:center;gap:6px}.inulg i{width:10px;height:10px;border-radius:50%;display:inline-block}
 @media (min-width:900px){#cmt{max-width:980px}}
+/* Informes · Exportar PDF (07k) */
+.infxb{display:flex;justify-content:center;margin:6px 6px 16px}.infxb button{display:inline-flex;align-items:center;gap:8px;min-width:200px;justify-content:center}
+.infxin{width:100%;box-sizing:border-box;margin-top:6px;font:inherit}textarea.infxin{resize:vertical;min-height:84px}
+.infxac .row{gap:8px}.infxac .row button{flex:1}.infxph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.infxpv{width:100%;height:70vh;min-height:420px;border:1px solid var(--bd,rgba(128,128,128,.3));border-radius:10px;background:#fff}
