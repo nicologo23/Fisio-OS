@@ -35,9 +35,13 @@ H.run(async ({ w, d, clk, set, tab, T, S }) => {
   T('lista: una medición repetida cuenta una vez y se queda con el valor más reciente (ROM Dcho = 120)', lista.filter(x => /Flexión de rodilla\|Dcho/.test(x)).length == 1 && lista.some(x => x == 'Rango de movimiento|Flexión de rodilla|Dcho|°|120'));
   T('lista: nada de otra lesión del mismo paciente ni de otro paciente', !lista.some(x => /OTRA|OTRO/.test(x)) && ev(`mqLista(cc().cases.find(f=>f.id=='Q2')).length`) == 1 && ev(`mqLista(cc().cases.find(f=>f.id=='Q0')).length`) == 0);
   abre('Q1'); clk('.fanot > .row [data-k=nueva]');
-  T('formulario nuevo: aparecen las mediciones de la lesión, compactas (5 visibles y «Ver todas (6)»)', q('.fmq') && chips().length == 6 && chips().filter(c => !c.hidden).length == 5 && /Ver todas \(6\)/.test(txt('[data-a=mqmas]')));
+  T('formulario nuevo: aparecen las mediciones de la lesión en UNA sola fila deslizable (todas dentro de la misma fila, ninguna oculta)', q('.fmq') && chips().length == 6 && qa('.fmqs').length == 1 && chips().every(c => !c.hidden && c.parentElement.classList.contains('fmqs')) && !q('[data-a=mqmas]'));
+  T('formulario nuevo: hay flechas laterales (para ordenador; se muestran solo si hay más por ver) y no ocupan sitio en la fila', qa('.fmqw .mqf').length == 2 && !q('.fmqs .mqf'));
   T('formulario nuevo: cada opción enseña nombre, lado y unidad; la primera es la más reciente', /Muslo a 15 cm de la rótula Dcho/.test(chips()[0].textContent) && /53,8/.test(chips()[0].textContent));
-  clk('[data-a=mqmas]'); T('«Ver todas» muestra el resto sin repintar el formulario (y «Ver menos» lo recoge)', chips().every(c => !c.hidden) && /Ver menos/.test(txt('[data-a=mqmas]')) && (clk('[data-a=mqmas]'), chips().filter(c => !c.hidden).length == 5));
+  set('#fx', 'Texto a medias'); const fila = q('.fmqs'); clk('.mqfr');
+  T('flecha lateral: desliza la fila sin repintar el formulario (se conserva lo escrito y es la misma fila)', q('.fmqs') === fila && q('#fx').value == 'Texto a medias');
+  const wh = new w.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }); chips()[0].dispatchEvent(wh);
+  T('rueda del ratón sobre la fila: no rompe nada y, si la fila no se desborda, deja pasar el scroll de la página', wh.defaultPrevented === false);
   set('#fx', 'Texto a medias'); clk('.fmq .mqc[data-i="0"]');
   T('elegir una: recupera tipo, nombre exacto, lado y unidad', q('#mk').value == 'Perímetro' && q('#ml').value == 'Muslo a 15 cm de la rótula' && q('#ms').value == 'Dcho' && q('#mu').value == 'cm');
   T('elegir una: el valor queda VACÍO (no se copia el anterior) y recibe el foco; lo escrito antes se conserva', q('#mv').value === '' && d.activeElement === q('#mv') && q('#fx').value == 'Texto a medias');

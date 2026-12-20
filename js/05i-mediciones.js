@@ -32,7 +32,6 @@ function measTipoCambio(t) {
 // ---- Opciones rápidas ----
 // Las mediciones ya usadas en ESTA lesión (de este paciente): cada variable una sola vez, identificada por su tipo, nombre, lado y unidad exactos (la misma clave que Progreso y las gráficas),
 // por uso más reciente primero y con el último valor registrado solo como referencia. Se leen de las anotaciones: no hay catálogo, plantillas ni datos nuevos.
-const MQ_N = 5;   // las más recientes que se ven de entrada; el resto, con «Ver todas»
 function mqLista(f) {
   const A = ((f && f.entries) || []).map((e, i) => ({ e, i })).sort((a, b) => String(a.e.date || '').localeCompare(String(b.e.date || '')) || (a.e.n || 0) - (b.e.n || 0) || a.i - b.i), M = new Map();
   A.forEach(({ e }) => (e.meas || []).forEach(x => {
@@ -47,14 +46,29 @@ const mqNom = o => o.l + (o.s ? ' ' + o.s : '');
 // modo 'n' = formulario de nueva anotación · 'e' = edición de una anotación existente. Sin mediciones previas no se muestra nada.
 function mqHTML(f, modo) {
   const L = mqLista(f); if (!L.length) return '';
-  const chip = (o, i) => `<button type="button" class="chip mqc${i >= MQ_N ? ' mqx' : ''}"${i >= MQ_N ? ' hidden' : ''} data-a="${modo == 'e' ? 'mqed' : 'mq'}" data-i="${i}" aria-label="${esc('Medir de nuevo ' + mqNom(o) + ' (' + measRot(o.k) + (o.u ? ', ' + o.u : '') + ')' + (o.v != null ? '; último valor ' + measVal(o.k, o.v, o.u) : ''))}"><b>${esc(mqNom(o))}</b><span class="mut">${esc(measRot(o.k))}${o.v != null ? ' · ' + esc(measVal(o.k, o.v, o.u)) : ''}</span></button>`;
-  return `<div class="fmq"><div class="mut fmqt">Mediciones de esta lesión: toca una para repetirla</div><div class="fmqs">${L.map(chip).join('')}${L.length > MQ_N ? `<button type="button" class="chip mqm" data-a="mqmas" data-n="${L.length}">Ver todas (${L.length})</button>` : ''}</div></div>`;
+  const chip = (o, i) => `<button type="button" class="chip mqc" data-a="${modo == 'e' ? 'mqed' : 'mq'}" data-i="${i}" aria-label="${esc('Medir de nuevo ' + mqNom(o) + ' (' + measRot(o.k) + (o.u ? ', ' + o.u : '') + ')' + (o.v != null ? '; último valor ' + measVal(o.k, o.v, o.u) : ''))}"><b>${esc(mqNom(o))}</b><span class="mut">${esc(measRot(o.k))}${o.v != null ? ' · ' + esc(measVal(o.k, o.v, o.u)) : ''}</span></button>`;
+  requestAnimationFrame(mqFlechas);   // tras pintar: decide qué flechas hacen falta
+  // UNA sola fila que se desliza hacia los lados (dedo) o con la rueda del ratón; en ordenador, flechas discretas en los extremos solo cuando hay más por ver
+  return `<div class="fmq"><div class="mut fmqt">Mediciones de esta lesión: toca una para repetirla</div><div class="fmqw"><button type="button" class="mqf mqfl" data-a="mqf" data-d="-1" aria-label="Ver las anteriores" tabindex="-1">‹</button><div class="fmqs">${L.map(chip).join('')}</div><button type="button" class="mqf mqfr" data-a="mqf" data-d="1" aria-label="Ver más mediciones" tabindex="-1">›</button></div></div>`;
 }
+// Flechas laterales: aparecen solo en el lado donde queda algo por ver
+function mqFlecha1(w) {
+  const r = w.querySelector('.fmqs'); if (!r) return;
+  w.classList.toggle('mqL', r.scrollLeft > 2); w.classList.toggle('mqR', r.scrollLeft + r.clientWidth < r.scrollWidth - 2);
+}
+function mqFlechas() { document.querySelectorAll('.fmqw').forEach(mqFlecha1); }
+document.addEventListener('scroll', e => { const t = e.target; if (t && t.classList && t.classList.contains('fmqs')) mqFlecha1(t.parentElement); }, true);
+window.addEventListener('resize', mqFlechas);
+// Rueda del ratón sobre la fila: se mueve de lado (solo si la fila se desborda; si no, la página sigue su scroll normal)
+document.addEventListener('wheel', e => {
+  const r = e.target && e.target.closest && e.target.closest('.fmqs'); if (!r || r.scrollWidth <= r.clientWidth + 2) return;
+  const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  const ini = r.scrollLeft; r.scrollLeft += dx; if (r.scrollLeft != ini) e.preventDefault();
+}, { passive: false });
 // Gestor de acciones (data-a que empiezan por «mq»): devuelve true si la acción era suya
 function mqAccion(a, b) {
-  if (a == 'mqmas') {   // solo muestra u oculta (sin volver a pintar: no se pierde lo que se esté escribiendo)
-    const X = b.closest('.fmq').querySelectorAll('.mqx'), ver = X[0] && X[0].hidden;
-    X.forEach(z => { z.hidden = !ver; }); b.textContent = ver ? 'Ver menos' : 'Ver todas (' + b.dataset.n + ')';
+  if (a == 'mqf') {   // flecha lateral: desliza la fila casi un ancho (sin volver a pintar: no se pierde lo que se esté escribiendo)
+    const r = b.parentElement.querySelector('.fmqs'); const dx = (+b.dataset.d) * Math.max(120, r.clientWidth * 0.8); if (r.scrollBy) r.scrollBy({ left: dx, behavior: 'smooth' }); else r.scrollLeft += dx;
     return true;
   }
   if (a != 'mq' && a != 'mqed') return false;
