@@ -10,6 +10,7 @@ if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}
+else if(a.slice(0,2)=='mq'&&mqAccion(a,b)){}
 else if(a.slice(0,3)=='inf'&&infAccion(a,b)){}
 else if((a.slice(0,3)=='ppg'||a=='bdcon'||a=='bddes')&&ppgAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);
@@ -29,7 +30,7 @@ else if(a=='fnew'){const c=cc(),n=$('#fn')&&$('#fn').value.trim();if(!c||pnlOn!=
 else if(a=='fnewx'){const c=cc();if(c){delete fnlD[c.id];if(pnlOn===c.id)pnlOn=null}render()}
 else if(a=='fopen'||a=='fgo'){if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}
 else if(a=='fadd'){const f=fcase(),tx=$('#fx').value.trim(),pn=$('#fp').value,l=$('#ml').value.trim(),v=$('#mv').value,mm=fdraft.m.slice();if(!f)return;if(l||v!=='')mm.push({k:$('#mk').value,l,s:$('#ms').value,v,u:$('#mu').value});const er=anotValida(pn,tx,mm);if(er){flash(er);return}f.entries.push({id:uid('n'),n:Date.now(),date:$('#fd').value||today(),type:$('#ft').value,text:tx,pain:String(pn).trim(),meas:mm.map(m=>({k:m.k,l:String(m.l).trim(),s:m.s,v:+m.v,u:m.u}))});fdraft=newDraft();fsec.nueva=false;save();render();flash('Anotación guardada')}
-else if(a=='madd'){const m=grabM();if(!m){flash('Indica movimiento, músculo o situación y un valor válido (EVA: de 0 a 10)');return}fdraft.m.push(m);fdraft.mk=m.k;fdraft.ms=m.s;fdraft.mu=m.u;snapDraft();render()}
+else if(a=='madd'){const m=grabM();if(!m){flash('Indica movimiento, músculo, situación o localización y un valor válido (EVA: de 0 a 10; perímetro: mayor que 0)');return}fdraft.m.push(m);fdraft.mk=m.k;fdraft.ms=m.s;fdraft.mu=m.u;snapDraft();render()}
 else if(a=='mrm'){fdraft.m.splice(i,1);snapDraft();render()}
 else if(a=='fz'){const f=fcase();if(!f)return;zonaCiclo(f,b.dataset.z);save();render()}
 else if(a=='fzclr'){const f=fcase();if(f){f.zones=[];delete f.zlv;save();render()}}
@@ -167,7 +168,7 @@ else if(t.id=='fop'){const f=fcase();if(t.value){const er=!lesAbierta(f)?fFechas
 else if(t.id=='frc'){const f=fcase();f.rel=t.checked;if(t.checked){const cd=relCand(f);f.relOf=cd.length?cd[0].x.id:''}else delete f.relOf;save();render()}
 else if(t.id=='frs'){fcase().relOf=t.value;save();render()}
 else if(t.id=='impf'){const fl=t.files&&t.files[0];if(fl){const r=new FileReader();r.onload=()=>{$('#bk').value=r.result;$('[data-a=imp]').click()};r.readAsText(fl)}}
-else if(t.id=='mk'){const u=$('#mu');if(u){if(t.value=='EVA')u.value='/10';else if(u.value=='/10')u.value=t.value=='Fuerza'?'kg':'°'}fdraft.mk=t.value;if(u)fdraft.mu=u.value}
+else if(t.id=='mk')measTipoCambio(t)
 else if(t.id=='fcs'){const f=fcase();if(!f)return;const er=lesCambia(f,t.value,t.value=='Alta'?(today()<(f.opened||'')?f.opened:today()):undefined);if(er){flash(er);render();return}save();render()}   // v-50: el cambio de estado pasa SIEMPRE por lesCambia (registra el historial)
 else if(t.id=='fcl'){const f=fcase();if(f&&!lesAbierta(f)){const er=t.value?fFechasMal(f.opened,t.value):'';if(er){flash(er);render();return}if(t.value){const e2=lesFecha(f,{closed:t.value});if(e2){flash(e2);render();return}}save();render()}}
 else if(t.id=='fkpisel'){const f=fcase(),k=+t.dataset.s==1?'kpi1':'kpi';if(f){t.value?f[k]=t.value:delete f[k];fkpiOn=0;save();render()}}

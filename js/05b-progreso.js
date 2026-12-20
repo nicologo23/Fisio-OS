@@ -1,10 +1,10 @@
 // Progreso del paciente: variables (EVA, mediciones clínicas y cargas registradas en rutinas y planes) y gráfico de líneas o barras en SVG
 // Solo lee datos (no guarda nada). La selección vive en memoria: prg = {c paciente, t líneas/barras, les lesión de referencia ('' = todas), k tipo de Y, d variable de Y, xk tipo de X, xd variable de X}.
-// Cada variable tiene un TIPO (Dolor EVA, Fuerza, ROM, Carga, Intensidad, RPE, RIR) y un detalle (músculo, movimiento o ejercicio): se eligen en dos desplegables.
+// Cada variable tiene un TIPO (Dolor EVA, Fuerza, ROM, Perímetro, Carga, Intensidad, RPE, RIR) y un detalle (músculo, movimiento o ejercicio): se eligen en dos desplegables.
 // Principios: nunca se inventa ni se interpola nada; lo que no se puede leer con fiabilidad NO se dibuja (pero tampoco se borra ni se convierte en 0); cada unidad es su propia serie.
 let prg={c:'',t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
 const PR_ISO=/^\d{4}-\d{2}-\d{2}$/;
-const PR_T={eva:'Dolor (EVA)',fuerza:'Fuerza',rom:'ROM',carga:'Carga',inten:'Intensidad',rpe:'RPE',rir:'RIR',salto:'Salto',dinamo:'Dinamometría'},PR_D={eva:'Qué dolor',fuerza:'Músculo o movimiento',rom:'Movimiento',carga:'Ejercicio',inten:'Ejercicio',rpe:'Ejercicio',rir:'Ejercicio',salto:'Variable del salto',dinamo:'Variable de dinamometría'};
+const PR_T={eva:'Dolor (EVA)',fuerza:'Fuerza',rom:'ROM',perim:'Perímetro',carga:'Carga',inten:'Intensidad',rpe:'RPE',rir:'RIR',salto:'Salto',dinamo:'Dinamometría'},PR_D={eva:'Qué dolor',fuerza:'Músculo o movimiento',rom:'Movimiento',perim:'Localización y punto de medición',carga:'Ejercicio',inten:'Ejercicio',rpe:'Ejercicio',rir:'Ejercicio',salto:'Variable del salto',dinamo:'Variable de dinamometría'};
 const PR_COL=['var(--ac)','#f59e0b','#8b5cf6','#ef4444','#10b981','#ec4899','#0ea5e9','#a16207'];
 
 // ---- Interpretación del texto de «Carga» ----
@@ -49,7 +49,7 @@ function prVars(c,les,ori){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==l
  const ens=(sel?[sel]:cas).flatMap(x=>(x.entries||[]).map(e=>Object.assign({},e,{_c:x.id}))).filter(e=>PR_ISO.test(e.date||'')),ord=(a,b)=>a.d.localeCompare(b.d)||a.n-b.n;
  add('eva','eva','General (anotaciones)','',ens.filter(hasP).map(e=>({d:e.date,v:+e.pain,ent:e.id,les:e._c,n:e.n||0,src:'Anotación'})).sort(ord),[0,10],{cli:1});
  const ms={};ens.forEach(e=>(e.meas||[]).forEach(x=>{const v=+x.v;if(x.v===''||x.v==null||isNaN(v))return;const key=[x.k,x.l,x.s||'',x.u].join('|');(ms[key]=ms[key]||{k:x.k,l:x.l,s:x.s||'',u:x.u,p:[]}).p.push({d:e.date,v,ent:e.id,les:e._c,n:e.n||0,src:'Anotación'})}));
- Object.entries(ms).forEach(([key,q])=>{const eva=q.k=='EVA';add('m:'+key,eva?'eva':q.k=='Fuerza'?'fuerza':'rom',q.l+(q.s?' '+q.s:''),eva&&(q.u==''||q.u=='/10')?'':q.u,q.p.sort(ord),eva&&(q.u==''||q.u=='/10')?[0,10]:null,{cli:1})});
+ Object.entries(ms).forEach(([key,q])=>{const eva=q.k=='EVA';add('m:'+key,eva?'eva':q.k=='Fuerza'?'fuerza':q.k=='Perímetro'?'perim':'rom',q.l+(q.s?' '+q.s:''),eva&&(q.u==''||q.u=='/10')?'':q.u,q.p.sort(ord),eva&&(q.u==''||q.u=='/10')?[0,10]:null,{cli:1})});
  // Cargas escritas en rutinas y planes: datos generales del paciente (no van ligados a una lesión). Con una lesión elegida, solo las de su periodo.
  const per=sel?prPeriodo(sel):null,dentro=d=>!per||(d>=per[0]&&d<=per[1]),car={},exc=[];let o=0,ded=0;
  const ad=(d,it,src,dd)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;const r=prCarga(it.load);
@@ -67,7 +67,7 @@ const prTipos=V=>Object.keys(PR_T).filter(k=>V.some(z=>z.t==k));
 const prUE=z=>z.t=='eva'?'EVA 0–10':z.t=='rpe'?'0–10':z.t=='rir'?'repeticiones en reserva':(z.t=='salto'||z.t=='dinamo')?(z.u||'sin unidad'):(z.u||'Sin unidad especificada');
 const prOpt=z=>z.s+' ('+prUE(z)+')';
 // Título de eje: «Fuerza — Cuádriceps derecho (N)», «Dolor (EVA 0–10)»
-const prTit=z=>z.t=='eva'&&z.s=='General (anotaciones)'?'Dolor (EVA 0–10)':(z.t=='eva'?'Dolor':PR_T[z.t])+' — '+z.s+' ('+prUE(z)+')';
+const prTit=z=>z.t=='eva'&&z.s=='General (anotaciones)'?'Dolor (EVA 0–10)':(z.t=='perim'&&/^per[ií]metro\b/i.test(z.s)?z.s:(z.t=='eva'?'Dolor':PR_T[z.t])+' — '+z.s)+' ('+prUE(z)+')';
 // Valor con su unidad: «40 kg», «RPE 7», «6/10», «40 (sin unidad especificada)»
 const prVal=(z,v)=>z.t=='rpe'?'RPE '+prFn(v):z.t=='rir'?'RIR '+prFn(v):z.t=='eva'?prFn(v)+'/10':(z.t=='salto'||z.t=='dinamo')?prFn(v)+(z.u?' '+z.u:''):prFn(v)+(z.u?' '+z.u:' (sin unidad especificada)');
 const prNombre=z=>z.car?'Carga registrada':PR_T[z.t].replace(' (EVA)','');
@@ -134,7 +134,7 @@ function prTabla(c,V,P){const vy=V.find(z=>z.id==prg.d),xid=prIdX(),p=P.pts.slic
 function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
  const cas=prCasos(c);if(prg.les&&!cas.some(x=>x.id==prg.les))prg.les='';
  const TODO=prVars(c,'');
- if(!TODO.length)return`<div class="card pcd pvac"><div class="pct">${ic('chart',20)}<b>Progreso</b></div><p class="mut pcn">Todavía no hay nada que dibujar. Aparecerán aquí el dolor (EVA), la fuerza y el rango de movimiento que registres en Clínica, la carga y el RPE de los ejercicios de sus rutinas y planes semanales, los saltos y las dinamometrías que guardes en la pestaña Tests.</p></div>`;
+ if(!TODO.length)return`<div class="card pcd pvac"><div class="pct">${ic('chart',20)}<b>Progreso</b></div><p class="mut pcn">Todavía no hay nada que dibujar. Aparecerán aquí el dolor (EVA), la fuerza, el rango de movimiento y el perímetro que registres en Clínica, la carga y el RPE de los ejercicios de sus rutinas y planes semanales, los saltos y las dinamometrías que guardes en la pestaña Tests.</p></div>`;
  const V=prVars(c,prg.les,prg.ori),sel=prg.les?cas.find(x=>x.id==prg.les):null,oriSel=tsHay(c)?`<label class="lb prles">Resultados de tests<select id="prori">${(prg.les?TS_MODOS_L:TS_MODOS_G).map(o=>`<option value="${o[0]}"${o[0]==tsModo(prg.les,prg.ori)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`:'';
  const lesSel=cas.length?`<label class="lb prles">Lesión de referencia<select id="prles">${prLesOpts(c)}</select></label>`:'';
  const cab=`<div class="card pcd prgc"><div class="pct">${ic('chart',20)}<b>Progreso</b></div>${lesSel}${oriSel}`;

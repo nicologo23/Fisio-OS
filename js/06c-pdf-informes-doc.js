@@ -128,12 +128,14 @@ function pdfcEtiquetas(items, general) {
   const U = [], vis = new Set(); items.forEach(i => { const id = i.id || ''; if (!vis.has(id)) { vis.add(id); U.push({ id, nom: i.nom || 'Lesión', ini: i.ini || '' }); } });
   const cuenta = {}; U.filter(i => i.id).forEach(i => { cuenta[i.nom] = (cuenta[i.nom] || 0) + 1; });
   const et = new Map(), usados = {};
+  if (vis.has('')) usados[general || 'Evaluación general'] = 1;   // ninguna lesión puede acabar con el mismo texto que la procedencia «general»
   U.forEach(i => {
     if (!i.id) { et.set('', general || 'Evaluación general'); return; }
     let t = i.nom;
     if (cuenta[i.nom] > 1) t += i.ini ? ' (inicio ' + pdfcF(i.ini) + ')' : '';
-    if (usados[t]) t += ' (n.º ' + (usados[t] + 1) + ')';
-    usados[t] = (usados[t] || 0) + 1; et.set(i.id, t);
+    // etiquetas SIEMPRE únicas: con 3 o más lesiones idénticas (mismo nombre y fecha de inicio) se numeran 2.ª, 3.ª… y se comprueba cada candidata contra todas las ya usadas
+    const base = t; let n = 1; while (usados[t]) { n++; t = base + ' (n.º ' + n + ')'; }
+    usados[t] = 1; et.set(i.id, t);
   });
   return et;
 }
@@ -168,7 +170,7 @@ function pdfcTestsBloques(s, det) {
     B.push({ t: 'texto', txt: id ? 'Procedencia de los resultados: vinculados a la lesión ' + rot(id) + (fi ? ', iniciada el ' + pdfcF(fi) : '') + '.' : 'Procedencia de los resultados: evaluación general (sin lesión vinculada).', sz: 9.2, col: PDFI.col.pizarra });
   }
   lista.forEach(G => {
-    G.cols.sort((a, b) => a.date.localeCompare(b.date) || String(a.k).localeCompare(String(b.k)));
+    G.cols.sort((a, b) => a.date.localeCompare(b.date) || String(a.k).localeCompare(String(b.k), 'es', { numeric: true }));   // numérico: «r2» antes que «r10»
     const M = pdfcMatriz(G, det, false); rep = rep || M.repetidos; rec = rec || M.recortada;
     B.push({ t: 'gr', n: 2 });
     B.push({ t: 'tit', titulo: G.gk + (multi ? '  ·  ' + rot(G.pid) : '') });
@@ -320,10 +322,10 @@ function pdfcIndApartados(R, det) {
         const G = { cols: [], filas: [] }, vistas = new Set();
         multi.forEach(g => {
           const f = { t: lb(g), u: '', vals: {} }, orden = {};
-          (por.get(g.les || '') || []).forEach(p => { const j = orden[p.d] || 0; orden[p.d] = j + 1; const k = p.d + '#' + j; if (!vistas.has(k)) { vistas.add(k); G.cols.push({ k, date: p.d, origen: '' }); } f.vals[k] = p.v; });
+          (por.get(g.les || '') || []).forEach(p => { const j = orden[p.d] || 0; orden[p.d] = j + 1; const k = p.d + '#' + j; if (!vistas.has(k)) { vistas.add(k); G.cols.push({ k, date: p.d, origen: '', j }); } f.vals[k] = p.v; });
           G.filas.push(f);
         });
-        G.cols.sort((a, b) => a.date.localeCompare(b.date) || a.k.localeCompare(b.k));
+        G.cols.sort((a, b) => a.date.localeCompare(b.date) || a.j - b.j);   // el orden dentro del día es NUMÉRICO (la medición 10 va después de la 2, no antes)
         const M = pdfcMatriz(G, true); repetidasEv = repetidasEv || M.repetidos; M.bloques.forEach(b => { b.cols[0].t = multi.length > 1 ? 'Lesión' : 'Todas las mediciones' + (u ? ' (' + u + ')' : ''); b.cols = b.cols.filter(c => c.t != 'Cambio'); b.filas = b.filas.map(f => f.slice(0, b.cols.length)); B.push(b); });
       }
     });

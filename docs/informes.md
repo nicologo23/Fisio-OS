@@ -118,6 +118,11 @@ Tres fallos detectados al revisar los informes individuales tras los PR #62-#64.
 - **Pruebas:** `tests/informes-pdf-fiabilidad.js` (32 comprobaciones) con `tests/informes-pdf-fiabilidad-datos.js`. Ejemplos con datos ficticios en `docs/ejemplos-pdf/` (`Ejemplo_Fiabilidad_*.pdf`).
 - **Pendiente (no hecho a propósito):** reutilizar/unificar variables clínicas con nombres distintos (ver arriba); mostrar el protocolo del test en la tabla de registros sin resultados.
 
+### Perímetros y dos ajustes residuales del #65 (v-66, 20/12/2026)
+- **Perímetros:** son una variable más de Evolución clínica y de las anotaciones del PDF individual (categoría `perim` de Progreso, vía `infiVariables`): sin cambios en cálculos ni diseño; 2+ mediciones → gráfica y resúmenes, una sola → «Mediciones con un único registro»; cm/mm y decimales con coma. **No** hay análisis colectivos ni comparativas de perímetros (no están en `CMT_REG`, que es solo de tests), no son ROM y no se unifican por parecido de nombre.
+- **`pdfcEtiquetas`:** las etiquetas de lesiones idénticas (mismo nombre y fecha de inicio) son siempre únicas, con cualquier número de coincidentes («n.º 2», «n.º 3»…); ninguna coincide con la etiqueta de la procedencia general.
+- **Columnas `fecha#índice`:** el orden dentro de un mismo día es numérico (la medición 10 va después de la 2). → `tests/informes-pdf-mediciones.js`.
+
 ## Mantenimiento: cada novedad, a Informes
 Decisión del usuario (18/12/2026): cuando se añada o cambie algo en la app, hay que revisar si debe aparecer en Informes y añadirlo (o proponerlo). Lugares donde engancharlo: un dato nuevo de lesión/paciente → motor `07d` y apartado de `INFI_SEC`/`INFI_VISTA` (Individuales) o pestaña de Colectivos; un test nuevo → `TESTREG` (lo recogen Individuales y Progreso solos) y, para Colectivos/Comparativas, la lista de tests; ejercicio → apartado `ejercicio`.
 
