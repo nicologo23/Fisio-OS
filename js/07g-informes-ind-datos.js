@@ -77,12 +77,30 @@ function infiVariables(c, S) {
   return prVars(c, '', '').filter(z => z.cli).map(z => Object.assign({}, z, { p: z.p.filter(q => ids.has(q.les) && infiEnPeriodo(q.d, S.per)) })).filter(z => z.p.length);
 }
 
+// Diagnóstico de un registro de test SIN calcular nada nuevo (solo mira los datos y reutiliza dmNum / sjRes tal como están): por qué un registro puede quedarse sin resultados.
+//   null = no hay nada que decir · {t:'sin'} = no hay valores (campos vacíos, marcas sin poner, tipo «Otro»…) · {t:'error', motivo} = hay datos escritos pero no son válidos (se distingue de «sin resultados»).
+// Un valor 0 es un valor válido (no es ausencia). Se usa solo para rotular el registro en el PDF cuando no tiene variables; no entra en ningún cálculo.
+function infiTestDiag(kind, r) {
+  try {
+    if (kind == 'dinamo') {
+      const raro = v => v !== '' && v != null && dmNum(v) == null;
+      if (raro(r.izq) || raro(r.der)) return { t: 'error', motivo: 'valor de fuerza no válido' };
+      return { t: 'sin' };
+    }
+    if (kind == 'salto') {
+      if (r.fd != null && r.fa != null && r.fa <= r.fd) return { t: 'error', motivo: 'el aterrizaje no es posterior al despegue' };
+      return { t: 'sin' };
+    }
+  } catch (e) { return { t: 'error', motivo: 'no se pudo leer el registro' }; }
+  return { t: 'sin' };
+}
 // Registros de tests del paciente dentro del periodo (todos los tests del registro común TESTREG); el origen (general / vinculado) se dice en cada uno
 function infiTests(c, S) {
   const R = [];
   Object.keys(TESTREG).forEach(kind => tsLista(c, kind).forEach(r => {
     if (!r || !r.id || !lesFechaReal(r.date || '') || !infiEnPeriodo(r.date, S.per)) return;
-    R.push({ id: r.id, kind, test: TESTREG[kind].n, date: r.date, origen: tsOriTxt(c, r, ''), les: r.les || '' });
+    const lk = tsLes(c, r), d = infiTestDiag(kind, r);   // lk = lesión vinculada válida de ESTE paciente (un vínculo colgante cuenta como evaluación general)
+    R.push({ id: r.id, kind, test: TESTREG[kind].n, date: r.date, origen: tsOriTxt(c, r, ''), les: r.les || '', lid: lk ? lk.id : '', diag: d });
   }));
   return R.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || String(a.id).localeCompare(String(b.id)));
 }
@@ -168,7 +186,7 @@ function infiSecEvolucion(x) {
       p.forEach(q => (G.get(q.les) || G.set(q.les, []).get(q.les)).push(q));
       const grupos = [...G.entries()].map(([les, a]) => {
         const f = x.todas.find(y => y.id == les), i = a[0], u = a[a.length - 1];
-        return { les, lesN: f ? (f.name || 'Lesión') : '', n: a.length, inicial: { d: i.d, v: i.v }, ultimo: { d: u.d, v: u.v }, cambio: a.length > 1 ? Math.round((u.v - i.v) * 100) / 100 : null };
+        return { les, lesN: f ? (f.name || 'Lesión') : '', lesIni: f ? (f.opened || '') : '', n: a.length, inicial: { d: i.d, v: i.v }, ultimo: { d: u.d, v: u.v }, cambio: a.length > 1 ? Math.round((u.v - i.v) * 100) / 100 : null };
       });
       return { id: z.id, tipo: z.t, titulo: prTit(z), unidad: prUE(z), z, n: p.length, puntos: p.map(q => ({ d: q.d, v: q.v, les: q.les })), grupos };
     })
@@ -197,10 +215,13 @@ function infiSecTests(x) {
     registros: R.map(t => {
       const vs = [];
       V.forEach(z => z.p.forEach(q => { if (q.ent === t.id) vs.push({ variable: z.s, unidad: z.u || '', valor: q.v, protocolo: q.src || '', vid: z.id, pr: z.pr || '' }); }));
-      return { id: t.id, test: t.test, kind: t.kind, date: t.date, origen: t.origen, variables: vs };
+      // lid = id estable de la lesión vinculada ('' = evaluación general); lnom/lini = su nombre y fecha de inicio (para distinguir lesiones que se llaman igual);
+      // estado = 'ok' (con resultados) · 'sin' (sin resultados calculables) · 'error' (datos escritos pero no válidos, con su motivo). Campos solo de lectura, añadidos para el PDF.
+      const f = t.lid ? x.todas.find(y => y.id == t.lid) : null, d = vs.length ? null : (t.diag || { t: 'sin' });
+      return { id: t.id, test: t.test, kind: t.kind, date: t.date, origen: t.origen, lid: t.lid || '', lnom: f ? (f.name || 'Lesión') : '', lini: f ? (f.opened || '') : '', estado: vs.length ? 'ok' : d.t, motivo: d && d.motivo || '', variables: vs };
     }),
     // índices calculados por sesión (no son intentos individuales): una fila por índice, día y procedencia
-    indices: I.map(i => ({ id: i.id, tipo: 'indice-sesion', test: TESTREG[i.kind].n, indice: i.indice, date: i.date, valor: i.valor, unidad: i.unidad, origen: i.origen, lesion: i.grupo, fuente: i.fuente }))
+    indices: I.map(i => ({ id: i.id, tipo: 'indice-sesion', test: TESTREG[i.kind].n, indice: i.indice, date: i.date, valor: i.valor, unidad: i.unidad, origen: i.origen, lesion: i.grupo, lnom: ((x.todas.find(y => y.id == i.grupo) || {}).name) || (i.grupo ? 'Lesión' : ''), lini: ((x.todas.find(y => y.id == i.grupo) || {}).opened) || '', fuente: i.fuente }))
   };
 }
 
