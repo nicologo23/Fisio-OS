@@ -93,6 +93,7 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `05f-dinamometria.js` | Test **Dinamometría**: cálculos puros `dmN/dmRel/dmAsim`, pantalla `paDinamo`, `dmAccion`, `dmVariables` |
 | `05g-tests.js` | **Registro común de tests** (`TESTREG`: un test nuevo se da de alta UNA vez) y vínculo test ↔ lesión (`tsVariables`, `tsDeLesion`) |
 | `05h-objetivos.js` | **Objetivos terapéuticos** opcionales de una lesión: `objLista`, `objCard`, `fObjetivo`, `objAccion` |
+| `05i-mediciones.js` | **Mediciones de las anotaciones**: tipos (ROM, Fuerza, EVA, Perímetro), formato, validación y **opciones rápidas** (repetir una medición ya usada en la misma lesión): `MEAS_T`, `measVal`, `mqLista`, `mqHTML`, `mqAccion` |
 | `06-pdf.js` | `buildPDF`, `buildGroupPDF`, `pdfSave` y compartir/descargar (rutinas, planes y Gestionar grupos: **no tocar** al trabajar en los PDF de Informes) |
 | `06b-pdf-informes.js` | **PDF de Informes**: capa de presentación común (`PDFI`, `pdfiRender`), sin cálculos |
 | `06c-pdf-informes-doc.js` | **PDF de Informes**: generadores (resultados de los motores → modelo de documento por apartados) |
