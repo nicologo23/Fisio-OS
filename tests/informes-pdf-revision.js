@@ -69,6 +69,18 @@ H.run(async ({ w, d, T, errs, flush, clk, tab }) => {
     T('reparto · el espacio que sobra al final de una página se reparte (gráficas y tarjetas algo mayores, más aire entre apartados) sin añadir páginas', RP.plan && RP.na <= RP.nb);
     T('reparto · repartir espacio no cambia ningún texto ni el tamaño de letra ni provoca textos fuera de margen', RP.igual && RP.sa == RP.sb && RP.fa.length == 0);
     T('ajuste · compactar no quita ni cambia ningún texto (mismo contenido que con la densidad normal) y la letra no baja de 8 pt', AJ.igual && AJ.min >= 8);
+    // documentos de medida reutilizables (PDFI_MEDS): no acumulan instrucciones de dibujo ni contenido de informes anteriores entre generaciones
+    const MD = JSON.parse(ev('(m=>{const ini=PDFI_MEDS.slice(),nuevo=JSON.stringify(new window.jspdf.jsPDF({unit:"mm",format:"a4"}).internal.pages[1]),est=()=>PDFI_MEDS.map(d=>({n:d.getNumberOfPages(),l:d.internal.pages[1].length,limpio:JSON.stringify(d.internal.pages[1])==nuevo})),r=[];' +
+      'for(let i=0;i<5;i++){const g=pdfcGenera(m);r.push({est:est(),sep:PDFI_MEDS.indexOf(g.doc)<0,pag:g.doc.getNumberOfPages(),k:g.k,fallos:g.P.fallos.length,txt:g.P.log.map(l=>[l.t,l.p,l.x.toFixed(2),l.y.toFixed(2),l.sz].join("@")).join("|")})}' +
+      'const mismos=PDFI_MEDS.length>0&&PDFI_MEDS.every((d,i)=>d===ini[i]||!ini[i]);' +
+      // un documento de medida «sucio» (restos de otro uso: página extra y trazos en la primera) no cambia el resultado de medir y queda limpio al terminar
+      'const d0=PDFI_MEDS[0],pa=pdfiPaginas(m,1);d0.addPage();d0.text("RESTO DE OTRO INFORME",20,20);d0.setPage(1);d0.text("RESTO DE OTRO INFORME",20,30);const sucio=d0.internal.pages[1].length,pb=pdfiPaginas(m,1),despues=est()[0];' +
+      'return JSON.stringify({r,mismos,fuentes:PDFI_MEDS.every(d=>{const f=d.getFontList();return f.Inter&&f.InterSemi}),sucio,pa,pb,despues,ini:JSON.parse(nuevo).length})})(' + J(md) + ')'));
+    T('documentos de medida · tras cada una de 5 generaciones seguidas del mismo informe quedan con 1 página y con su estado inicial (sin instrucciones de dibujo acumuladas)', MD.r.length == 5 && MD.r.every(x => x.est.length > 0 && x.est.every(e => e.n == 1 && e.limpio && e.l == MD.ini)));
+    T('documentos de medida · el tamaño del contenido de la primera página no crece de una generación a la siguiente', MD.r.every(x => x.est.map(e => e.l).join() == MD.r[0].est.map(e => e.l).join()));
+    T('documentos de medida · se reutilizan los mismos documentos (con sus fuentes ya cargadas) en lugar de recrearlos', MD.mismos && MD.fuentes);
+    T('documentos de medida · un documento con restos de otro uso se vacía antes de medir: mismo número de páginas y queda limpio después', MD.sucio > MD.ini && MD.pa == MD.pb && MD.despues.n == 1 && MD.despues.limpio);
+    T('documentos de medida · el documento definitivo nunca es uno de los temporales y el resultado (densidad, páginas, textos, posiciones) es idéntico en las 5 generaciones', MD.r.every(x => x.sep && x.fallos == 0 && x.pag == MD.r[0].pag && x.k == MD.r[0].k && x.txt == MD.r[0].txt));
     T('sin errores en la consola', errs.length == 0);
   }
   // ---------------------------------------------------------------- 2. Datos de la demo (Ana García): gráficas con 2+ puntos, matrices y pantalla de exportación

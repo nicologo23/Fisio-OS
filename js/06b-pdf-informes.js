@@ -46,16 +46,26 @@ function pdfiFuentes(doc) {
 }
 const PDFI_F = { r: ['Inter', 'normal'], s: ['InterSemi', 'normal'], b: ['Inter', 'bold'] };
 
+// Deja un documento de medida como recién creado, conservando solo las fuentes ya cargadas: quita las páginas extra Y las instrucciones de dibujo de la primera
+// (deletePage no las borra; sin esto se acumularían en cada medición, con texto de informes anteriores). Su estado inicial se guarda al crearlo (pdfiDocMed).
+const PDFI_INI = new WeakMap();
+function pdfiVacia(doc) {
+  while (doc.getNumberOfPages() > 1) doc.deletePage(doc.getNumberOfPages());
+  doc.setPage(1);
+  const pg = doc.internal.pages[1], ini = PDFI_INI.get(doc);
+  if (ini) { pg.length = 0; ini.forEach(x => pg.push(x)); }
+}
+
 // ---- Constructor ----
 // m = modelo de documento. Devuelve P con el documento jsPDF, el registro del texto dibujado (P.log, para las pruebas) y los métodos de dibujo.
 // k = densidad (1 = normal; menos = más compacto: menos espacio entre bloques, gráficas y tarjetas más bajas, interlineado más ajustado; la letra de cuerpo y tablas NO se reduce).
-// o.doc = documento de medida reutilizable (ya con fuentes; se vacía de páginas extra) para no recrear fuentes en cada medición.
+// o.doc = documento de medida reutilizable (ya con fuentes; se vacía por completo antes y después de cada uso, ver pdfiVacia) para no recrear fuentes en cada medición.
 function pdfiNuevo(m, k, o) {
   const J = window.jspdf && window.jspdf.jsPDF;
   if (!J) throw new Error('nolib');
   k = k && k > 0.5 && k <= 1 ? k : 1;
   let doc = o && o.doc;
-  if (doc) { while (doc.getNumberOfPages() > 1) doc.deletePage(doc.getNumberOfPages()); doc.setPage(1); } else doc = new J({ unit: 'mm', format: 'a4', compress: true });
+  if (doc) pdfiVacia(doc); else doc = new J({ unit: 'mm', format: 'a4', compress: true });
   const C = PDFI.col, M = PDFI.M, CW = PDFI.W - 2 * M, R = PDFI.W - M;
   if (!(o && o.doc)) pdfiFuentes(doc);
   doc.setProperties({ title: pdfiLimpia(m.titulo || 'Informe'), creator: PDFI.marca, subject: pdfiLimpia(m.tipo || '') });
@@ -477,13 +487,13 @@ function pdfiNuevo(m, k, o) {
 // Usa documentos de medida reutilizables (uno por nivel de anidación, para no recrear las fuentes en cada medición).
 const PDFI_MEDS = []; let PDFI_NIV = 0;
 function pdfiDocMed(n) {
-  if (!PDFI_MEDS[n]) { const d = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: false }); pdfiFuentes(d); PDFI_MEDS[n] = d; }
+  if (!PDFI_MEDS[n]) { const d = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: false }); pdfiFuentes(d); PDFI_INI.set(d, d.internal.pages[1].slice()); PDFI_MEDS[n] = d; }
   return PDFI_MEDS[n];
 }
 function pdfiMedir(bloques, m0, k) {
   if (!bloques.length) return { pags: 1, alto: 0 };
   const n = PDFI_NIV++;
-  try { return pdfiNuevo({ tipo: (m0 && m0.tipo) || '', titulo: '', corto: (m0 && m0.corto) || '', bloques }, k, { doc: pdfiDocMed(n) }).mide(); } finally { PDFI_NIV = n; }
+  try { return pdfiNuevo({ tipo: (m0 && m0.tipo) || '', titulo: '', corto: (m0 && m0.corto) || '', bloques }, k, { doc: pdfiDocMed(n) }).mide(); } finally { pdfiVacia(pdfiDocMed(n)); PDFI_NIV = n; }
 }
 // Densidades que se prueban (de la más cómoda a la más compacta). Se elige la de MENOS páginas; a igualdad, la menos compacta.
 const PDFI_DENS = [1, 0.92, 0.84, 0.76, 0.7];
@@ -494,7 +504,7 @@ function pdfiPaginas(m, k) {
     const P = pdfiNuevo(m, k, { doc: pdfiDocMed(n) });
     P.cabecera(); P.corre(m.bloques || []); P.dibujaPend();
     return P.doc.getNumberOfPages();
-  } finally { PDFI_NIV = n; }
+  } finally { pdfiVacia(pdfiDocMed(n)); PDFI_NIV = n; }
 }
 // Sobrante de cada página (en seco, con la densidad k) → factor de reparto 0..1 por página. Solo las páginas que terminan antes de tiempo (no la última).
 function pdfiPlan(m, k) {
@@ -509,7 +519,7 @@ function pdfiPlan(m, k) {
       if (B > 6 && D > 0) { plan[q] = Math.min(1, B / D); hay = true; }
     }
     return { plan: hay ? plan : null, n: N };
-  } finally { PDFI_NIV = n; }
+  } finally { pdfiVacia(pdfiDocMed(n)); PDFI_NIV = n; }
 }
 // Dibuja un modelo y devuelve {doc, P, k}. Síncrono (todo es vectorial y local). Si m.k no se fija, elige la densidad que menos páginas necesita
 // y después reparte el espacio que sobra al final de las páginas (gráficas y tarjetas algo mayores, más aire entre apartados); si eso añadiera páginas, se descarta.
