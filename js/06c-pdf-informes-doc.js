@@ -121,46 +121,98 @@ function pdfcGrupoTest(r, v) {
   }
   return { gk: r.test || 'Test', test: r.test || 'Test', sub: '', rid: vid || v.variable, fila: v.variable };
 }
+// Etiquetas de lesión / procedencia que NUNCA dependen solo del nombre visible: se agrupa y se compara siempre por el id de la lesión; si dos lesiones DISTINTAS se llaman igual
+// se les añade su fecha de inicio (o un número si tampoco eso las distingue) para que el lector pueda diferenciarlas. items = [{id, nom, ini}] (id '' = sin lesión / evaluación general)
+// → Map id → texto (sin comillas), en el orden de aparición. `general` = texto del id ''.
+function pdfcEtiquetas(items, general) {
+  const U = [], vis = new Set(); items.forEach(i => { const id = i.id || ''; if (!vis.has(id)) { vis.add(id); U.push({ id, nom: i.nom || 'Lesión', ini: i.ini || '' }); } });
+  const cuenta = {}; U.filter(i => i.id).forEach(i => { cuenta[i.nom] = (cuenta[i.nom] || 0) + 1; });
+  const et = new Map(), usados = {};
+  U.forEach(i => {
+    if (!i.id) { et.set('', general || 'Evaluación general'); return; }
+    let t = i.nom;
+    if (cuenta[i.nom] > 1) t += i.ini ? ' (inicio ' + pdfcF(i.ini) + ')' : '';
+    if (usados[t]) t += ' (n.º ' + (usados[t] + 1) + ')';
+    usados[t] = (usados[t] || 0) + 1; et.set(i.id, t);
+  });
+  return et;
+}
 const PDFC_GRAF_TEST = { dinamo: [{ ids: ['fi', 'fd'], t: 'Fuerza izquierda y derecha (N)', det: false, zero: true }, { ids: ['as'], t: 'Asimetría (%)', det: true, zero: true }], salto: [{ ids: ['h'], t: 'Altura (cm)', det: true, zero: false }] };
 // → bloques + notas de todo el apartado de tests
+// Procedencia (evaluación general o lesión, SIEMPRE por el id de la lesión): cada tabla, gráfica y cambio longitudinal corresponde a UNA sola procedencia y a un protocolo compatible
+// (grupo = test + protocolo + procedencia); nunca se calcula una variación ni se une con una línea entre procedencias distintas. Con una sola procedencia se dice una vez al principio del apartado;
+// con varias, cada tabla lleva la suya. Los registros sin variables calculables no desaparecen: se rotulan al final («Sin resultados calculables» o, si hay datos no válidos, «Error de cálculo»).
 function pdfcTestsBloques(s, det) {
-  const grupos = new Map(), B = [], N = [], K = Object.keys(TESTREG);
-  s.registros.forEach(r => r.variables.forEach(v => {
-    const g = pdfcGrupoTest(r, v);
-    let G = grupos.get(g.gk); if (!G) { G = { gk: g.gk, test: g.test, sub: g.sub, kind: r.kind, cols: [], filas: [] }; grupos.set(g.gk, G); }
-    if (!G.cols.some(c => c.k == r.id)) G.cols.push({ k: r.id, date: r.date, origen: r.origen });
-    const nm = g.fila + '|' + (v.unidad || ''); let f = G.filas.find(x => x.nm == nm);
-    if (!f) { f = { nm, t: g.fila, u: v.unidad || '', rid: g.rid, vals: {} }; G.filas.push(f); }
-    if (typeof v.valor == 'number') f.vals[r.id] = v.valor;
-  }));
-  const origGlob = new Set(s.registros.map(r => r.origen).filter(Boolean)), variasOrig = origGlob.size > 1;   // con una sola procedencia en todo el apartado no se repite en cada tabla
-  const lista = [...grupos.values()].sort((a, b) => K.indexOf(a.kind) - K.indexOf(b.kind));
+  const grupos = new Map(), B = [], N = [], K = Object.keys(TESTREG), vacios = [], gOrd = new Map();
+  const pid = x => x.lid || '';
+  const ET = pdfcEtiquetas(s.registros.map(r => ({ id: pid(r), nom: r.lnom, ini: r.lini })).concat(s.indices.map(i => ({ id: i.lesion || '', nom: i.lnom, ini: i.lini }))), 'Evaluación general');
+  const fIni = {}; s.registros.forEach(r => { if (pid(r) && r.lini) fIni[pid(r)] = r.lini; }); s.indices.forEach(i => { if (i.lesion && i.lini) fIni[i.lesion] = i.lini; });
+  const pOrd = [...ET.keys()].sort((a, b) => (a == '' ? -1 : b == '' ? 1 : (fIni[a] || '9999').localeCompare(fIni[b] || '9999') || ET.get(a).localeCompare(ET.get(b), 'es'))), multi = pOrd.length > 1, pIdx = id => pOrd.indexOf(id);
+  const rot = id => id ? '«' + ET.get(id) + '»' : ET.get('');
+  s.registros.forEach(r => {
+    if (!r.variables.length) vacios.push(r);
+    r.variables.forEach(v => {
+      const g = pdfcGrupoTest(r, v), gk = g.gk + '\u0001' + pid(r);
+      if (!gOrd.has(g.gk)) gOrd.set(g.gk, gOrd.size);
+      let G = grupos.get(gk); if (!G) { G = { gk: g.gk, pid: pid(r), test: g.test, sub: g.sub, kind: r.kind, cols: [], filas: [] }; grupos.set(gk, G); }
+      if (!G.cols.some(c => c.k == r.id)) G.cols.push({ k: r.id, date: r.date, origen: '' });
+      const nm = g.fila + '|' + (v.unidad || ''); let f = G.filas.find(x => x.nm == nm);
+      if (!f) { f = { nm, t: g.fila, u: v.unidad || '', rid: g.rid, vals: {} }; G.filas.push(f); }
+      if (typeof v.valor == 'number') f.vals[r.id] = v.valor;   // un valor ausente no se convierte en 0; el 0 medido sí es un valor
+    });
+  });
+  const lista = [...grupos.values()].sort((a, b) => K.indexOf(a.kind) - K.indexOf(b.kind) || gOrd.get(a.gk) - gOrd.get(b.gk) || pIdx(a.pid) - pIdx(b.pid));
   let rep = false, rec = false;
+  if (!multi && pOrd.length) {   // una sola procedencia: se dice una vez (y no en cada tabla)
+    const id = pOrd[0], ini = id ? (s.registros.find(r => pid(r) == id && r.lini) || s.indices.find(i => i.lesion == id && i.lini) || {}) : {}, fi = ini.lini || '';
+    B.push({ t: 'texto', txt: id ? 'Procedencia de los resultados: vinculados a la lesión ' + rot(id) + (fi ? ', iniciada el ' + pdfcF(fi) : '') + '.' : 'Procedencia de los resultados: evaluación general (sin lesión vinculada).', sz: 9.2, col: PDFI.col.pizarra });
+  }
   lista.forEach(G => {
-    G.cols.sort((a, b) => a.date.localeCompare(b.date));
-    const M = pdfcMatriz(G, det, variasOrig); rep = rep || M.repetidos; rec = rec || M.recortada;
-    const orig = variasOrig && M.origenes.length == 1 && !/^evaluación general$/i.test(M.origenes[0]) ? M.origenes[0] : '';
+    G.cols.sort((a, b) => a.date.localeCompare(b.date) || String(a.k).localeCompare(String(b.k)));
+    const M = pdfcMatriz(G, det, false); rep = rep || M.repetidos; rec = rec || M.recortada;
     B.push({ t: 'gr', n: 2 });
-    B.push({ t: 'tit', titulo: G.gk + (orig ? '  ·  ' + orig : '') });
+    B.push({ t: 'tit', titulo: G.gk + (multi ? '  ·  ' + rot(G.pid) : '') });
     M.bloques.forEach((b, i) => { if (i == 1) B.push({ t: 'gr', n: 1 }); B.push(b); });
     (PDFC_GRAF_TEST[G.kind] || []).filter(c => det || !c.det).forEach(c => {
       const series = pdfcSeriesMatriz(G, c.ids), xs = series.flatMap(q => q.pts.map(p => p.x)), nf = new Set(xs).size;
       if (!series.length || nf < 3) return;   // con menos de tres fechas la tabla ya lo dice todo
       const x0 = Math.min(...xs), x1 = Math.max(...xs);
-      B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: c.t }, { t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 46, zero: c.zero });
+      B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: c.t + (multi ? '  ·  ' + rot(G.pid) : '') }, { t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 46, zero: c.zero });
     });
   });
-  if (s.indices.length) {
-    const G = { cols: [], filas: [] };
-    s.indices.forEach(i => {
-      const k = i.date + '|' + i.origen; if (!G.cols.some(c => c.k == k)) G.cols.push({ k, date: i.date, origen: i.origen });
-      let f = G.filas.find(x => x.t == i.indice); if (!f) { f = { t: i.indice, u: i.unidad || '', rid: i.indice, vals: {} }; G.filas.push(f); }
-      f.vals[k] = i.valor;
+  if (s.indices.length) {   // índices por sesión: una tabla por procedencia (nunca un cambio entre procedencias)
+    const por = new Map(); s.indices.forEach(i => { const id = i.lesion || ''; (por.get(id) || por.set(id, []).get(id)).push(i); });
+    [...por.keys()].sort((a, b) => pIdx(a) - pIdx(b)).forEach(id => {
+      const G = { cols: [], filas: [] };
+      por.get(id).forEach(i => {
+        if (!G.cols.some(c => c.k == i.date)) G.cols.push({ k: i.date, date: i.date, origen: '' });
+        let f = G.filas.find(x => x.t == i.indice); if (!f) { f = { t: i.indice, u: i.unidad || '', rid: i.indice, vals: {} }; G.filas.push(f); }
+        f.vals[i.date] = i.valor;
+      });
+      G.cols.sort((a, b) => a.date.localeCompare(b.date));
+      const M = pdfcMatriz(G, det, false); rep = rep || M.repetidos; rec = rec || M.recortada;
+      B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: 'Salto · Índices calculados por sesión' + (multi ? '  ·  ' + rot(id) : '') }); M.bloques.forEach(b => B.push(b));
     });
-    G.cols.sort((a, b) => a.date.localeCompare(b.date));
-    const M = pdfcMatriz(G, det, variasOrig); rep = rep || M.repetidos; rec = rec || M.recortada;
-    B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: 'Salto · Índices calculados por sesión' }); M.bloques.forEach(b => B.push(b));
   }
+  // registros seleccionados sin variables calculables: se conservan (fecha, test y procedencia) y no entran en ninguna tabla de valores, gráfica ni cambio
+  let hayErr = false;
+  if (vacios.length) {
+    let V = vacios.slice();
+    if (!det) {   // resumido: mismo criterio temporal que las tablas (primera y última fecha evaluada de cada test y procedencia, contando todos sus registros)
+      const fe = {}; s.registros.forEach(r => { const k = r.kind + '|' + pid(r); (fe[k] = fe[k] || new Set()).add(r.date); });
+      V = V.filter(r => { const f = [...fe[r.kind + '|' + pid(r)]].sort(); return r.date == f[0] || r.date == f[f.length - 1]; });
+      if (V.length < vacios.length) rec = true;
+    }
+    V.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind) || String(a.id).localeCompare(String(b.id)));
+    if (V.length) {
+      hayErr = V.some(r => r.estado == 'error');
+      const cols = [{ t: 'Fecha', w: 1.7 }, { t: 'Test', w: 2 }].concat(multi ? [{ t: 'Procedencia', w: 2.8 }] : []).concat([{ t: 'Estado', w: multi ? 4.2 : 6 }]);
+      B.push({ t: 'gr', n: 2 }, { t: 'tit', titulo: 'Registros sin resultados calculables' },
+        { t: 'tabla', cols, filas: V.map(r => [pdfcF(r.date), r.test].concat(multi ? [rot(pid(r))] : []).concat([r.estado == 'error' ? 'Error de cálculo' + (r.motivo ? ': ' + r.motivo : '') : 'Sin resultados calculables'])) });
+      N.push(pdfcNota('sinres', '', 'Estos registros se conservan con su fecha y procedencia, pero no entran en ninguna tabla de valores, gráfica ni cambio. Un valor ausente nunca se cuenta como 0.' + (hayErr ? ' «Error de cálculo» indica datos escritos pero no válidos; no es lo mismo que no tener resultados.' : '')));
+    }
+  }
+  if (multi) N.push(pdfcNota('proc', '', 'Cada tabla, gráfica y cambio corresponde a una sola procedencia (evaluación general o una lesión concreta): no se comparan resultados de procedencias distintas.'));
   if (rep) N.push(pdfcNota('intentos', '', 'Varios registros el mismo día: se muestran por separado, sin elegir uno ni promediarlos. No se calcula cambio si la primera o la última fecha tiene varios.'));
   if (rec) N.push(pdfcNota('recorte', '', 'Informe resumido: se muestran la primera y la última fecha evaluada; el detalle completo está en el informe detallado.'));
   return { B, N };
@@ -171,8 +223,8 @@ const PDFC_IND_METODO = {
   historial: ['Días acumulados: suma de los días de cada lesión (cada una es un proceso independiente; si dos coinciden en el tiempo, esos días cuentan en las dos).',
     'Días efectivos: días naturales del paciente en baja o en seguimiento; cada día cuenta una sola vez, aunque tenga varias lesiones abiertas. Los días de baja y de seguimiento pueden coincidir.'],
   resumen: ['La gravedad solo se define en lesiones con alta y fechas fiables, según los días acumulados en Baja: leve 0, mínima 1-3, ligera 4-7, moderada 8-28, severa más de 28. Las lesiones abiertas no tienen gravedad definitiva.'],
-  evolucion: ['Inicial y último son la primera y la última medición del periodo en cada lesión y variable; la variación es una resta entre ambas, sin valoración. Las variables con distinta unidad no se mezclan, y las mediciones registradas con nombres distintos se consideran variables distintas (no se unen por parecido).'],
-  tests: ['Los resultados se agrupan por test, protocolo y variable; cada columna es un registro guardado, tal como se registró, sin compararlo con otros pacientes. Con varios registros el mismo día se muestran todos. El cambio es la resta entre el primer y el último registro, y la asimetría se expresa en puntos porcentuales (pp). Los índices por sesión se calculan con el mejor salto de cada modalidad del día y dentro de cada procedencia (evaluación general o cada lesión).'],
+  evolucion: ['Inicial y último son la primera y la última medición del periodo en cada lesión y variable; la variación es una resta entre ambas, sin valoración. Las variables con distinta unidad no se mezclan, y las mediciones registradas con nombres distintos se consideran variables distintas (no se unen por parecido). Cada lesión se identifica por su registro, aunque otra se llame igual.'],
+  tests: ['Los resultados se agrupan por test, protocolo y variable; cada columna es un registro guardado, tal como se registró, sin compararlo con otros pacientes. Con varios registros el mismo día se muestran todos. El cambio es la resta entre el primer y el último registro, y la asimetría se expresa en puntos porcentuales (pp). Los índices por sesión se calculan con el mejor salto de cada modalidad del día y dentro de cada procedencia (evaluación general o cada lesión). Los cambios y las gráficas comparan solo resultados de la misma procedencia y protocolo; la lesión se identifica por su registro y no solo por su nombre. Los registros sin variables calculables se muestran aparte, sin valores inventados.'],
   ejercicio: ['Solo se muestra lo prescrito (rutinas y planes asignados). Fisio OS no registra el entrenamiento realizado, por lo que no se puede afirmar que se cumpliera.']
 };
 // Nota de duraciones: solo habla de lo que hay (las lesiones abiertas se cuentan hasta la fecha de emisión únicamente si existen)
@@ -241,13 +293,16 @@ function pdfcIndApartados(R, det) {
 
   sec('evolucion', s => {
     const B = [], unicos = [], varias = new Set(s.variables.flatMap(v => v.grupos.map(g => g.les))).size > 1;
+    // la lesión se identifica por su id; el nombre solo se muestra (con la fecha de inicio si dos lesiones distintas se llaman igual)
+    const ET = pdfcEtiquetas(s.variables.flatMap(v => v.grupos.map(g => ({ id: g.les || '', nom: g.lesN, ini: g.lesIni }))), 'Sin lesión'), lb = g => ET.get(g.les || '') || g.lesN || 'Sin lesión';
+    let repetidasEv = false;
     s.variables.forEach(v => {
       const eva = v.tipo == 'eva', u = eva ? '' : (v.z.u || ''), sg = x => (x > 0 ? '+' : x < 0 ? '−' : '') + prFn(Math.abs(x)) + (u ? ' ' + u : '');
       const multi = v.grupos.filter(g => g.n >= 2), solos = v.grupos.filter(g => g.n < 2);
       solos.forEach(g => unicos.push({ v, g }));
       if (!multi.length) return;
       const por = new Map(); v.puntos.forEach(p => { const k = p.les || ''; (por.get(k) || por.set(k, []).get(k)).push(p); });
-      const series = multi.map(g => ({ n: g.lesN || 'Sin lesión', pts: (por.get(g.les || '') || []).map(p => ({ x: pdfcDiaN(p.d), y: p.v })).filter(p => isFinite(p.x)) })).filter(q => q.pts.length >= 2);
+      const series = multi.map(g => ({ n: lb(g), pts: (por.get(g.les || '') || []).map(p => ({ x: pdfcDiaN(p.d), y: p.v })).filter(p => isFinite(p.x)) })).filter(q => q.pts.length >= 2);
       if (!series.length) return;
       const xs = series.flatMap(q => q.pts.map(p => p.x)), x0 = Math.min(...xs), x1 = Math.max(...xs);
       const gr = [{ t: 'tit', titulo: v.titulo }, Object.assign({ t: 'lineas', series, xmin: x0, xmax: x1, ticksX: pdfcTicks(x0, x1), leyenda: series.length > 1, h: 50 }, eva ? { ymin: 0, ymax: 10, ticksY: [0, 2, 4, 6, 8, 10] } : { zero: false })];
@@ -256,24 +311,31 @@ function pdfcIndApartados(R, det) {
         gr.push({ t: 'kpis', items: [{ t: 'Inicial', v: infiFmtV(v.z, g.inicial.v), s: pdfcF(g.inicial.d) }, { t: 'Último', v: infiFmtV(v.z, g.ultimo.v), s: pdfcF(g.ultimo.d) }, { t: 'Variación', v: g.cambio == null ? '—' : sg(g.cambio), s: pdfcPl(g.n, 'registro', 'registros') }], por: 3 });
       } else {
         gr.push({ t: 'tabla', cols: [{ t: 'Lesión', w: 2.6 }, { t: 'Inicial', w: 2 }, { t: 'Último', w: 2 }, { t: 'Variación', w: 1.3, a: 'r' }, { t: 'Regist.', w: 1.1, a: 'r' }],
-          filas: multi.map(g => [g.lesN || 'Sin lesión', infiFmtV(v.z, g.inicial.v) + ' · ' + pdfcF(g.inicial.d), infiFmtV(v.z, g.ultimo.v) + ' · ' + pdfcF(g.ultimo.d), g.cambio == null ? '—' : sg(g.cambio), pdfcN(g.n)]) });
+          filas: multi.map(g => [lb(g), infiFmtV(v.z, g.inicial.v) + ' · ' + pdfcF(g.inicial.d), infiFmtV(v.z, g.ultimo.v) + ' · ' + pdfcF(g.ultimo.d), g.cambio == null ? '—' : sg(g.cambio), pdfcN(g.n)]) });
       }
       B.push({ t: 'gr', n: gr.length }); gr.forEach(b => B.push(b));
       if (det && (multi.length > 1 || multi[0].n > 3)) {   // detallado: todas (con 2-3 puntos la gráfica y las tarjetas ya lo dicen todo) las mediciones, una columna por fecha (cada medición es una columna; no se promedia nada)
-        const G = { cols: [], filas: [] };
-        multi.forEach(g => { const f = { t: g.lesN || 'Sin lesión', u: '', vals: {} }; (por.get(g.les || '') || []).forEach((p, i) => { const k = p.d + '#' + i; G.cols.push({ k, date: p.d, origen: '' }); f.vals[k] = p.v; }); G.filas.push(f); });
-        G.cols.sort((a, b) => a.date.localeCompare(b.date));
-        const M = pdfcMatriz(G, true); M.bloques.forEach(b => { b.cols[0].t = multi.length > 1 ? 'Lesión' : 'Todas las mediciones' + (u ? ' (' + u + ')' : ''); b.cols = b.cols.filter(c => c.t != 'Cambio'); b.filas = b.filas.map(f => f.slice(0, b.cols.length)); B.push(b); });
+        // Una columna por fecha y por «orden dentro de la lesión»: dos lesiones con una medición cada una el mismo día comparten columna (cada valor en la fila de SU lesión);
+        // varias mediciones de la MISMA lesión el mismo día son columnas distintas (1), (2)… sin elegir ni promediar. La clave no depende del índice de la medición ni del nombre de la lesión.
+        const G = { cols: [], filas: [] }, vistas = new Set();
+        multi.forEach(g => {
+          const f = { t: lb(g), u: '', vals: {} }, orden = {};
+          (por.get(g.les || '') || []).forEach(p => { const j = orden[p.d] || 0; orden[p.d] = j + 1; const k = p.d + '#' + j; if (!vistas.has(k)) { vistas.add(k); G.cols.push({ k, date: p.d, origen: '' }); } f.vals[k] = p.v; });
+          G.filas.push(f);
+        });
+        G.cols.sort((a, b) => a.date.localeCompare(b.date) || a.k.localeCompare(b.k));
+        const M = pdfcMatriz(G, true); repetidasEv = repetidasEv || M.repetidos; M.bloques.forEach(b => { b.cols[0].t = multi.length > 1 ? 'Lesión' : 'Todas las mediciones' + (u ? ' (' + u + ')' : ''); b.cols = b.cols.filter(c => c.t != 'Cambio'); b.filas = b.filas.map(f => f.slice(0, b.cols.length)); B.push(b); });
       }
     });
     if (unicos.length) {
-      const l1 = new Set(unicos.map(x => x.g.lesN || '')).size > 1 || varias;
+      const l1 = new Set(unicos.map(x => x.g.les || '')).size > 1 || varias;
       B.push({ t: 'tit', titulo: 'Mediciones con un único registro' });
       B.push({ t: 'tabla', cols: [{ t: 'Variable', w: 3.2 }].concat(l1 ? [{ t: 'Lesión', w: 2.4 }] : []).concat([{ t: 'Valor', w: 1.4, a: 'r', b: true }, { t: 'Fecha', w: 1.4 }]),
-        filas: unicos.map(({ v, g }) => [v.titulo.replace(/\s*\([^)]*\)\s*$/, '')].concat(l1 ? [g.lesN || 'Sin lesión'] : []).concat([infiFmtV(v.z, g.inicial.v), pdfcF(g.inicial.d)])) });
+        filas: unicos.map(({ v, g }) => [v.titulo.replace(/\s*\([^)]*\)\s*$/, '')].concat(l1 ? [lb(g)] : []).concat([infiFmtV(v.z, g.inicial.v), pdfcF(g.inicial.d)])) });
     }
     const a = pdfcAp('evolucion', 'Evolución clínica', 'Dolor y mediciones', B, { clase: 'principal' });
     if (a && unicos.length) a.notas.push(pdfcNota('unico', '', 'Con un único registro no se dibuja evolución.'));
+    if (a && repetidasEv) a.notas.push(pdfcNota('mismo-dia', '', 'Varias mediciones de una misma lesión el mismo día se muestran por separado, numeradas; no se elige ni se promedia ninguna.'));
     return a;
   });
 

@@ -28,7 +28,7 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `07b-informes-base.js` | Funciones puras (solo leen `st`): `infCfg`, `infActClave`, `infActividades`, `infSeleccion`, `infVisibles`, `infFecha`, `infPeriodo`, `infPeriodoTxt`, `infAgrupa` |
 | `07d-informes-motor.js` | **Motor de estadísticas de Informes** (puro, sin HTML): `inmResultados`, `inmCalcula`, `inmLesion`, `inmPaciente`, `inmGravedad`, `inmDescr`, `inmUnion`, `inmLong`, `inmInter`, `inmMeses`, `inmIncluye`. Ver `docs/informes.md` |
 | `07e-informes-ui.js` | **Informes · componentes visuales puros** (`inuN`, `inuKpis`, `inuBars`, `inuEstados`, `inuColumnas`, `inuTabla`, `inuFold`, `inuMapa`, `inuTabs`, `inuSeg`, `inuBloque`, `inuAviso`, `inuVacio`). Ver `docs/informes.md` |
-| `07g-informes-ind-datos.js` | **Informes · Individuales, datos puros**: `INFI_SEC`, `infiSeleccion`, `infiInforme` (representación estructurada). Ver `docs/informes.md` |
+| `07g-informes-ind-datos.js` | **Informes · Individuales, datos puros**: `INFI_SEC`, `infiSeleccion`, `infiInforme` (representación estructurada), `infiTestDiag` (por qué un test no tiene resultados: sin datos / error). Ver `docs/informes.md` |
 | `07h-informes-ind-ui.js` | **Informes · Individuales, pantalla**: `infiPantalla`, `INFI_VISTA`, `infiAccion`, `infiInput` |
 | `07i-comparativas-motor.js` | **Informes · Comparativas, motor** (puro): `CMT_REG`, `cmtDatos`, `cmtCatalogo`, `cmtSel`, `cmtComparacion`, `cmtEvolucion`, `cmtOrdena`, `cmtEstad`, `cmtCambio` |
 | `07j-comparativas-ui.js` | **Informes · Comparativas, pantalla** (y pestaña Tests de Colectivos): `cmtPantalla`, `cmtColHTML`, `cmtPanelHTML`, `cmtAccion`, `cmtInput` |
