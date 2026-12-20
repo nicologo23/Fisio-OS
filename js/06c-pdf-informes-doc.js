@@ -535,4 +535,4 @@ function pdfcColModelo(hoy, opc) {
 // ---- Nombre de archivo y generación ----
 const pdfcNombre = (tipo, t) => ('Informe_' + tipo + '_' + t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') + '_' + today() + '.pdf';
 // modelo → {doc, P, blob}. Síncrono; no toca ni guarda ningún dato.
-function pdfcGenera(modelo) { const r = pdfiRender(modelo); return { doc: r.doc, P: r.P }; }
+function pdfcGenera(modelo) { const r = pdfiRender(modelo); return { doc: r.doc, P: r.P, k: r.k }; }
