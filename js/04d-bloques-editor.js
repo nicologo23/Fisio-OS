@@ -3,9 +3,9 @@
 // Acciones (data-a) y campos (data-bl) empiezan por «bl»: gestor propio `blAccion` / `blInput`; el gestor central de 11-eventos.js solo los enruta.
 // Estado de pantalla (solo en memoria, no se guarda ni se sincroniza): ejercicios desplegados, bloques plegados, menú / ajustes abiertos y destino de «Añadir ejercicio» desde la Biblioteca.
 let blAb = new WeakSet(), blPleg = new Set(), blMenu = null, blEdit = null;
-const BL_ET = { sets: 'Series', reps: 'Reps', hold: 'Segundos', rest: 'Descanso (s)', load: 'Carga' };
+const BL_ET = { sets: 'Series', reps: 'Reps', hold: 'Tiempo', dist: 'Distancia', rest: 'Descanso (s)', load: 'Carga' };
 const blCont = M => M ? (aed ? (aed.k == 'p' ? aed.draft : aed.draft.days[aed.d]) : null) : cur();   // contenedor que se está editando
-const blResIt = it => rx(it) + (it.rest !== '' && it.rest != null ? ' · desc. ' + it.rest + ' s' : '');   // «3×6 · 80 kg · desc. 60 s»
+const blResIt = it => pscLinea(it);   // «3 × 6 rep · 80 kg · 60 s descanso» (solo lo que tiene datos)
 const blSubTxt = (s, plegado) => [BL_MODOS[s.modo], s.modo == 'cir' ? s.rondas + (s.rondas == 1 ? ' ronda' : ' rondas') : '', s.resumen, plegado || !s.items.length ? s.items.length + (s.items.length == 1 ? ' ejercicio' : ' ejercicios') : ''].filter(Boolean).join(' · ');
 const blRondasTxt = (c, bk) => blPlanRondas(c, bk).map((r, k) => 'Ronda ' + (k + 1) + ': ' + r.join(' · ')).join('  |  ');
 
@@ -24,20 +24,19 @@ function blItemHTML(c, it, i, M, num) {
   const opts = '<option value="">Sin bloque</option>' + blLista(c).map((x, j) => `<option value="${esc(x.id)}"${bk === x ? ' selected' : ''}>${blLetra(j)}${x.name ? ' · ' + esc(x.name) : ''}</option>`).join('') + '<option value="__new">＋ Bloque nuevo…</option>';
   const m = M ? 1 : 0;
   return `<div class="card ${arr ? 'item ' : ''}bli${ab ? ' ab' : ''}${on ? ' sel' : ''}" data-bi="${i}" data-bm="${m}"${arr ? ` data-rit="${i}"` : ''}><div class="blit"><div role="${sel ? 'checkbox' : 'button'}" tabindex="0" class="bli-h" data-a="${sel ? 'erpick' : 'bltog'}" data-i="${i}" data-m="${m}" ${sel ? `aria-checked="${on}"` : `aria-expanded="${ab}"`}>${sel ? '<span class="erck" aria-hidden="true">' + ic('check', 16) + '</span>' : ''}<span class="bli-p">${e ? pic(e, 44) : ''}</span><span class="bli-t"><b><i class="bli-n">${esc(num)}${/^\d+$/.test(num) ? '.' : ''}</i> ${esc(e ? e.n : '(ejercicio borrado)')}</b><small class="mut">${esc(blResIt(it))}</small></span>${sel ? '' : `<span class="bli-c">${ic('chev', 16)}</span>`}</div>${arr ? `<button class="grip" data-grip="${i}" aria-label="Arrastrar para cambiar el orden" title="Arrastra para cambiar el orden">${ic('grip', 18)}</button>` : ''}</div>`
-    + (sel ? '' : `<div class="bli-b"${ab ? '' : ' hidden'}><div class="fld">${blCampoHTML(c, it, i, 'sets', M)}${blCampoHTML(c, it, i, iso ? 'hold' : 'reps', M)}${blCampoHTML(c, it, i, 'rest', M)}${blCampoHTML(c, it, i, 'load', M)}</div>`
-    + `<input class="note" placeholder="Notas (tempo, RIR, técnica…)" ${M ? 'data-ef' : 'data-f'}="note" data-i="${i}" value="${esc(it.note)}">`
+    + (sel ? '' : `<div class="bli-b"${ab ? '' : ' hidden'}>${pscCuerpoHTML(c, it, i, M)}`
     + `<div class="bli-a"><span class="ib"><button type="button" class="${k > 0 ? '' : 'off'}" data-a="${M ? 'aeup' : 'up'}" data-i="${i}" aria-label="Subir">↑</button><button type="button" class="${k < n - 1 ? '' : 'off'}" data-a="${M ? 'aedn' : 'dn'}" data-i="${i}" aria-label="Bajar">↓</button>${M ? `<button type="button" data-a="aesub" data-i="${i}" aria-label="Sustituir ejercicio" title="Sustituir por otro ejercicio de la biblioteca">${ic('edit', 16)}</button>` : ''}<button type="button" data-a="erdup" data-i="${i}" data-m="${m}" aria-label="Duplicar ejercicio" title="Duplicar ejercicio">⧉</button><button type="button" data-a="${M ? 'aerm' : 'rm'}" data-i="${i}" aria-label="Quitar">${ic('x', 16)}</button></span>`
     + `<label class="blmv">Mover a<select data-bl="mv" data-i="${i}" data-m="${m}">${opts}</select></label></div></div>`) + '</div>';
 }
 
 // ---- Bloque ----
 function blAjustesHTML(c, bk, M) {
-  const m = M ? 1 : 0, v = f => blDefine(bk, f) ? esc(bk.def[f]) : '', at = f => `data-bl="def" data-f="${f}" data-b="${esc(bk.id)}" data-m="${m}" placeholder="—"`, cir = bk.modo == 'cir';
+  const m = M ? 1 : 0, v = f => blDefine(bk, f) ? esc(bk.def[f]) : '', at = (f, ph) => `data-bl="def" data-f="${f}" data-b="${esc(bk.id)}" data-m="${m}" placeholder="${ph || '—'}"`, cir = bk.modo == 'cir';
   return `<div class="blk-set"><label class="lb">Nombre del bloque (opcional)<input data-bl="nom" data-b="${esc(bk.id)}" data-m="${m}" maxlength="60" placeholder="Activación, Fuerza…" value="${esc(bk.name || '')}"></label>`
     + `<div class="lb">Modo de trabajo</div><div class="segc"><button type="button" class="${cir ? '' : 'on'}" data-a="blmodo" data-v="sec" data-b="${esc(bk.id)}" data-m="${m}">Secuencial</button><button type="button" class="${cir ? 'on' : ''}" data-a="blmodo" data-v="cir" data-b="${esc(bk.id)}" data-m="${m}">Circuito</button></div>`
     + `<p class="mut blay">${cir ? 'Una serie de cada ejercicio y se repite por rondas (las rondas son el mayor número de series de sus ejercicios).' : 'Se hacen todas las series de un ejercicio antes de pasar al siguiente.'}</p>`
     + `<div class="lb">Valores generales <span class="mut">(opcionales; los ejercicios los heredan y cada uno puede cambiar los suyos)</span></div>`
-    + `<div class="fld"><label>${cir ? 'Series por defecto' : 'Series'}<input type="number" min="1" ${at('sets')} value="${v('sets')}"></label><label>Reps<input ${at('reps')} value="${v('reps')}"></label><label>Segundos<input type="number" min="1" ${at('hold')} value="${v('hold')}"></label><label>Descanso (s)<input type="number" min="0" ${at('rest')} value="${v('rest')}"></label><label>Carga<input ${at('load')} value="${v('load')}" placeholder="kg, RPE…"></label>`
+    + `<div class="fld"><label>${cir ? 'Series por defecto' : 'Series'}<input type="number" min="1" ${at('sets')} value="${v('sets')}"></label><label>Reps<input ${at('reps')} value="${v('reps')}"></label><label>Tiempo<input inputmode="decimal" ${at('hold', '30 o 2 min')} value="${v('hold')}"></label><label>Distancia<input inputmode="decimal" ${at('dist', '20 o 1 km')} value="${v('dist')}"></label><label>Descanso (s)<input type="number" min="0" ${at('rest')} value="${v('rest')}"></label><label>Carga<input ${at('load', '60 kg, 2 × 20 kg…')} value="${v('load')}"></label>`
     + `<label class="blrr"${cir ? '' : ' hidden'}>Descanso entre rondas (s)<input type="number" min="0" data-bl="restR" data-b="${esc(bk.id)}" data-m="${m}" placeholder="—" value="${bk.restR != null ? esc(bk.restR) : ''}"></label></div>`
     + `<label class="lb">Indicaciones del bloque<input data-bl="nota" data-b="${esc(bk.id)}" data-m="${m}" maxlength="300" placeholder="Opcional" value="${esc(bk.nota || '')}"></label><div class="row"><button type="button" class="pri" data-a="bledit" data-b="${esc(bk.id)}" data-m="${m}">Listo</button></div></div>`;
 }
@@ -64,7 +63,7 @@ function blPieHTML(c, M) {
 }
 // Lista de solo lectura (tarjetas de rutinas asignadas, plan semanal, Semana): sin bloques es EXACTAMENTE la lista de siempre
 function blLectura(c, nota) {
-  const li = (x, pre) => { const e = byId(x.it.e); return `<li>${pre ? `<span class="blnum">${esc(x.num)}</span> ` : ''}${esc(e ? e.n : '?')} <span class="mut">${esc(rx(x.it))}${nota !== false && x.it.note ? ' · ' + esc(x.it.note) : ''}</span></li>`; };
+  const li = (x, pre) => { const e = byId(x.it.e), P = pscPartes(x.it), t = [P.main, P.extra].filter(Boolean).join(' · '); return `<li>${pre ? `<span class="blnum">${esc(x.num)}</span> ` : ''}${esc(e ? e.n : '?')} <span class="mut">${esc(t)}${nota !== false && x.it.note ? (t ? ' · ' : '') + esc(x.it.note) : ''}</span>${P.series.length ? `<div class="mut psc-sl">${P.series.map(esc).join('<br>')}</div>` : ''}</li>`; };
   if (!blLista(c).length) return `<ol>${(c.items || []).map((it, i) => li({ it, num: String(i + 1) }, 0)).join('')}</ol>`;
   return blSecciones(c).map(s => s.bk
     ? `<div class="blr"><b>${esc(s.letra)}${s.nombre ? ' · ' + esc(s.nombre) : ''}</b> <span class="mut">${esc(blSubTxt(s, 0))}</span></div>${s.nota ? `<div class="mut blnota">${esc(s.nota)}</div>` : ''}${s.items.length ? `<ul class="bll">${s.items.map(x => li(x, 1)).join('')}</ul>` : ''}`
@@ -83,7 +82,7 @@ function blRefresca(M, skip) {
       const w = card.querySelector(`.blf[data-campo="${f}"]`); if (!w) return;
       const inp = w.querySelector('input'), per = blDefine(blDe(c, it), f) && blEsP(it, f), rb = w.querySelector('.blrst');
       w.classList.toggle('per', per); if (rb) rb.hidden = !per;
-      if (inp && inp !== skip && inp.value !== String(f == 'hold' ? it.hold || 30 : it[f] == null ? '' : it[f])) inp.value = f == 'hold' ? it.hold || 30 : it[f] == null ? '' : it[f];
+      if (inp && !inp.dataset.psc && inp !== skip && inp.value !== String(it[f] == null ? '' : it[f])) inp.value = it[f] == null ? '' : it[f];   // los cuadros con unidad (dosis, carga) se rellenan en 04k
     });
   });
   raiz.querySelectorAll(`.blk[data-bm="${m}"]`).forEach(card => {
@@ -98,7 +97,7 @@ function blRefresca(M, skip) {
 // Escribir en un campo de un ejercicio (rutinas y lo asignado): igual al valor del bloque = lo hereda; distinto = personalizado
 function blCampoIn(M, t) {
   const c = blCont(M), it = c && c.items[+t.dataset.i], f = M ? t.dataset.ef : t.dataset.f; if (!it) return;
-  blEdita(c, it, f, t.value); if (!M) save(); blRefresca(M, t);
+  blEdita(c, it, f, t.value); if (!M) save(); blRefresca(M, t); if (f == 'note') pscNotaIn(M, t);
 }
 
 // ---- Campos propios (data-bl): nombre, indicaciones, descanso entre rondas, valores generales y «Mover a» ----
@@ -115,7 +114,10 @@ function blInput(t, tipo) {
   }
   if (d == 'def') {   // valor general de un campo: se aplica al soltar el campo (así se puede preguntar si hay ejercicios con otro valor)
     if (tipo != 'change' || !bk) return true;
-    const f = t.dataset.f, v = t.value.trim(), n = v === '' ? 0 : blDifieren(c, bk, f, v);
+    const f = t.dataset.f; let v = t.value.trim();
+    if (v !== '' && (f == 'hold' || f == 'dist')) { const x = pscDosisCanon(v, f == 'hold' ? 't' : 'd'); if (x == null) { flash((f == 'hold' ? 'Tiempo' : 'Distancia') + ': escribe un número, p. ej. ' + (f == 'hold' ? '30 o 2 min' : '20 o 1,5 km')); render(); return true; } v = x; }
+    else if (f == 'load') v = pscCargaCanon(v);
+    const n = v === '' ? 0 : blDifieren(c, bk, f, v);
     const apl = n ? confirm(`${n} ejercicio${n == 1 ? ' tiene' : 's tienen'} un valor distinto en «${BL_ET[f]}».\n\nAceptar: aplicar «${v}» a todos.\nCancelar: cada uno conserva el suyo (quedan como personalizados).`) : false;
     const k = blFijaGeneral(c, bk, f, v, apl); if (!M) save(); blRefresca(M, t);
     if (k) flash(k + (k == 1 ? ' ejercicio conserva' : ' ejercicios conservan') + ' su valor propio'); return true;
@@ -163,7 +165,7 @@ function blAccion(a, b) {
   } else if (a == 'bladd') {   // «Añadir ejercicio» desde un bloque (o fuera de bloques): abre el selector integrado (04e) con ese destino
     sxAbre(M ? 1 : 0, id);
   } else if (a == 'blrst') {
-    const it = c.items[i]; if (it && blRestablece(c, it, b.dataset.campo)) { if (!M) save(); blRefresca(M); }
+    const it = c.items[i]; if (it && blRestablece(c, it, b.dataset.campo)) { if (!M) save(); if (M && aed) aed.pick = null; render(); }
   } else return false;
   return true;
 }

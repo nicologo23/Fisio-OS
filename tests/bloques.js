@@ -18,7 +18,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('rutina antigua: sin claves nuevas (ni blocks ni b ni p)', !('blocks' in S().routines.find(r => r.id == 'rv1')) && S().routines.find(r => r.id == 'rv1').items.every(i => !('b' in i) && !('p' in i)));
   tab('rut'); ev(`st.active='rv1'`); tab('rut');
   T('rutina sin bloques: tarjetas compactas, sin cabecera de bloque, numeradas 1. 2. 3.', d.querySelectorAll('#app .bli').length == 3 && d.querySelectorAll('#app .blk').length == 0 && /^1\./.test(d.querySelector('#app .bli .bli-t b').textContent.trim()));
-  T('rutina sin bloques: el ejercicio de isométrico muestra Segundos y no Reps; el normal al revés', !!d.querySelector('#app .bli[data-bi="2"] [data-f=hold]') && !d.querySelector('#app .bli[data-bi="2"] [data-f=reps]') && !!d.querySelector('#app .bli[data-bi="0"] [data-f=reps]') && !d.querySelector('#app .bli[data-bi="0"] [data-f=hold]'));
+  T('rutina sin bloques: el ejercicio de isométrico muestra Segundos y no Reps; el normal al revés', !!d.querySelector('#app .bli[data-bi="2"] [data-campo=hold]') && !d.querySelector('#app .bli[data-bi="2"] [data-campo=reps]') && !!d.querySelector('#app .bli[data-bi="0"] [data-campo=reps]') && !d.querySelector('#app .bli[data-bi="0"] [data-campo=hold]'));
   T('al pulsar el resumen se despliega la edición completa y se pliega otra vez', (clk('#app .bli[data-bi="0"] [data-a=bltog]'), !d.querySelector('#app .bli[data-bi="0"] .bli-b').hidden) && (clk('#app .bli[data-bi="0"] [data-a=bltog]'), d.querySelector('#app .bli[data-bi="0"] .bli-b').hidden));
   T('desplegar/plegar no cambia datos', J(S().routines.find(r => r.id == 'rv1')) == antes);
 

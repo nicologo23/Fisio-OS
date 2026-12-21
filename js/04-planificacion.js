@@ -127,7 +127,7 @@ const fmtC=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?`${+m[3]
 let wsStart='';   // fecha de inicio elegida al asignar la semana (solo en memoria; por defecto, el lunes de esta semana)
 const wsVal=()=>/^\d{4}-\d{2}-\d{2}$/.test(wsStart)?wsStart:lunesDe(today());
 const weekSnap=()=>D.map((d,i)=>{const r=st.routines.find(x=>x.id===st.week[i]);return Object.assign({day:d,name:r?r.name:''},blCopia(r||{items:[]}))});
-const exLin=(it,n)=>{const e=byId(it.e);return`${n}. ${e?e.n:'?'} — ${rx(it)}${it.rest?' · descanso '+it.rest+' s':''}${it.note?' ('+it.note+')':''}`};
+const exLin=(it,n)=>{const e=byId(it.e),L=pscLineas(it),f=L.shift()||'';return`${n}. ${e?e.n:'?'}${f?' — '+f:''}${it.note?' ('+it.note+')':''}${L.map(x=>'\n      '+x).join('')}`};
 // Texto de los ejercicios de un contenedor (rutina, plan o día): sin bloques es la lista numerada de siempre; con bloques, cada bloque con su encabezado y A1, A2…
 const exLines=c=>{if(!blLista(c).length)return(c.items||[]).map((it,i)=>exLin(it,i+1)).join('\n');
  return blSecciones(c).map(s=>s.bk?[blTitulo(s)+(s.resumen?' · '+s.resumen:'')].concat(s.nota?['   '+s.nota]:[],s.modo=='cir'&&s.rondas?['   '+blRondasTxt(c,s.bk)]:[],s.items.map(x=>'   '+exLin(x.it,x.num))).join('\n'):s.items.map(x=>exLin(x.it,x.num)).join('\n')).filter(Boolean).join('\n\n')};

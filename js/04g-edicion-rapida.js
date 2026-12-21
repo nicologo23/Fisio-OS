@@ -5,7 +5,7 @@
 // queda como personalizado y uno igual lo hereda; los valores generales del bloque y los ejercicios no seleccionados no se tocan.
 // Todos los nombres de este archivo empiezan por «er» (comprobar con grep antes de añadir otro).
 let ER = null;   // selección (solo memoria): {m, c: contenedor, sel: [ejercicios], hoja: ¿hoja de edición abierta?, v: valores escritos}
-const ER_CAMPOS = [['sets', 'Series'], ['reps', 'Repeticiones'], ['hold', 'Duración (s)'], ['rest', 'Descanso (s)'], ['load', 'Carga']];
+const ER_CAMPOS = [['sets', 'Series'], ['reps', 'Repeticiones'], ['hold', 'Tiempo'], ['dist', 'Distancia'], ['rest', 'Descanso (s)'], ['load', 'Carga']];   // PR 4: tiempo y distancia admiten unidad («2 min», «1,5 km»); la carga se normaliza («2x20kg» → «2 × 20 kg»)
 const erActivo = M => !!ER && ER.m == (M ? 1 : 0);
 const erEsta = (M, it) => erActivo(M) && ER.sel.includes(it);
 const erTxt = n => n ? n + (n == 1 ? ' seleccionado' : ' seleccionados') : 'Ninguno seleccionado';
@@ -42,7 +42,8 @@ function erVals(v) { const o = {}; ER_CAMPOS.forEach(([f]) => { const s = String
 // Devuelve el texto del primer valor no válido (o '' si todo está bien)
 function erError(vals) {
   const ent = (f, min, t) => (f in vals) && !(/^\d+$/.test(vals[f]) && +vals[f] >= min) ? t + ': escribe un número entero' + (min ? ' mayor que 0' : '') : '';
-  return ent('sets', 1, 'Series') || ent('hold', 1, 'Duración') || ent('rest', 0, 'Descanso') || '';
+  const dos = (f, mod, t, ej) => (f in vals) && pscDosisCanon(vals[f], mod) == null ? t + ': escribe un número mayor que 0, p. ej. ' + ej : '';
+  return ent('sets', 1, 'Series') || dos('hold', 't', 'Tiempo', '30 o 2 min') || dos('dist', 'd', 'Distancia', '20 o 1,5 km') || ent('rest', 0, 'Descanso') || '';
 }
 // Qué se aplicaría y a quién: [{f, etiqueta, ok:[ejercicios], no:[ejercicios incompatibles]}] solo de los campos rellenados
 function erPlan(c, items, vals) {
@@ -50,7 +51,8 @@ function erPlan(c, items, vals) {
 }
 function erAplica(c, items, vals) {
   const plan = erPlan(c, items, vals);
-  plan.forEach(p => p.ok.forEach(it => blEdita(c, it, p.f, vals[p.f])));
+  const val = f => (f == 'hold' ? pscDosisCanon(vals[f], 't') : f == 'dist' ? pscDosisCanon(vals[f], 'd') : f == 'load' ? pscCargaCanon(vals[f]) : vals[f]);   // PR 4: valor normalizado; en ejercicios con series personalizadas llega a TODAS sus series
+  plan.forEach(p => p.ok.forEach(it => blEdita(c, it, p.f, val(p.f))));
   return plan;
 }
 const erNombres = L => { const n = L.map(it => { const e = byId(it.e); return e ? e.n : '(borrado)'; }); return n.slice(0, 3).join(', ') + (n.length > 3 ? ' y ' + (n.length - 3) + ' más' : ''); };
@@ -102,7 +104,7 @@ function erHojaHTML(M) {
   if (!erActivo(M) || !ER.hoja) return '';
   const x = erBoton(), v = f => esc(ER.v[f] || ''), at = f => `data-er="${f}" placeholder="Sin cambios" value="${v(f)}"`;
   return `<div class="sxov erov" data-noswipe role="dialog" aria-modal="true" aria-label="Editar ejercicios seleccionados"><div class="sxp"><div class="sxtop"><div class="sxhd"><button type="button" class="sxcan" data-a="ercerrar" data-m="${M ? 1 : 0}">Cancelar</button><div class="sxdest"><small class="mut">Editar a la vez</small><b>${erTxt(ER.sel.length)}</b></div></div></div>`
-    + `<div class="sxbody"><div class="fld erf"><label>Series<input type="number" min="1" inputmode="numeric" ${at('sets')}></label><label>Repeticiones<input ${at('reps')}></label><label>Duración (s)<input type="number" min="1" inputmode="numeric" ${at('hold')}></label><label>Descanso (s)<input type="number" min="0" inputmode="numeric" ${at('rest')}></label><label>Carga<input ${at('load')}></label></div><div id="erinfo" class="erinfo">${erInfoHTML()}</div></div>`
+    + `<div class="sxbody"><div class="fld erf"><label>Series<input type="number" min="1" inputmode="numeric" ${at('sets')}></label><label>Repeticiones<input ${at('reps')}></label><label>Tiempo (s o min)<input inputmode="decimal" ${at('hold')}></label><label>Distancia (m o km)<input inputmode="decimal" ${at('dist')}></label><label>Descanso (s)<input type="number" min="0" inputmode="numeric" ${at('rest')}></label><label>Carga<input ${at('load')}></label></div><div id="erinfo" class="erinfo">${erInfoHTML()}</div></div>`
     + `<div class="sxfoot"><button type="button" id="erok" class="pri" data-a="erok" data-m="${M ? 1 : 0}"${x.off ? ' disabled' : ''}>${esc(x.txt)}</button></div></div></div>`;
 }
 function erInput(t) {

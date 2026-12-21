@@ -320,7 +320,7 @@ function crearNube() {
   {
     const cid = C0(P).id, pid = C0(P).plans[0].id, wid = C0(P).weeks[0].id, off = D => D.d.querySelector('[data-a=aecancel]');
     P.tab('cli'); P.clk(`#plist [data-a=selc][data-id=${cid}]`); P.clk('[data-a=ptab][data-v=ej]');
-    P.clk(`#pp-${pid} [data-a=aeedit][data-k=p]`); P.set('#aen', 'Rutina ajustada en P'); P.set('.aed [data-ef=load][data-i="0"]', '99 kg'); P.clk('[data-a=aesave]');
+    P.clk(`#pp-${pid} [data-a=aeedit][data-k=p]`); P.set('#aen', 'Rutina ajustada en P'); P.set('.aed [data-psc=cv][data-i="0"]', '99'); P.clk('[data-a=aesave]');
     P.clk(`#pw-${wid} [data-a=aeedit][data-k=w]`); P.set('#aef', '2026-12-28'); P.clk('[data-a=aesave]');
     T('editar: el plan asignado y el plan semanal quedan con los cambios en P y con su mismo id', C0(P).plans[0].id == pid && C0(P).plans[0].name == 'Rutina ajustada en P' && C0(P).weeks[0].id == wid && C0(P).weeks[0].start == '2026-12-28');
     await P.flush(); T('editar: 2 registros pendientes (el plan y el plan semanal, nada más)', pend(P) == 2);

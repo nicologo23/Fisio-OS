@@ -4,7 +4,8 @@
 //   items:   [{e,sets,reps,hold,rest,load,note, b?:idBloque, p?:[campos personalizados]}]   (lista plana; cada ejercicio guarda SIEMPRE su valor real: Progreso, Informes y PDF no cambian)
 // Todas las claves nuevas son opcionales: una rutina sin bloques es exactamente como antes. La letra del bloque (A, B…) y la numeración (A1, A2…) se CALCULAN, no se guardan.
 // Todos los nombres de este archivo empiezan por «bl» (comprobar con grep antes de añadir otro).
-const BL_CAMPOS = ['sets', 'reps', 'hold', 'rest', 'load'];     // campos que un bloque puede definir y los ejercicios heredar (la nota es siempre del ejercicio)
+const BL_CAMPOS = ['sets', 'reps', 'hold', 'dist', 'rest', 'load'];     // campos que un bloque puede definir y los ejercicios heredar (la nota es siempre del ejercicio). PR 4: «dist» = distancia (modalidad por distancia)
+const BL_SER = ['reps', 'hold', 'dist', 'load', 'rest', 'rpe', 'rir'];   // campos que puede llevar cada serie personalizada (it.ser, PR 4)
 const BL_MODOS = { sec: 'Secuencial', cir: 'Circuito' };
 const BL_NUEVO = () => ({ sets: 3, reps: '10', hold: 30, rest: 90, load: '', note: '' });   // valores de un ejercicio nuevo (los mismos que ya usaba la rutina)
 const blClon = o => JSON.parse(JSON.stringify(o));
@@ -15,10 +16,12 @@ const blDe = (c, it) => (it ? blPorId(c, it.b) : null);           // bloque del 
 const blDefine = (bk, f) => !!bk && !!bk.def && Object.prototype.hasOwnProperty.call(bk.def, f);   // «definido» ≠ «vacío»: un descanso de 0 s SÍ es un valor definido
 const blIgual = (a, b) => String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
 const blIso = it => { const e = typeof byId == 'function' ? byId(it.e) : null; return !!(e && isoOf(e)); };
-const blCompat = (it, f) => f == 'reps' ? !blIso(it) : f == 'hold' ? blIso(it) : true;   // repeticiones solo en ejercicios por repeticiones y segundos solo en isométricos: nunca se sustituye uno por otro
+const blCompat = (it, f) => f == 'reps' ? pscMod(it) == 'rep' : f == 'hold' ? pscMod(it) == 't' : f == 'dist' ? pscMod(it) == 'd' : true;   // PR 4: cada ejercicio se prescribe por repeticiones, tiempo o distancia (por defecto: tiempo si es isométrico, si no repeticiones); cada valor general solo llega a los ejercicios de su modalidad y nunca se sustituye uno por otro
 const blEsP = (it, f) => Array.isArray(it.p) && it.p.includes(f);
 const blSigue = (c, it, f) => { const bk = blDe(c, it); return blDefine(bk, f) && blCompat(it, f) && !blEsP(it, f); };   // ¿este campo del ejercicio sigue al valor general de su bloque?
 const blEfectivo = (c, it) => { const o = {}; BL_CAMPOS.forEach(f => { o[f] = blSigue(c, it, f) ? blDe(c, it).def[f] : it[f]; }); return o; };
+// Escribir un campo de un ejercicio. Si tiene series personalizadas, el valor llega a TODAS sus series (los campos del ejercicio son la referencia de la primera)
+const blEscribe = (it, f, v) => { it[f] = v; if (Array.isArray(it.ser) && BL_SER.includes(f)) it.ser.forEach(s => { s[f] = v; }); };
 const blPon = (it, f, on) => { const p = (Array.isArray(it.p) ? it.p : []).filter(x => x != f); if (on) p.push(f); if (p.length) it.p = BL_CAMPOS.filter(x => p.includes(x)); else delete it.p; };
 
 // ---- Estructura: grupos, orden y numeración ----
@@ -57,7 +60,8 @@ function blResumenDef(bk) {
   const d = (bk && bk.def) || {}, P = [];
   if (blDefine(bk, 'sets') && String(d.sets) !== '') P.push(d.sets + (bk.modo == 'cir' ? ' series por defecto' : ' series'));   // en circuito NO es el nº de rondas: las rondas reales son el mayor nº de series de los ejercicios (blRondas) y se muestran aparte
   if (blDefine(bk, 'reps') && String(d.reps) !== '') P.push(d.reps + ' reps');
-  if (blDefine(bk, 'hold') && String(d.hold) !== '') P.push(d.hold + ' s');
+  if (blDefine(bk, 'hold') && String(d.hold) !== '') P.push(pscDosisTxt(d.hold, 't'));
+  if (blDefine(bk, 'dist') && String(d.dist) !== '') P.push(pscDosisTxt(d.dist, 'd'));
   if (blDefine(bk, 'load') && String(d.load).trim() !== '') P.push(String(d.load).trim());
   if (blDefine(bk, 'rest') && String(d.rest) !== '') P.push('descanso ' + d.rest + ' s');
   if (bk && bk.modo == 'cir' && bk.restR != null && String(bk.restR) !== '') P.push('entre rondas ' + bk.restR + ' s');
@@ -93,11 +97,13 @@ function blNormaliza(c) {
     if (ok.length != c.blocks.length) c.blocks = ok;
     c.blocks.forEach(bk => { if (bk.modo != 'sec' && bk.modo != 'cir') { bk.modo = 'sec'; ch = true; } if (!bk.def || typeof bk.def != 'object') { bk.def = {}; ch = true; } });
   }
+  c.items.forEach(it => { if (it && pscNormalizaSer(it)) ch = true; });   // series personalizadas: lista válida y «sets» = nº de series
   if (blLista(c).length) {
     if (!blOrdenOk(c)) { const o = []; blGrupos(c).forEach(g => g.idx.forEach(i => o.push(c.items[i]))); c.items.splice(0, c.items.length, ...o); ch = true; }
     c.items.forEach(it => {
       const bk = blDe(c, it); if (!bk) return;
-      BL_CAMPOS.forEach(f => { if (blDefine(bk, f) && blCompat(it, f) && !blEsP(it, f) && !blIgual(it[f], bk.def[f])) { blPon(it, f, true); ch = true; } });
+      BL_CAMPOS.forEach(f => { if (blDefine(bk, f) && blCompat(it, f) && !blEsP(it, f) && (!blIgual(it[f], bk.def[f]) || (Array.isArray(it.ser) && BL_SER.includes(f) && it.ser.some(x => !blIgual(x[f], bk.def[f]))))) { blPon(it, f, true); ch = true; } });
+      if (Array.isArray(it.ser) && it.ser.length && blDefine(bk, 'sets') && !blEsP(it, 'sets')) { blPon(it, 'sets', true); ch = true; }
       if (it.p && (!Array.isArray(it.p) || it.p.some(f => !BL_CAMPOS.includes(f)) || !it.p.length)) { blPon(it, '', false); ch = true; }
     });
   }
@@ -169,9 +175,10 @@ function blFijaGeneral(c, bk, f, valor, aplicar) {
   }
   const antes = blDefine(bk, f); if (!bk.def) bk.def = {}; bk.def[f] = valor; let conserva = 0;
   miembros.forEach(it => {
+    if (f == 'sets' && Array.isArray(it.ser) && it.ser.length) { blPon(it, f, true); if (!blIgual(it[f], valor)) conserva++; return; }   // PR 4: con series personalizadas el nº de series lo marcan las series (nunca lo cambia el valor general)
     if (blIgual(it[f], valor)) return;   // coincide: si estaba personalizado SIGUE personalizado (solo vuelve a heredar con «restablecer» o «aplicar a todos»); si heredaba, sigue heredando
-    if (antes) { if (!blEsP(it, f)) it[f] = valor; else conserva++; }
-    else if (aplicar) { it[f] = valor; blPon(it, f, false); }
+    if (antes) { if (!blEsP(it, f)) blEscribe(it, f, valor); else conserva++; }
+    else if (aplicar) { blEscribe(it, f, valor); blPon(it, f, false); }
     else { blPon(it, f, true); conserva++; }
   });
   return conserva;
@@ -180,9 +187,13 @@ function blFijaGeneral(c, bk, f, valor, aplicar) {
 const blDifieren = (c, bk, f, valor) => blDefine(bk, f) ? 0 : c.items.filter(it => it.b === bk.id && blCompat(it, f) && !blIgual(it[f], valor)).length;
 // Escribir un campo de un ejercicio: si está en un bloque que lo define, igual al general = hereda; distinto = personalizado
 function blEdita(c, it, f, v) {
-  it[f] = v; const bk = blDe(c, it);
+  const bk = blDe(c, it);
+  if (f == 'sets' && Array.isArray(it.ser) && it.ser.length) {   // con series personalizadas: cambiar el nº de series añade copias de la última o recorta; sigue siendo propio del ejercicio
+    if (+v >= 1) pscAjustaN(it, +v); if (blDefine(bk, 'sets')) blPon(it, 'sets', true); return;
+  }
+  blEscribe(it, f, v);
   if (BL_CAMPOS.includes(f) && blDefine(bk, f) && blCompat(it, f)) blPon(it, f, !blIgual(v, bk.def[f]));
 }
-function blRestablece(c, it, f) { const bk = blDe(c, it); if (!blDefine(bk, f)) return false; it[f] = bk.def[f]; blPon(it, f, false); return true; }
+function blRestablece(c, it, f) { const bk = blDe(c, it); if (!blDefine(bk, f) || (f == 'sets' && Array.isArray(it.ser) && it.ser.length)) return false; blEscribe(it, f, bk.def[f]); blPon(it, f, false); return true; }
 // Aplicar los valores generales a TODOS los ejercicios del bloque (los personalizados también se igualan)
-function blAplicaTodos(c, bk) { c.items.forEach(it => { if (it.b !== bk.id) return; BL_CAMPOS.forEach(f => { if (blDefine(bk, f) && blCompat(it, f)) { it[f] = bk.def[f]; } }); delete it.p; }); }
+function blAplicaTodos(c, bk) { c.items.forEach(it => { if (it.b !== bk.id) return; const ser = Array.isArray(it.ser) && it.ser.length; BL_CAMPOS.forEach(f => { if (blDefine(bk, f) && blCompat(it, f)) { if (f == 'sets' && ser) { if (+bk.def.sets >= 1) pscAjustaN(it, +bk.def.sets); } else blEscribe(it, f, bk.def[f]); } }); delete it.p; if (ser && blDefine(bk, 'sets')) blPon(it, 'sets', true); }); }

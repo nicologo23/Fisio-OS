@@ -131,12 +131,12 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   // Aplicar: solo los campos rellenados, solo ejercicios compatibles
   clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="0"] .bli-h'); clk('#app [data-a=erbk][data-b="bea"]');
   clk('#eredit');
-  T('«Editar» abre la hoja con el nombre de los campos y el número de ejercicios', !!d.querySelector('.erov') && /4 seleccionados/.test(d.querySelector('.erov').textContent) && ['Series', 'Repeticiones', 'Duración', 'Descanso', 'Carga'].every(t => d.querySelector('.erov').textContent.includes(t)) && d.querySelector('.erov').hasAttribute('data-noswipe'));
+  T('«Editar» abre la hoja con el nombre de los campos y el número de ejercicios', !!d.querySelector('.erov') && /4 seleccionados/.test(d.querySelector('.erov').textContent) && ['Series', 'Repeticiones', 'Tiempo', 'Descanso', 'Carga'].every(t => d.querySelector('.erov').textContent.includes(t)) && d.querySelector('.erov').hasAttribute('data-noswipe'));
   T('sin rellenar nada no se puede aplicar (un campo vacío no es una orden de sobrescribir)', d.getElementById('erok').disabled && /Los vacíos no se tocan/.test(d.getElementById('erinfo').textContent));
   set('[data-er=rest]', '   '); T('un campo con solo espacios cuenta como vacío', d.getElementById('erok').disabled);
   set('[data-er=sets]', '0'); T('un valor no válido se avisa y no se puede aplicar', d.getElementById('erok').disabled && /Series: escribe un número entero mayor que 0/.test(d.getElementById('erinfo').textContent));
   set('[data-er=sets]', '5'); set('[data-er=reps]', '12'); set('[data-er=hold]', '45'); set('[data-er=load]', '10 kg');
-  T('antes de aplicar se informa de a cuántos ejercicios llega cada campo y de los que no se aplica', /Series → 5 · 4 de 4/.test(d.getElementById('erinfo').textContent) && /Repeticiones → 12 · 3 de 4/.test(d.getElementById('erinfo').textContent) && /Duración \(s\) → 45 · 1 de 4/.test(d.getElementById('erinfo').textContent) && /no se aplica a/.test(d.getElementById('erinfo').textContent) && /Aplicar a 4 ejercicios/.test(d.getElementById('erok').textContent) && !d.getElementById('erok').disabled);
+  T('antes de aplicar se informa de a cuántos ejercicios llega cada campo y de los que no se aplica', /Series → 5 · 4 de 4/.test(d.getElementById('erinfo').textContent) && /Repeticiones → 12 · 3 de 4/.test(d.getElementById('erinfo').textContent) && /Tiempo → 45 · 1 de 4/.test(d.getElementById('erinfo').textContent) && /no se aplica a/.test(d.getElementById('erinfo').textContent) && /Aplicar a 4 ejercicios/.test(d.getElementById('erok').textContent) && !d.getElementById('erok').disabled);
   ev('render()'); T('un render completo conserva lo escrito en la hoja y el botón', d.querySelector('[data-er=sets]').value == '5' && !d.getElementById('erok').disabled && /Aplicar a 4 ejercicios/.test(d.getElementById('erok').textContent));
   const antes = rut(); clk('#erok'); const y = its();
   T('series y carga se aplican a todos los seleccionados; repeticiones solo a los de repeticiones; duración solo al isométrico', y.slice(0, 4).every(i => i.sets == '5' && i.load == '10 kg') && [y[0], y[1], y[2]].every(i => i.reps == '12') && y[3].reps == antes.items[3].reps && y[3].hold == '45' && [y[0], y[1], y[2]].every((i, k) => i.hold == antes.items[k].hold));
@@ -144,7 +144,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('los ejercicios NO seleccionados no cambian', J(y.slice(4)) == J(antes.items.slice(4)));
   T('los valores generales del bloque no se modifican de forma implícita', J(rut().blocks) == J(antes.blocks));
   T('herencia: lo que difiere del valor general queda como personalizado y las personalizaciones anteriores de otros campos se mantienen', J(y[1].p) == J(['sets', 'reps']) && J(y[2].p) == J(['sets', 'reps']) && !('p' in y[0]) && J(y[3].p) == J(['sets']) && !y[1].p.includes('load'));
-  T('se informa discretamente de lo que no se aplicó a algunos ejercicios', /Aplicado a 4 ejercicios/.test(msg()) && /Repeticiones no se aplicó a 1/.test(msg()) && /Duración \(s\) no se aplicó a 3/.test(msg()));
+  T('se informa discretamente de lo que no se aplicó a algunos ejercicios', /Aplicado a 4 ejercicios/.test(msg()) && /Repeticiones no se aplicó a 1/.test(msg()) && /Tiempo no se aplicó a 3/.test(msg()));
   T('tras aplicar se sale del modo y el resumen refleja los nuevos valores (series efectivas)', !d.querySelector('.erbar') && ev('ER') === null && /6 ejercicios · 2 bloques · 25 series/.test(d.getElementById('rsmt').textContent));
   // Un valor igual al general vuelve a heredar
   clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="2"] .bli-h'); clk('#eredit'); set('[data-er=sets]', '3'); set('[data-er=reps]', '10'); clk('#erok');

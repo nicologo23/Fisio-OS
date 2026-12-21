@@ -20,6 +20,7 @@ const PR_N='(\\d+(?:[.,]\\d{1,2})?)',PR_CARGAS=[
  [new RegExp('^'+PR_N+'$'),'']];
 function prCarga(s){const raw=s==null?'':String(s),t=raw.toLowerCase().replace(/ /g,' ').replace(/\s+/g,' ').trim();
  if(!t)return{ok:false,raw};
+ {const m=/^(\d+) ?× ?(\d+(?:[.,]\d+)?) ?kg$/.exec(t);if(m)return{ok:true,v:+m[1]*parseFloat(m[2].replace(',','.')),u:'kg',raw}}   // PR 4: «2 × 20 kg» = 2 implementos de 20 kg → carga externa TOTAL 40 kg (no se multiplica por series ni repeticiones)
  for(const[re,u]of PR_CARGAS){const m=re.exec(t);if(!m)continue;const v=parseFloat((m[1]!==undefined?m[1]:m[2]).replace(',','.'));
   if((u=='RPE'||u=='RIR')&&v>10)return{ok:false,raw};   // fuera de la escala 0–10: no es fiable
   return{ok:true,v,u,raw}}
@@ -52,9 +53,13 @@ function prVars(c,les,ori){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==l
  Object.entries(ms).forEach(([key,q])=>{const eva=q.k=='EVA';add('m:'+key,eva?'eva':q.k=='Fuerza'?'fuerza':q.k=='Perímetro'?'perim':'rom',q.l+(q.s?' '+q.s:''),eva&&(q.u==''||q.u=='/10')?'':q.u,q.p.sort(ord),eva&&(q.u==''||q.u=='/10')?[0,10]:null,{cli:1})});
  // Cargas escritas en rutinas y planes: datos generales del paciente (no van ligados a una lesión). Con una lesión elegida, solo las de su periodo.
  const per=sel?prPeriodo(sel):null,dentro=d=>!per||(d>=per[0]&&d<=per[1]),car={},exc=[];let o=0,ded=0;
- const ad=(d,it,src,dd)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;const r=prCarga(it.load);
-  if(!r.ok){if(String(it.load==null?'':it.load).trim())exc.push({d,e:it.e,raw:String(it.load),src});return}
-  const k=it.e+'|'+(r.u||'sin'),q=car[k]||(car[k]={e:it.e,u:r.u,p:[]});q.p.push({d,v:r.v,n:o++,raw:r.raw,src,ded:!!dd})};
+ // PR 4: indicador principal = la carga MÁXIMA prescrita del ejercicio en cada sesión (analiza todas las series; unidades separadas). El punto lleva la dosis de las series con esa carga (det) para el detalle («70 kg × 6 rep»).
+ const ad=(d,it,src,dd)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;
+  const S=pscSeries(it);if(!S.length)S.push({dosis:it[pscCf(it)],load:it.load});const G={},vistos=new Set();
+  S.forEach(s=>{const raw=String(s.load==null?'':s.load).trim();if(!raw)return;const r=prCarga(raw);
+   if(!r.ok){if(!vistos.has(raw)){vistos.add(raw);exc.push({d,e:it.e,raw,src})}return}
+   const u=r.u||'sin',g=G[u];if(!g||r.v>g.v)G[u]={v:r.v,u:r.u,raw:r.raw,dos:[]};if(r.v===G[u].v)G[u].dos.push(s.dosis)});
+  Object.keys(G).forEach(u=>{const g=G[u],k=it.e+'|'+u,q=car[k]||(car[k]={e:it.e,u:g.u,p:[]});q.p.push({d,v:g.v,n:o++,raw:g.raw,det:pscDetDosis(it,g.dos),src,ded:!!dd})})};
  (c.plans||[]).forEach(p=>(p.items||[]).forEach(it=>ad(p.date,it,'Rutina «'+p.name+'»')));
  (c.weeks||[]).forEach(w=>{const ini=wkInicio(w);(w.days||[]).forEach((dy,i)=>(dy.items||[]).forEach(it=>ad(wkDia(w,i),it,'Plan «'+w.name+'» · '+(dy.day||D[i])+(dy.name?' ('+dy.name+')':''),ini.ded)))});
  // Los tests son resultados propios del paciente: se filtran por procedencia (general / vinculado a la lesión / sin vincular en su periodo), sin afirmar que los del periodo sean de su tratamiento
@@ -105,7 +110,7 @@ function prPuntos(V,c,xid,v){const R={pts:[],omit:0,prompt:''};if(!v)return R;le
  base.forEach(q=>q.gi=G.indexOf(q.g));R.G=G;R.pts=base;return R}
 function prNice(lo,hi,n){if(!(hi>lo))hi=lo+1;const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p,a=Math.floor(lo/s+1e-9)*s,b=Math.ceil(hi/s-1e-9)*s,t=[];for(let v=a;v<=b+s/1e6;v+=s)t.push(+v.toFixed(6));return{a,b,t}}
 const prTip=(c,V,q,vy,xid)=>{const vx=V.find(z=>z.id==xid),xt=xid=='fecha'?prFecha(q.x*864e5):xid=='dias'?'día '+prFn(q.x):vx?prVal(vx,q.x):'';
- return`${prNombre(vy)}: ${vy.s}: ${prVal(vy,q.y)} · ${xt}${q.g?(q.us?(q.o>1?' · registro '+q.o:''):' · '+q.g):''}${(vy.car||vy.sj||vy.dn)&&q.src?' · '+q.src:''}${vy.car&&q.raw!==undefined?' · texto «'+q.raw+'»':''}`};
+ return`${prNombre(vy)}: ${vy.s}: ${prVal(vy,q.y)}${vy.car&&q.det?' × '+q.det:''} · ${xt}${q.g?(q.us?(q.o>1?' · registro '+q.o:''):' · '+q.g):''}${(vy.car||vy.sj||vy.dn)&&q.src?' · '+q.src:''}${vy.car&&q.raw!==undefined?' · texto «'+q.raw+'»':''}`};
 // Marcadores distintos por serie (círculo, cuadrado, triángulo, rombo) para no depender solo del color
 const prMark=(i,x,y,col,tt)=>{const s=i%4,a=`class="prm" fill="${col}" stroke="var(--card)" stroke-width="1.5"`;
  return s==0?`<circle ${a} cx="${x}" cy="${y}" r="4.8"><title>${tt}</title></circle>`:s==1?`<rect ${a} x="${+x-4.2}" y="${+y-4.2}" width="8.4" height="8.4" rx="1.5"><title>${tt}</title></rect>`:s==2?`<path ${a} d="M${x} ${+y-5.6}L${+x+5.2} ${+y+4}H${+x-5.2}Z"><title>${tt}</title></path>`:`<path ${a} d="M${x} ${+y-6}L${+x+5.4} ${y}L${x} ${+y+6}L${+x-5.4} ${y}Z"><title>${tt}</title></path>`};
@@ -130,7 +135,7 @@ function prSVG(c,V,P){const vy=V.find(z=>z.id==prg.d),bar=prg.t=='bar',xid=prIdX
 const prXTit=(vx,xid)=>xid=='fecha'?'Fecha':xid=='dias'?'Días desde el inicio de la lesión (días)':vx?prTit(vx):'';
 // Tabla con todos los valores dibujados (para poder comprobarlos), con unidades y origen
 function prTabla(c,V,P){const vy=V.find(z=>z.id==prg.d),xid=prIdX(),p=P.pts.slice().sort((a,b)=>a.x-b.x||a.gi-b.gi),vx=V.find(z=>z.id==xid),fx=q=>xid=='fecha'?prFecha(q.x*864e5):xid=='dias'?prFn(q.x):prVal(vx,q.x);
- return`<table class="prtb"><thead><tr><th>${esc(prXTit(vx,xid))}</th><th>${esc(vy.car?'Carga registrada — '+vy.s+' ('+prUE(vy)+')':prTit(vy))}</th><th>Origen</th></tr></thead><tbody>${p.map(q=>`<tr><td>${esc(fx(q))}</td><td>${/^dm:.*\|as$/.test(String(vy.id))?dmAsimHTML(q.y,vy.id.slice(3,-3)):esc(prVal(vy,q.y))}</td><td>${esc([q.us?(q.o>1?'Registro '+q.o:''):q.g,q.src,vy.car&&q.raw!==undefined?'texto «'+q.raw+'»':''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`}
+ return`<table class="prtb"><thead><tr><th>${esc(prXTit(vx,xid))}</th><th>${esc(vy.car?'Carga registrada — '+vy.s+' ('+prUE(vy)+')':prTit(vy))}</th><th>Origen</th></tr></thead><tbody>${p.map(q=>`<tr><td>${esc(fx(q))}</td><td>${/^dm:.*\|as$/.test(String(vy.id))?dmAsimHTML(q.y,vy.id.slice(3,-3)):esc(prVal(vy,q.y)+(vy.car&&q.det?' × '+q.det:''))}</td><td>${esc([q.us?(q.o>1?'Registro '+q.o:''):q.g,q.src,vy.car&&q.raw!==undefined?'texto «'+q.raw+'»':''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`}
 function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
  const cas=prCasos(c);if(prg.les&&!cas.some(x=>x.id==prg.les))prg.les='';
  const TODO=prVars(c,'');
