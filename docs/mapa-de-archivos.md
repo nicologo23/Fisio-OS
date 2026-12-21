@@ -12,6 +12,8 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `03-biblioteca.js` | Filtros, editor de ejercicio, `lib()`, `list()`, tarjeta `card` |
 | `03b-dibujo.js` | **Editor de dibujo propio** (vista lateral y frontal): `dz` (estado en memoria), `dzAbre`, `dzJ`/`dzJF` (geometría igual que `frame()`/`frameF()`), `pzNormF`, `dzEsc` (cadera en la escena), objetos `pzo`, `pzIK` (cinemática inversa de dos huesos), `dzMover`, `dzEnlaza` (pointer events y botones `data-z`), `pzNorm`. Ver «Editor de dibujo propio» |
 | `04-planificacion.js` | Pacientes (`cli`), rutinas (`rut`, arrastrando el bloque o el asa para reordenar ejercicios), semana (`sem`), `addToR` |
+| `03c-favoritos.js` | Favoritos (PR 2): `st.fav` + registros `favorito`; ver `docs/ejercicio-diseno.md` §13 |
+| `04e-selector.js` | Selector integrado (PR 2): `SX`, `sxAbre`, `sxPanel`, `sxAccion`, `sxInput`, `sxValida`, `exUsos(cid)` (recientes calculados) |
 | `04c-bloques.js` | Lógica de bloques (PR 1 de «Ejercicio»): ver `docs/ejercicio-diseno.md` §4. Funciones `bl…` puras; `blCopia` es el único camino para copiar ejercicios entre rutina / plan / día |
 | `04d-bloques-editor.js` | Editor compacto de ejercicios y bloques: `blEditorHTML(c,M)` (M=0 rutinas, M=1 borrador de lo asignado), `blPieHTML`, `blLectura`, `blAccion`, `blInput`, `blCampoIn`, `blRefresca` |
 | `04b-edicion.js` | **Edición de rutinas y planes semanales ya asignados** (pestaña Ejercicio de la ficha): `aed` (borrador en memoria), `aeHTML` (editor), `aeAccion` (acciones `data-a="ae…"`), `aeInput`. Reutiliza `itemEd` (04) |

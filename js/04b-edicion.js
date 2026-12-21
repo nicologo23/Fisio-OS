@@ -17,8 +17,8 @@ function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d
  const dias=w?`<div class="segc aedays" role="tablist" aria-label="Días del plan semanal">${D.map((n,i)=>`<button role="tab" aria-selected="${aed.d==i}" data-a="aeday" data-d="${i}" class="${aed.d==i?'on':''}${d.days[i].name||d.days[i].items.length?' has':''}" title="${esc(n+(d.days[i].name?': '+d.days[i].name:': descanso'))}">${n.slice(0,3)}</button>`).join('')}</div>
 <div class="aeday"><div class="aedh"><b>${D[aed.d]}${fd?' · '+esc(fmtC(fd)):''}</b><button type="button" data-a="aerest">Marcar como descanso</button></div><label class="lb">Rutina de este día<input id="aedn" value="${esc(dy.name)}" placeholder="Descanso (sin nombre)"></label></div>`:'';
  const lista=(its.length||blLista(aeCont()).length?blEditorHTML(aeCont(),1):'')||`<p class="mut aenote">${w&&!dy.name?'Día de descanso. Añade un ejercicio para convertirlo en día de entrenamiento.':'Sin ejercicios.'}</p>`;
- const pk=aed.pick?`<div class="card aepick"><b>${aed.pick.mode=='sub'?'Sustituir «'+esc((byId(its[aed.pick.i].e)||{n:'ejercicio'}).n)+'» por…':'Añadir ejercicio de la biblioteca'}</b><input id="aeq" type="search" placeholder="Buscar ejercicio…" autocomplete="off" value="${esc(aed.pick.q)}"><div id="aeres" class="aeres">${aeRes()}</div><div class="row"><button type="button" data-a="aepx">Cerrar buscador</button></div></div>`:'';
- return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
+ const pk=aed.pick?`<div class="card aepick"><b>Sustituir «${esc((byId(its[aed.pick.i].e)||{n:'ejercicio'}).n)}» por…</b><input id="aeq" type="search" placeholder="Buscar ejercicio…" autocomplete="off" value="${esc(aed.pick.q)}"><div id="aeres" class="aeres">${aeRes()}</div><div class="row"><button type="button" data-a="aepx">Cerrar buscador</button></div></div>`:'';
+ return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}${sxPanel(1)}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
 // Acciones (todas empiezan por «ae»). Devuelve true si la acción era de este archivo.
 function aeAccion(a,b){const i=+b.dataset.i;
  if(a=='aeedit'){const c=cc(),o=b.dataset.k=='p'?(c.plans||[])[i]:cw(c)[i];if(!o)return true;
@@ -30,12 +30,11 @@ function aeAccion(a,b){const i=+b.dataset.i;
  else if(a=='aeup'){if(blPaso(aeCont(),i,-1)){aed.pick=null;render()}}
  else if(a=='aedn'){if(blPaso(aeCont(),i,1)){aed.pick=null;render()}}
  else if(a=='aerm'){aeItems().splice(i,1);aed.pick=null;render()}
- else if(a=='aeadd'){aed.pick={mode:'add',i:0,q:'',b:''};render();const q=$('#aeq');if(q)q.focus()}
+ else if(a=='aeadd'){sxAbre(1,'')}   // selector integrado (04e): varios ejercicios a la vez; la sustitución individual (aesub) sigue con su buscador
  else if(a=='aesub'){aed.pick={mode:'sub',i,q:''};render();const q=$('#aeq');if(q)q.focus()}
  else if(a=='aepx'){aed.pick=null;render()}
  else if(a=='aepick'){const L=aeItems(),id=b.dataset.id;
-  if(aed.pick.mode=='sub'&&L[aed.pick.i])L[aed.pick.i].e=id;
-  else{blAnade(aeCont(),id,aed.pick.b||'');if(aed.k=='w'&&!aed.draft.days[aed.d].name)aed.draft.days[aed.d].name='Sesión'}
+  if(aed.pick&&aed.pick.mode=='sub'&&L[aed.pick.i])L[aed.pick.i].e=id;
   aed.pick=null;render()}
  else if(a=='aerest'){const dy=aed.draft.days[aed.d];dy.name='';dy.items=[];delete dy.blocks;aed.pick=null;render()}
  else if(a=='aecancel'){if(aeSucio()&&!confirm('Se perderán los cambios sin guardar. ¿Cancelar la edición?'))return true;aed=null;render()}

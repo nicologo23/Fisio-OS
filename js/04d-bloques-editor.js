@@ -2,12 +2,10 @@
 // Lo usan «Rutinas» (modo M=0, se guarda al escribir) y «Editar» de lo asignado (modo M=1, trabaja sobre el BORRADOR de 04b-edicion.js y solo «Guardar cambios» lo guarda).
 // Acciones (data-a) y campos (data-bl) empiezan por «bl»: gestor propio `blAccion` / `blInput`; el gestor central de 11-eventos.js solo los enruta.
 // Estado de pantalla (solo en memoria, no se guarda ni se sincroniza): ejercicios desplegados, bloques plegados, menú / ajustes abiertos y destino de «Añadir ejercicio» desde la Biblioteca.
-let blAb = new WeakSet(), blPleg = new Set(), blMenu = null, blEdit = null, blDest = null;
+let blAb = new WeakSet(), blPleg = new Set(), blMenu = null, blEdit = null;
 const BL_ET = { sets: 'Series', reps: 'Reps', hold: 'Segundos', rest: 'Descanso (s)', load: 'Carga' };
 const blCont = M => M ? (aed ? (aed.k == 'p' ? aed.draft : aed.draft.days[aed.d]) : null) : cur();   // contenedor que se está editando
 const blResIt = it => rx(it) + (it.rest !== '' && it.rest != null ? ' · desc. ' + it.rest + ' s' : '');   // «3×6 · 80 kg · desc. 60 s»
-const blDestino = r => (blDest && r && blDest.r === r.id && blDest.b ? blPorId(r, blDest.b) : null);   // bloque elegido como destino de la Biblioteca (null = fuera de bloques)
-const blDestTxt = r => { const bk = blDestino(r); return bk ? ' · ' + (blLetraDe(r, bk)) + (bk.name ? ' · ' + bk.name : '') : ''; };
 const blSubTxt = (s, plegado) => [BL_MODOS[s.modo], s.modo == 'cir' ? s.rondas + (s.rondas == 1 ? ' ronda' : ' rondas') : '', s.resumen, plegado || !s.items.length ? s.items.length + (s.items.length == 1 ? ' ejercicio' : ' ejercicios') : ''].filter(Boolean).join(' · ');
 const blRondasTxt = (c, bk) => blPlanRondas(c, bk).map((r, k) => 'Ronda ' + (k + 1) + ': ' + r.join(' · ')).join('  |  ');
 
@@ -132,7 +130,6 @@ function blInput(t, tipo) {
 
 // ---- Acciones (clics) ----
 function blAccion(a, b) {
-  if (a == 'bldest0') { blDest = null; render(); return true; }
   const M = b.dataset.m == '1', c = blCont(M), i = +b.dataset.i, id = b.dataset.b || '';
   if (!c) return false;
   const fin = () => { if (!M) save(); if (M && aed) aed.pick = null; render(); };
@@ -161,9 +158,8 @@ function blAccion(a, b) {
     const msg = todo ? `Se eliminarán el bloque ${L} y sus ${n} ejercicio${n == 1 ? '' : 's'}. No se puede deshacer. ¿Continuar?` : `Se quitará el bloque ${L}${n ? ' y sus ' + n + ' ejercicio' + (n == 1 ? ' pasará' : 's pasarán') + ' a quedar fuera de los bloques, con todos sus valores' : ''}. ¿Continuar?`;
     if (!confirm(msg)) return true;
     blQuitaBloque(c, id, !todo); blMenu = blMenu == id ? null : blMenu; if (blEdit == id) blEdit = null; fin();
-  } else if (a == 'bladd') {   // «Añadir ejercicio» desde un bloque (o fuera de bloques): en «Rutinas» abre la Biblioteca recordando el destino; en lo asignado abre el buscador de 04b
-    if (M && aed) { aed.pick = { mode: 'add', i: 0, q: '', b: id }; render(); const q = $('#aeq'); if (q) q.focus(); }
-    else { st.active = c.id; blDest = { r: c.id, b: id }; save(); tab = 'lib'; masOn = false; hoyPick = false; showTxt = ''; delArm = null; render(); }
+  } else if (a == 'bladd') {   // «Añadir ejercicio» desde un bloque (o fuera de bloques): abre el selector integrado (04e) con ese destino
+    sxAbre(M ? 1 : 0, id);
   } else if (a == 'blrst') {
     const it = c.items[i]; if (it && blRestablece(c, it, b.dataset.campo)) { if (!M) save(); blRefresca(M); }
   } else return false;

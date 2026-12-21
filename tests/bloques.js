@@ -156,11 +156,11 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
 
   { const x0 = J(S()); tab('rut'); tab('hoy'); tab('rut'); ev('render();render()'); T('pintar y cambiar de pestaña con bloques (también lo que hace la vista previa de los gestos) no cambia ningún dato', J(S()) == x0); }
 
-  // ---- 10) Biblioteca: destino del bloque ----
-  ev(`blDest={r:'${rid}',b:st.routines.find(x=>x.id=='${rid}').blocks[0].id};addToR(${J(ids[5])})`);
-  T('añadir desde la Biblioteca con bloque de destino: entra en ese bloque y hereda sus valores definidos', ev(`(()=>{const r=st.routines.find(x=>x.id=='${rid}');const i=r.items.find(x=>x.e==${J(ids[5])});return i&&i.b==r.blocks[0].id&&blOrdenOk(r)})()`));
-  ev(`blDest=null;addToR(${J(ids[4])})`);
-  T('sin destino se añade fuera de los bloques', ev(`(()=>{const r=st.routines.find(x=>x.id=='${rid}');const i=r.items.find(x=>x.e==${J(ids[4])});return i&&!i.b&&r.items.indexOf(i)<r.items.findIndex(x=>x.b)})()`));
+  // ---- 10) Biblioteca: «Rutina» añade fuera de los bloques (el destino por bloque lo da el selector integrado: tests/selector.js) ----
+  ev(`(()=>{const r=st.routines.find(x=>x.id=='${rid}');blAnade(r,${J(ids[5])},r.blocks[0].id)})()`);
+  T('añadir con blAnade a un bloque: entra en ese bloque y respeta el orden', ev(`(()=>{const r=st.routines.find(x=>x.id=='${rid}');const i=r.items.find(x=>x.e==${J(ids[5])});return i&&i.b==r.blocks[0].id&&blOrdenOk(r)})()`));
+  ev(`addToR(${J(ids[4])})`);
+  T('desde la Biblioteca se añade fuera de los bloques', ev(`(()=>{const r=st.routines.find(x=>x.id=='${rid}');const i=r.items.find(x=>x.e==${J(ids[4])});return i&&!i.b&&r.items.indexOf(i)<r.items.findIndex(x=>x.b)})()`));
 
   // ---- 11) Textos, PDF, Progreso, Informes ----
   const txt = ev(`exLines(st.routines.find(x=>x.id=='${rid}'))`);
@@ -182,12 +182,12 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   // ---- 12) Persistencia: guardar, recargar, sincronización (merge) y exportar/importar ----
   await flush(); const dump = J(S().routines.find(r => r.id == rid)), dumpP = J(S().clients.find(c => c.id == 'kc').plans[0]);
   const H2 = open({ idb, seed: false, wait: 900 });
-  await H2.run(async h => {
+  { const h = H2; await h.ready();
     const s2 = h.S();
     h.T('recargar: la rutina con bloques vuelve idéntica (blocks, b, p y orden)', J(s2.routines.find(r => r.id == rid)) == dump);
     h.T('recargar: la rutina antigua sigue idéntica y sin claves nuevas', J(s2.routines.find(r => r.id == 'rv1')) == antes);
     h.T('recargar: el plan asignado con bloques vuelve idéntico', J(s2.clients.find(c => c.id == 'kc').plans[0]) == dumpP);
-  });
+  }
   const exp = ev(`JSON.stringify(st)`), imp = JSON.parse(exp);
   T('exportar incluye blocks, b y p', !!imp.routines.find(r => r.id == rid).blocks && imp.routines.find(r => r.id == rid).items.some(i => i.b));
   ev(`(()=>{const d=JSON.parse(${J(exp)});Object.assign(st,{custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);blNormalizaTodo();save()})()`);
@@ -220,11 +220,11 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('guardar un plan semanal con bloques conserva los bloques de cada día', S().clients.find(c => c.id == 'kc').weeks[0].days.filter(x => x.blocks && x.blocks.length).length == 2 && S().clients.find(c => c.id == 'kc').weeks[0].days.every(x => x.items.every(i => !i.b || x.blocks.some(b => b.id == i.b))));
   await flush();
   const H3 = open({ idb, seed: false, wait: 900 });
-  await H3.run(async h => {
+  { const h = H3; await h.ready();
     const k = h.S().clients.find(c => c.id == 'kc');
     h.T('recargar: el plan semanal con bloques por día vuelve con su estructura', k.weeks[0].days.filter(x => x.blocks && x.blocks.length).length == 2 && k.weeks[0].days.find(x => x.blocks).items.every(i => i.b));
     h.T('recargar: el plan asignado editado conserva bloques y orden', k.plans.find(p => p.id == 'ppdf').blocks.length >= 1);
-  });
+  }
 
   // ---- 13) Registros incompletos y referencias a bloques inexistentes ----
   ev(`st.routines.push({id:'rinc',name:'Incompleta',items:[{e:${J(ids[0])},b:'noexiste',p:['sets']},{e:${J(ids[1])}}],blocks:null});save();render()`);

@@ -12,7 +12,7 @@ function open(opts = {}) {
   // opts.seed: false = dispositivo nuevo, sin datos antiguos en localStorage
   const { jspdf = false, wait = 900, idb = new IDBFactory(), seed = true, ls = {} } = opts;
   const raw0 = fs.readFileSync(APP, 'utf8');
-  const dir = path.dirname(APP), rd = f => fs.readFileSync(path.join(dir, f), 'utf8');
+  const dir = path.dirname(APP), rd = f => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); return opts.js ? opts.js(f, t) : t; };   // opts.js(archivo, texto): permite probar «código antiguo» (p. ej. un dispositivo que no conoce un tipo de registro nuevo)
   // jsdom no descarga archivos externos: se incrustan los CSS y JS locales en la página (jsPDF se evalúa aparte).
   const raw = raw0
     .replace(/<script src="[^"]*jspdf[^"]*"><\/script>/, '')
