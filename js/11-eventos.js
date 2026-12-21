@@ -16,7 +16,6 @@ else if(a.slice(0,2)=='sx'&&sxAccion(a,b)){}
 else if(a.slice(0,2)=='bg'&&bgAccion(a,b)){}
 else if(a.slice(0,2)=='er'&&erAccion(a,b)){}
 else if(a.slice(0,2)=='ud'&&udAccion(a,b)){}
-else if(a=='rsmtog'){rsmAccion(a,b)}
 else if(a.slice(0,3)=='inf'&&infAccion(a,b)){}
 else if((a.slice(0,3)=='ppg'||a=='bdcon'||a=='bddes')&&ppgAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);

@@ -196,23 +196,22 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
 
   // ============ 4. RESUMEN ============
   seed(); tab('rut'); ev(`st.active='re1';render()`);
-  const c1 = R(), rs = cp(ev('rsmCalcula(st.routines[0])')), g = e => (ev(`byId('${e}')`) || {}).g;
+  const c1 = R(), rs = cp(ev('rsmCalcula(st.routines[0])'));
   T('resumen: nº de ejercicios, de bloques y series totales (en circuito, las series reales de cada ejercicio, no rondas × ejercicios)', rs.ejercicios == 6 && rs.bloques == 2 && rs.series == 16);
-  T('distribución por grupo de la biblioteca: cada serie cuenta una sola vez (la suma coincide con el total)', rs.grupos.reduce((a, b) => a + b.n, 0) == 16 && J(rs.grupos) == J(ev(`(()=>{const G={};st.routines[0].items.forEach(i=>{const g=(byId(i.e)||{}).g;G[g]=(G[g]||0)+(+i.sets)});return Object.keys(G).map(g=>({g,n:G[g]})).sort((a,b)=>b.n-a.n||a.g.localeCompare(b.g,'es'))})()`)));
-  T('la línea compacta resume ejercicios, bloques y series y está plegada por defecto', /6 ejercicios · 2 bloques · 16 series/.test(d.getElementById('rsmt').textContent) && d.getElementById('rsmb').hidden && d.querySelector('.rsm-h').getAttribute('aria-expanded') == 'false');
-  clk('#app [data-a=rsmtog]'); T('se despliega con la distribución y una nota sobre su criterio, sin valoraciones', !d.getElementById('rsmb').hidden && d.querySelectorAll('.rsg').length == rs.grupos.length && /grupo de la biblioteca/.test(d.getElementById('rsmb').textContent) && !/bien|mal|recomend|riesgo|excesiv|insuficient|carga alta|puntuaci|sem[aá]foro/i.test(d.querySelector('.rsm').textContent) && !/duraci[oó]n|minutos| min\b/i.test(d.querySelector('.rsm').textContent));
+  T('el resumen no reparte por grupo ni músculo (decisión del usuario: información innecesaria)', !('grupos' in rs) && Object.keys(rs).sort().join() == 'bloques,ejercicios,series');
+  T('la línea compacta resume ejercicios, bloques y series, sin desplegable, reparto, valoraciones ni duración', /6 ejercicios · 2 bloques · 16 series/.test(d.getElementById('rsmt').textContent) && !d.getElementById('rsmb') && !d.querySelector('.rsm-h,.rsg,[data-a=rsmtog]') && !/bien|mal|recomend|riesgo|excesiv|insuficient|carga alta|puntuaci|sem[aá]foro/i.test(d.querySelector('.rsm').textContent) && !/duraci[oó]n|minutos| min\b|grupo/i.test(d.querySelector('.rsm').textContent));
   const elRsm = d.getElementById('rsmt');
   set('#app .bli[data-bi="1"] [data-f=sets]', '5');
   T('cambiar un valor actualiza el resumen al instante, sin repintar la pantalla', d.getElementById('rsmt') === elRsm && /18 series/.test(elRsm.textContent));
   ev(`(()=>{const c=st.routines[0];c.items[4].sets='9'})()`); T('usa los valores EFECTIVOS (un valor heredado que no coincide con el del bloque cuenta con el del bloque)', ev('rsmCalcula(st.routines[0]).series') == 18);
   seed(); tab('rut'); ev(`st.active='re1';render()`);
   clk('#app .blk[data-blk="bea"] [data-a=blmenu]'); clk('#app .blk[data-blk="bea"] [data-a=bledit]'); clk('#app [data-a=blmodo][data-v=cir][data-b="bea"]'); T('secuencial o circuito suman las mismas series prescritas por ejercicio', ev('rsmCalcula(st.routines[0]).series') == 16);
-  ev(`st.routines[0].items.push({e:'noexiste_zz',sets:'2',reps:'10',hold:30,rest:90,load:'',note:''});`); T('un ejercicio que ya no está en la biblioteca cuenta como «Sin clasificar» (no se inventa un grupo)', ev('rsmCalcula(st.routines[0]).grupos.some(x=>x.g=="Sin clasificar"&&x.n==2)') && ev('rsmCalcula(st.routines[0]).series') == 18);
+  ev(`st.routines[0].items.push({e:'noexiste_zz',sets:'2',reps:'10',hold:30,rest:90,load:'',note:''});`); T('un ejercicio que ya no está en la biblioteca sigue sumando sus series prescritas', ev('rsmCalcula(st.routines[0]).series') == 18);
   ev(`st.active='re2';render()`); T('rutina sin bloques: «3 ejercicios · 10 series» (sin hablar de bloques)', /3 ejercicios · 10 series/.test(d.getElementById('rsmt').textContent) && !/bloque/.test(d.getElementById('rsmt').textContent));
   tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
   T('en lo asignado el resumen describe el borrador', /6 ejercicios · 2 bloques · 16 series/.test(d.querySelector('.aed #rsmt').textContent));
   set('.aed .bli[data-bi="1"] [data-ef=sets]', '4'); T('y se actualiza al editarlo', /17 series/.test(d.querySelector('.aed #rsmt').textContent)); clk('[data-a=aecancel]');
   // Nada cambia solo por mirar
-  seed(); tab('rut'); ev(`st.active='re1';render()`); const v0 = J(rut()); clk('#app [data-a=rsmtog]'); clk('#app [data-a=ersel][data-m="0"]'); clk('#app [data-a=ercancel]'); clk('#app [data-a=bgabre][data-m="0"]'); clk('[data-a=bgcerrar]');
+  seed(); tab('rut'); ev(`st.active='re1';render()`); const v0 = J(rut()); clk('#app [data-a=ersel][data-m="0"]'); clk('#app [data-a=ercancel]'); clk('#app [data-a=bgabre][data-m="0"]'); clk('[data-a=bgcerrar]');
   T('abrir/cerrar el resumen, la selección y la hoja de bloques guardados no cambia datos', J(rut()) == v0);
 });
