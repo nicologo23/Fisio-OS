@@ -54,11 +54,48 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   clk('#app [data-a=erduprut]');
   const n1 = ev('st.routines.length'), dup = ev('st.routines.find(x=>x.id==st.active)');
   T('duplicar rutina: copia independiente, abierta y con nombre editable', n1 == 3 && dup.id != 're1' && dup.name == 'Rutina edición (copia)' && ev('st.active') == dup.id && d.activeElement && d.activeElement.id == 'rn');
-  T('incluye todos sus bloques, ejercicios, valores, notas y personalizaciones', J(Object.assign(cp(dup), { id: 'x', name: 'x' })) == J(Object.assign(R1(), { id: 'x', name: 'x' })));
+  const normR = r => { const m = {}; (r.blocks || []).forEach((b, k) => m[b.id] = 'B' + k); const o = Object.assign({}, r, { id: 'x', name: 'x' }); if (r.blocks) o.blocks = r.blocks.map(b => Object.assign({}, b, { id: m[b.id] })); o.items = r.items.map(i => 'b' in i ? Object.assign({}, i, { b: m[i.b] }) : i); return J(o); };
+  T('incluye todos sus bloques, ejercicios, valores, notas y personalizaciones (los ids de bloque son nuevos; ver más abajo)', normR(cp(dup)) == normR(R1()));
   ev(`(()=>{const c=st.routines.find(x=>x.id==st.active);c.items[2].note='Solo en la copia';c.blocks[0].def.sets='7';c.items[2].p.push('sets')})()`);
   T('la copia no comparte objetos con la original', J(rut()) == inicial);
   set('#rn', 'Mi rutina nueva'); T('se puede renombrar', ev('st.routines.find(x=>x.id==st.active).name') == 'Mi rutina nueva');
   await flush(); T('la copia es un registro más (sincronizable) y la original no cambia', ev(`!!Datos._idx().get('routine/${dup.id}')`) && J(rut()) == inicial);
+
+  // Duplicar rutina: los bloques de la copia tienen ids propios (referencias, estados visuales, blFirma e histórico)
+  seed(); await flush(); tab('rut'); ev(`st.active='re1';render()`);
+  const hist0 = J(cp(ev('st.clients'))), re2_0 = J(rut('re2')), orig0 = J(rut());
+  ev(`(()=>{blPleg.add('bea');blEdit='bea';blMenu='beb';blAb.add(st.routines[0].items[1]);render()})()`);
+  clk('#app [data-a=erduprut]');
+  const cpy = cp(ev('st.routines.find(x=>x.id==st.active)')), origR = rut(), idsO = origR.blocks.map(b => b.id), idsC = cpy.blocks.map(b => b.id);
+  T('duplicar rutina: cada bloque de la copia tiene un id NUEVO (distinto de los de la original, único y con el formato de id de bloque)', idsC.length == 2 && idsC.every(i => !idsO.includes(i)) && new Set(idsC).size == 2 && idsC.every(i => /^b/.test(i)));
+  T('ningún bloque de la copia comparte id con ninguna otra rutina, plan asignado ni día de semana', ev(`(()=>{const c=st.routines.find(x=>x.id==st.active),ids=c.blocks.map(b=>b.id);return blTodos().filter(x=>x!==c).every(x=>blLista(x).every(b=>!ids.includes(b.id)))})()`));
+  T('los ejercicios de la copia apuntan (b) a los bloques de la copia, nunca a los de la original', cpy.items.every(i => !('b' in i) || idsC.includes(i.b)) && !cpy.items.some(i => idsO.includes(i.b)) && cpy.items.filter(i => i.b).length == origR.items.filter(i => i.b).length);
+  T('el mapa de equivalencias respeta cada ejercicio: el que estaba en el 1.º bloque sigue en el 1.º y el del 2.º en el 2.º', J(cpy.items.map(i => i.b ? idsC.indexOf(i.b) : -1)) == J(origR.items.map(i => i.b ? idsO.indexOf(i.b) : -1)));
+  T('misma estructura, orden, prescripción, nombres, modos y personalizaciones (solo cambian los ids de bloque)', normR(cpy) == normR(origR) && J(cpy.items.map(i => i.p || null)) == J(origR.items.map(i => i.p || null)) && J(cpy.blocks.map(b => [b.name, b.modo, b.def, b.restR])) == J(origR.blocks.map(b => [b.name, b.modo, b.def, b.restR])));
+  T('la rutina original, las demás rutinas y lo asignado (planes y semanas) no cambian', J(rut()) == orig0 && J(rut('re2')) == re2_0 && J(cp(ev('st.clients'))) == hist0);
+  T('estados visuales: el plegado, el menú y el ajuste del bloque de la original NO pasan a los de la copia', ev('blPleg.has("bea")') && ev('blEdit') == 'bea' && ev('blMenu') == 'beb' && !idsC.some(i => ev(`blPleg.has("${i}")||blEdit=="${i}"||blMenu=="${i}"`)) && [...d.querySelectorAll('#app .blk')].every(b => idsC.includes(b.dataset.blk) && !b.classList.contains('plegado')) && !d.querySelector('#app .blk-menu'));
+  T('estados visuales: los ejercicios abiertos de la original tampoco se heredan', ev('st.routines.find(x=>x.id==st.active).items.every(i=>!blAb.has(i))'));
+  clk(`#app .blk[data-blk="${idsC[0]}"] [data-a=blfold]`);
+  T('plegar un bloque de la copia no pliega el de la original (ni al revés)', ev(`blPleg.has("${idsC[0]}")`) && !ev(`blPleg.has("${idsC[1]}")`) && ev('blPleg.has("bea")'));
+  ev(`st.active='re1';render()`);
+  T('al volver a la original sus bloques conservan su estado (A plegado, B no) y no se tocaron por plegar en la copia', d.querySelector('#app .blk[data-blk="bea"]').classList.contains('plegado') && !d.querySelector('#app .blk[data-blk="beb"]').classList.contains('plegado'));
+  ev(`(()=>{const c=st.routines[st.routines.length-1];blPorId(c,'${idsC[0]}').name='Solo copia';blQuitaBloque(c,'${idsC[1]}',true)})()`);
+  T('editar o quitar un bloque de la copia (por su id) no toca la original', J(rut()) == orig0);
+  // blFirma (la usa «Copiar a Semana» para reconocer una rutina por su contenido)
+  seed(); tab('rut'); ev(`st.active='re1';render()`); clk('#app [data-a=erduprut]');
+  const fir = cp(ev(`(()=>{const o=st.routines.find(x=>x.id=='re1'),c=st.routines.find(x=>x.id==st.active);c.name=o.name;
+    const fo=blFirma(o),fc=blFirma(c),dO=Object.assign({name:o.name},blCopia(o)),dC=Object.assign({name:c.name},blCopia(c));
+    const busca=dia=>{const j=blFirma(dia);const r=st.routines.find(x=>x.name==dia.name&&blFirma(x)==j);return r&&r.id};
+    return {distinta:fo!=fc,dO:busca(dO),dC:busca(dC),idO:o.id,idC:c.id,igualSinIds:fo.replace(/"id":"[^"]*"/g,'')==fc.replace(/"id":"[^"]*"/g,'').replace(/"b":"[^"]*"/g,m=>m)}})()`));
+  T('blFirma incluye los ids de bloque: la copia tiene firma distinta de la original, aunque se llamen igual', fir.distinta);
+  T('«Copiar a Semana» (búsqueda por nombre + firma) reconoce cada rutina por separado: un día de la original da la original y uno de la copia da la copia', fir.dO == fir.idO && fir.dC == fir.idC && fir.idO != fir.idC);
+  clk('#app [data-a=erduprut]');
+  T('duplicar otra vez (la copia de la copia) vuelve a generar ids nuevos, distintos de todas las rutinas anteriores', ev(`(()=>{const L=st.routines.filter(x=>x.blocks).map(x=>x.blocks.map(b=>b.id)).flat();return L.length==6&&new Set(L).size==6})()`));
+  ev(`st.active='re2';render()`); clk('#app [data-a=erduprut]');
+  T('una rutina sin bloques se duplica sin crear claves de bloques', !('blocks' in ev('st.routines.find(x=>x.id==st.active)')) && ev('st.routines.find(x=>x.id==st.active).items.every(i=>!("b" in i)&&!("p" in i))') && ev('st.routines.find(x=>x.id==st.active).items.length') == 3);
+  await flush(); T('la copia se guarda con sus ids de bloque nuevos (registro sincronizable)', ev(`!!Datos._idx().get('routine/'+st.active)`));
+  ev(`blPleg.clear();blEdit=null;blMenu=null`);   // estados visuales que usó esta sección (no deben afectar a las pruebas siguientes)
+  seed(); tab('rut'); ev(`st.active='re1';render()`);
 
   // En rutinas sin bloques y en lo asignado
   ev(`st.active='re2';render()`); const plano0 = J(rut('re2'));
@@ -123,6 +160,41 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('si cambia la rutina abierta la selección se descarta (nunca edita otra rutina)', ev('ER') === null && !d.querySelector('.erbar') && !d.querySelector('.erov'));
   ev(`st.active='re2';render()`); clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="0"] .bli-h'); clk('#eredit'); set('[data-er=rest]', '45'); clk('#erok');
   T('rutinas sin bloques: edición conjunta sin crear claves de bloques', its('re2')[0].rest == '45' && !('blocks' in rut('re2')) && its('re2').every(i => !('p' in i) && !('b' in i)) && its('re2')[1].rest == 90);
+  // Cancelar la hoja (botón o Escape) descarta lo escrito y conserva la selección; nunca se aplican valores de una edición cancelada
+  const hojaVacia = () => ['sets', 'reps', 'hold', 'rest', 'load'].every(f => { const e = d.querySelector(`[data-er=${f}]`); return e && e.value === '' && e.placeholder == 'Sin cambios'; });
+  seed(); tab('rut'); ev(`st.active='re1';render();st.routines[0].items[2].load='20 kg';st.routines[0].items[0].load='5 kg'`);
+  const cargas0 = its().map(i => i.load), rest0 = its().map(i => i.rest);
+  clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="0"] .bli-h'); clk('#app .bli[data-bi="1"] .bli-h'); clk('#eredit'); set('[data-er=load]', '30 kg');
+  T('cancelar: lo escrito está en la hoja antes de cancelar', d.querySelector('[data-er=load]').value == '30 kg' && ev('ER.v.load') == '30 kg');
+  clk('[data-a=ercerrar]');
+  T('cancelar la hoja la cierra, descarta los valores escritos (ER.v vacío) y conserva la selección', !d.querySelector('.erov') && J(ev('ER.v')) == '{}' && ev('ER.hoja') === false && ev('ER.sel.length') == 2 && /2 seleccionados/.test(d.getElementById('ercnt').textContent) && J(its().map(i => i.load)) == J(cargas0));
+  clk('#app .bli[data-bi="1"] .bli-h'); clk('#app .bli[data-bi="2"] .bli-h'); clk('#app .bli[data-bi="3"] .bli-h');
+  T('se puede cambiar la selección tras cancelar (ahora 3 ejercicios)', /3 seleccionados/.test(d.getElementById('ercnt').textContent));
+  clk('#eredit');
+  T('la siguiente apertura muestra todos los campos vacíos con «Sin cambios» y no deja aplicar nada', hojaVacia() && d.getElementById('erok').disabled && /Los vacíos no se tocan/.test(d.getElementById('erinfo').textContent));
+  set('[data-er=rest]', '45'); clk('#erok'); const z = its();
+  T('al aplicar solo el descanso, las cargas originales permanecen intactas (la carga cancelada no se aplica) y solo cambian los 3 seleccionados', J(z.map(i => i.load)) == J(cargas0) && z.every(i => i.load !== '30 kg') && [0, 2, 3].every(k => z[k].rest == '45') && [1, 4, 5].every(k => z[k].rest == rest0[k]));
+  // Escape (mismo comportamiento) y también con la hoja cerrada por quedarse sin selección
+  seed(); tab('rut'); ev(`st.active='re1';render()`);
+  clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="1"] .bli-h'); clk('#eredit'); set('[data-er=load]', '30 kg'); set('[data-er=sets]', '9');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  T('Escape cierra la hoja, descarta los valores y conserva la selección', !d.querySelector('.erov') && J(ev('ER.v')) == '{}' && ev('ER.sel.length') == 1 && J(its().map(i => i.load)) == J(rut().items.map(i => i.load)) && its().every(i => i.load !== '30 kg'));
+  clk('#app .bli[data-bi="2"] .bli-h'); clk('#eredit');
+  T('tras Escape la siguiente apertura vuelve a estar vacía', hojaVacia());
+  set('[data-er=rest]', '15'); clk('#erok');
+  T('y al aplicar solo el descanso no aparecen la carga ni las series escritas antes de pulsar Escape', its().every(i => i.load !== '30 kg') && its()[2].sets == '3' && its()[1].rest == '15' && its()[2].rest == '15' && its()[2].reps == '8');
+  seed(); tab('rut'); ev(`st.active='re1';render()`);
+  clk('#app [data-a=ersel][data-m="0"]'); clk('#app .bli[data-bi="1"] .bli-h'); clk('#eredit'); set('[data-er=load]', '30 kg');
+  ev(`ER.c.items.splice(ER.c.items.indexOf(ER.sel[0]),1);render()`);
+  T('si la selección se queda vacía y la hoja se cierra sola, también se descartan los valores', !d.querySelector('.erov') && J(ev('ER.v')) == '{}' && ev('ER.sel.length') == 0);
+  // En lo asignado (borrador): lo mismo
+  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
+  clk('.aed [data-a=ersel][data-m="1"]'); clk('.aed .bli[data-bi="0"] .bli-h'); clk('#eredit'); set('[data-er=load]', '30 kg'); clk('[data-a=ercerrar]');
+  clk('.aed .bli[data-bi="0"] .bli-h'); clk('.aed .bli[data-bi="1"] .bli-h'); clk('#eredit');
+  T('en lo asignado, cancelar descarta los valores y la siguiente apertura está vacía', hojaVacia() && J(ev('ER.v')) == '{}');
+  set('[data-er=rest]', '30'); clk('#erok');
+  T('y al aplicar solo el descanso, las cargas del borrador no cambian', ev('aed.draft.items.every(i=>i.load!="30 kg")') && ev('aed.draft.items[1].rest') == '30');
+  clk('[data-a=aecancel]');
   // En lo asignado (borrador)
   seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]');
   const plan1 = J(cp(ev(`st.clients[0].plans[0]`)));

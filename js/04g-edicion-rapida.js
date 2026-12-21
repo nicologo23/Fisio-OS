@@ -22,7 +22,19 @@ function erDupBloque(c, bid) {
   blNormaliza(c); return n;   // la normalización coloca cada bloque en su tramo, en el orden de c.blocks
 }
 // Rutina: copia completa e independiente (bloques, ejercicios, valores, notas y personalizaciones); se añade al final de la lista de rutinas
-function erDupRutina(r) { if (!r) return null; const n = blClon(r); n.id = uid('r'); n.name = String(r.name || '').trim() + ' (copia)'; return n; }
+// Los bloques de la copia llevan ids NUEVOS (mapa id antiguo → id nuevo) y los ejercicios apuntan a ellos con su `b`: así los estados visuales que se guardan por id de bloque
+// (plegado `blPleg`, menú `blMenu`, edición `blEdit`) no se comparten con la rutina original. Estructura, orden, prescripción y personalizaciones (`p`) quedan igual.
+// OJO con `blFirma` (la usa «Copiar a Semana» para reconocer una rutina por su contenido): incluye los ids de los bloques, así que la copia ya no tiene la misma firma que la original (es lo correcto: son rutinas distintas).
+function erDupRutina(r) {
+  if (!r) return null;
+  const n = blClon(r); n.id = uid('r'); n.name = String(r.name || '').trim() + ' (copia)';
+  if (Array.isArray(n.blocks)) {
+    const mapa = {};
+    n.blocks.forEach(bk => { if (!bk || typeof bk != 'object') return; const nid = uid('b'); if (bk.id != null && !(bk.id in mapa)) mapa[bk.id] = nid; bk.id = nid; });
+    (n.items || []).forEach(it => { if (it && it.b != null && it.b in mapa) it.b = mapa[it.b]; });
+  }
+  return n;
+}
 
 // ---- Edición conjunta (lógica pura) ----
 // Valores rellenados: los vacíos NO cuentan (no se interpretan como «borrar»)
@@ -49,8 +61,10 @@ function erInicia(M) { const c = blCont(M); if (!c || (c.items || []).length < 2
 function erValida() {   // lo llama render(): si cambió el destino (otra pestaña, rutina, paciente, plan o día) la selección se descarta
   if (!ER) return;
   if (blCont(ER.m) !== ER.c || (ER.m ? tab != 'cli' : tab != 'rut')) { ER = null; return; }
-  ER.sel = ER.sel.filter(it => ER.c.items.includes(it)); if (ER.hoja && !ER.sel.length) ER.hoja = false;
+  ER.sel = ER.sel.filter(it => ER.c.items.includes(it)); if (ER.hoja && !ER.sel.length) erCierraHoja();
 }
+// Cerrar la hoja de edición conjunta SIN aplicar (Cancelar, Escape o selección vacía): se descartan los valores escritos y se conserva la selección de ejercicios
+function erCierraHoja() { if (!ER) return; ER.hoja = false; ER.v = {}; }
 const erDelBloque = bid => ER.c.items.filter(it => it.b === bid);
 function erAlterna(it) { const k = ER.sel.indexOf(it); k < 0 ? ER.sel.push(it) : ER.sel.splice(k, 1); }
 
@@ -117,7 +131,7 @@ function erAccion(a, b) {
   if (a == 'ertodos') { ER.sel = ER.c.items.slice(); erPinta(); return true; }
   if (a == 'erninguno') { ER.sel = []; erPinta(); return true; }
   if (a == 'eredit') { if (ER.sel.length) { ER.hoja = true; render(); } return true; }
-  if (a == 'ercerrar') { ER.hoja = false; render(); return true; }
+  if (a == 'ercerrar') { erCierraHoja(); render(); return true; }
   if (a == 'erok') {
     const vals = erVals(ER.v), err = erError(vals); if (err) { flash(err); return true; }
     const items = ER.sel.filter(it => ER.c.items.includes(it)), c = ER.c, plan = erAplica(c, items, vals), n = erAfectados(plan);
@@ -128,4 +142,4 @@ function erAccion(a, b) {
   }
   return false;
 }
-document.addEventListener('keydown', ev => { if (ev.key == 'Escape' && ER && ER.hoja) { ER.hoja = false; render(); } });
+document.addEventListener('keydown', ev => { if (ev.key == 'Escape' && ER && ER.hoja) { erCierraHoja(); render(); } });
