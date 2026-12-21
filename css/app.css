@@ -682,40 +682,101 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .psc-add{width:100%;margin-top:2px;min-height:36px;font-size:13.5px}
 .psc-sl{font-size:12px;margin-top:1px;line-height:1.35}
 .psc-hd{white-space:nowrap}
-/* ---- Entrenamiento del paciente (PR 5A): vista semanal, días compactos en vertical (iPhone primero), sesiones desplegables ---- */
-.ent{display:flex;flex-direction:column;gap:6px}
-.ent-h{display:flex;align-items:center;gap:6px;margin:0 0 4px}
-.ent-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;text-align:center}
-.ent-t b{font-size:17px}.ent-t small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ent-nv,.ent-ib{min-height:40px;min-width:40px;padding:0 10px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none}
-.ent-ib{font-size:14px}.ent-ib[disabled]{opacity:.35}.ent-ib.danger{color:#c62828}
-.ent-hoy{min-height:40px;padding:0 12px;font-size:14px;flex:none}.ent-hoy.on{background:var(--ac);color:var(--act)}
-.ent-cal{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;min-height:40px;border-radius:var(--rs);background:var(--fill);color:var(--ac);flex:none;overflow:hidden}
-.ent-cal input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;opacity:0;cursor:pointer}
-.ent-dias{display:flex;flex-direction:column;gap:6px}
-.ent-d{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd);padding:4px 8px 4px 12px}
-.ent-d.hoy{box-shadow:0 0 0 1.5px var(--ac)}
-.ent-d.vac{padding-top:0;padding-bottom:0;background:transparent;box-shadow:none;border-bottom:.5px solid var(--bd);border-radius:0}
-.ent-dh{display:flex;align-items:center;justify-content:space-between;min-height:36px}
-.ent-d.vac .ent-dn{color:var(--mut)}
-.ent-dn{font-size:14.5px}.ent-dn b{display:inline-block;min-width:34px}
-.ent-ht{font-style:normal;font-size:11px;font-weight:700;background:var(--ac);color:var(--act);border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
-.ent-plus{min-height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--ac)}
-.ent-s{border-top:.5px solid var(--bd)}.ent-s:first-of-type{border-top:0}
-.ent-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:50px;padding:6px 0;background:transparent;border-radius:0;text-align:left;color:var(--tx);font-weight:400}
-.ent-st{display:flex;flex-direction:column;min-width:0}.ent-st b{font-size:15.5px;font-weight:600}.ent-st small{color:var(--mut);font-size:13px;white-space:normal}
-.ent-chv{color:var(--mut);transition:transform .15s;flex:none}.ent-s.open .ent-chv{transform:rotate(90deg)}
-.ent-cu{padding:2px 0 10px}.ent-nota{font-size:13px;margin:2px 0 6px}
-.ent-ac{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
-.ent-add{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0 8px}
-.ent-add>button:not(.ent-x){flex:1 1 130px;min-height:42px}
-.ent-x{min-height:36px;min-width:36px;padding:0;background:transparent;color:var(--mut)}
-.ent-sel{flex-direction:column;align-items:stretch}.ent-sel .row{margin:0;flex-wrap:nowrap}.ent-sel input{flex:1;min-width:0}
-.ent-lst{display:flex;flex-direction:column;max-height:260px;overflow:auto;gap:4px}
-.ent-r{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;padding:6px 12px;gap:0;background:var(--fill);color:var(--tx)}
-.ent-r b{font-weight:600}.ent-r small{color:var(--mut);font-weight:400}
-.ent-more{margin-top:6px;min-height:40px;font-size:14px;background:transparent;color:var(--mut)}
-.ent-leg{margin-top:6px}
+/* ---- Calendario (js/04m-calendario.js, componente reutilizable) y pestaña Ejercicio de la ficha (js/04n-entrenamiento-ui.js, rediseño del PR 5A) ----
+   El color SIGUE EL ACENTO de Ajustes › Aspecto › Color (decisión del usuario, 21/12/2026): --ac para el fondo del día elegido, los puntos y los iconos, y --act (el texto que va encima, claro u oscuro según el modo) para lo que se escribe sobre él.
+   Con modo oscuro y estilo Deportivo, applyUI() ya pone la variante clara del acento, así que no hace falta ninguna regla por modo. --cal-bg y --cal-pt (versiones suaves) usan color-mix; si el navegador no lo conoce se queda un gris neutro y el acento entero. */
+:root{--cal:var(--ac);--cal-tx:var(--ac);--cal-pt:var(--ac);--cal-bg:var(--fill)}
+@supports (background:color-mix(in srgb,red 10%,transparent)){:root{--cal-pt:color-mix(in srgb,var(--ac) 80%,transparent);--cal-bg:color-mix(in srgb,var(--ac) 12%,transparent)}}
+.ent{display:flex;flex-direction:column}
+@media (min-width:900px){.ent{max-width:560px;margin:0 auto}}
+/* pegado arriba al desplazar (como .searchbar); apagado mientras se edita una sesión y suelto mientras se escribe una anotación */
+.cal{position:sticky;top:var(--sat);z-index:12;padding:2px 0 6px;background:var(--bg)}
+.cal.nofija,.cal.lock{position:static}
+.cal.lock .cal-card{opacity:.5;pointer-events:none}
+.cal-card{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd);padding:2px 4px 6px}
+.cal-h{display:flex;align-items:center;gap:6px;padding:2px 2px 0 10px;min-height:42px}
+.cal-sp{flex:1}
+.cal-mes{display:inline-flex;align-items:center;gap:3px;min-height:38px;padding:0 6px 0 0;background:transparent;color:var(--tx);font-size:17px;font-weight:700;letter-spacing:-.01em}
+.cal-mes svg{width:15px;height:15px;transform:rotate(90deg);color:var(--mut);transition:transform .2s}
+.cal-mes[aria-expanded=true] svg{transform:rotate(-90deg)}
+.cal-hoy{min-height:34px;padding:0 13px;font-size:14px;font-weight:600;border-radius:99px;background:var(--cal-bg);color:var(--cal-tx)}
+.cal-hoy.on{background:transparent;color:var(--mut)}
+.cal-ico{min-height:38px;min-width:38px;padding:0;background:transparent;color:var(--cal-tx)}
+.cal-ico[aria-expanded=true]{background:var(--cal-bg)}
+.cal-row{display:flex;align-items:center;max-width:540px;margin-left:auto;margin-right:auto}
+.cal-ar{flex:none;width:28px;min-width:0;min-height:62px;padding:0;background:transparent;color:var(--mut)}
+.cal-iz svg{transform:rotate(180deg)}
+.cal-vp{flex:1;min-width:0;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* la pista lleva 31 días; --o = cuántos días se corre a la izquierda (la ventana visible es de 5 días: el elegido queda en el centro) */
+.cal-tr{display:flex;width:calc(var(--k)*20%);transform:translateX(calc(var(--o)*-100%/var(--k)));transition:transform .28s cubic-bezier(.22,.8,.28,1);will-change:transform}
+.cal-tr.cal-drag{transition:none}
+.cal-c{position:relative;flex:0 0 calc(100%/var(--k));min-width:0;min-height:62px;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--tx);font-weight:500;border-radius:14px}
+.cal-c::before{content:"";position:absolute;inset:2px 3px;border-radius:14px;background:transparent;box-shadow:inset 0 0 0 0 var(--cal-pt);transform:scale(.92);transition:transform .28s cubic-bezier(.22,.8,.28,1),background-color .22s,box-shadow .22s}
+.cal-c>*{position:relative}
+.cal-c:focus-visible,.cal-m:focus-visible{outline:2px solid var(--cal-pt);outline-offset:-2px}
+.cal-l{font-style:normal;font-size:11.5px;font-weight:600;color:var(--mut);line-height:1.2;transition:color .22s,opacity .22s}
+.cal-n{font-size:17px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;transition:transform .28s cubic-bezier(.22,.8,.28,1),color .22s}
+.cal-d{display:flex;align-items:center;justify-content:center;gap:3px;height:6px;margin-top:1px}
+.cal-d i{width:5px;height:5px;border-radius:50%;background:var(--cal-pt);transition:background-color .22s}
+.cal-c.hoy::before{box-shadow:inset 0 0 0 1.5px var(--cal-pt);transform:scale(1)}
+.cal-c.sel::before{background:var(--cal);box-shadow:inset 0 0 0 0 transparent;transform:scale(1.05)}
+.cal-c.sel .cal-l{color:var(--act);opacity:.85}
+.cal-c.sel .cal-n{color:var(--act);transform:scale(1.18)}
+.cal-c.sel .cal-d i{background:var(--act)}
+.cal-nt{position:absolute;top:5px;right:6px;width:9px;height:9px;background:var(--mut);opacity:.8;clip-path:polygon(0 0,100% 0,100% 100%);text-decoration:none}
+.cal-c.sel .cal-nt{background:var(--act);opacity:.95}
+/* vista mensual */
+.cal-mp{width:calc(100% - 8px);max-width:540px;margin:6px auto 2px;padding-top:8px;border-top:.5px solid var(--bd);max-height:calc(100vh - var(--sat) - var(--sab) - 190px);overflow-y:auto;overscroll-behavior:contain}
+.cal-mn{display:flex;align-items:center;justify-content:space-between;gap:2px;margin-bottom:4px}
+.cal-mn b{flex:1;text-align:center;font-size:16px}
+.cal-mv{min-height:38px;min-width:40px;padding:0;background:transparent;color:var(--cal-tx);font-size:22px;font-weight:500;line-height:1}
+.cal-sm,.cal-gr{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-sm i{font-style:normal;text-align:center;font-size:11.5px;font-weight:600;color:var(--mut);padding:2px 0 4px}
+.cal-gr{gap:2px 0}
+.cal-m{position:relative;min-height:46px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;color:var(--tx);border-radius:12px;font-weight:500}
+.cal-m b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.cal-m.fuera b{color:var(--mut);font-weight:500;opacity:.6}
+.cal-m.hoy{box-shadow:inset 0 0 0 1.5px var(--cal-pt)}
+.cal-m.sel{background:var(--cal);box-shadow:none}.cal-m.sel b{color:var(--act);opacity:1}.cal-m.sel .cal-d i{background:var(--act)}.cal-m.sel .cal-nt{background:var(--act)}
+.cal-m .cal-nt{top:3px;right:6px}
+.cal-mf{display:flex;justify-content:space-between;padding:6px 2px 2px}
+/* contenido de la fecha elegida */
+.ent-dia{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.ent-th{display:flex;align-items:center;min-height:42px;padding-left:4px}
+.ent-ti{flex:1;min-width:0;margin:0;font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--mut)}
+.ent-ib{flex:none;min-height:38px;min-width:38px;padding:0 8px;background:transparent;color:var(--mut)}
+.ent-ib.on{color:var(--cal-tx);background:var(--cal-bg)}
+.ent-dm{display:flex;flex-wrap:wrap;gap:6px}
+.ent-dm button{min-height:38px;font-size:14px;padding:0 12px}
+.ent-leg{margin-top:2px}
+.ent-s{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd);padding:0 6px 0 14px}
+.ent-sh{display:flex;align-items:center}
+.ent-sm{flex:1;min-width:0;justify-content:flex-start;gap:12px;min-height:60px;padding:8px 0;background:transparent;color:var(--tx);text-align:left;border-radius:0;font-weight:400}
+.ent-si{flex:none;display:inline-flex;color:var(--cal-pt)}
+.ent-st{display:flex;flex-direction:column;min-width:0;line-height:1.28}
+.ent-st b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-st small{font-size:13.5px;color:var(--mut);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-cv{flex:none;width:30px;min-width:0;min-height:44px;padding:0;background:transparent;color:var(--mut)}
+.ent-cv svg{transition:transform .18s}
+.ent-s.open .ent-cv svg{transform:rotate(90deg)}
+.ent-mn{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:0 0 8px}
+.ent-mn button{min-height:38px;font-size:14px;padding:0 12px}
+.ent-mn button[disabled]{opacity:.35}
+.ent-mn .danger.arm,.ent-nd.arm{background:#d70015;color:#fff}
+.ent-cu{padding:10px 0 12px;border-top:.5px solid var(--bd);animation:entIn .2s ease-out}
+.ent-mt{margin:0 0 6px;font-size:12.5px;color:var(--mut)}
+.ent-sn{margin:0 0 8px;font-size:13.5px;color:var(--mut);overflow-wrap:anywhere}
+@keyframes entIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.ent-add{align-self:center;min-height:46px;padding:0 18px;background:transparent;color:var(--cal-tx);font-size:16px;font-weight:600}
+/* anotación del día */
+.ent-nb{width:100%;display:flex;align-items:flex-start;justify-content:flex-start;gap:9px;min-height:0;padding:9px 12px;text-align:left;background:var(--cal-bg);color:var(--tx);border-radius:12px;font-weight:400;font-size:14.5px;line-height:1.38}
+.ent-ni{flex:none;display:inline-flex;color:var(--mut);margin-top:2px}
+.ent-nt{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ent-ne{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--bd);padding:8px 10px 2px}
+.ent-ne textarea{min-height:84px}
+.ent-ne .row{margin:8px 0 6px}
+.ent-ne .ent-nd{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.cal-tr,.cal-c::before,.cal-l,.cal-n,.cal-d i,.cal-mes svg,.ent-cv svg{transition:none}.ent-cu{animation:none}}
+/* modo «nueva sesión» del editor general de Rutinas */
 .ses-ban{display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--ac)}.ses-ban small{font-size:12.5px}
 .ses-ban .row{margin:8px 0 0}.ses-ban .ses-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;margin-top:2px}.ses-ban .ses-chk input{min-height:0;width:20px;height:20px}
-@media (min-width:900px){.ent{max-width:760px}}

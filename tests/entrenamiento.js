@@ -1,5 +1,6 @@
-// Entrenamiento del paciente (PR 5A, 21/12/2026: js/04l-entrenamiento.js, js/04m-entrenamiento-ui.js): sesiones fechadas, vista semanal, varias por día, independencia, edición,
-// «nueva sesión» con el editor general de Rutinas, Progreso (sin futuras), Informes por fecha real y PDF de la semana. Pacientes y fechas FICTICIOS (relativos a hoy salvo los de Informes).
+// Entrenamiento del paciente (PR 5A, rediseñado el 21/12/2026: js/04l-entrenamiento.js, js/04m-calendario.js, js/04n-entrenamiento-ui.js): sesiones fechadas, pestaña Ejercicio = calendario + contenido de la fecha elegida,
+// varias sesiones por día (una sola = abierta; varias = cerradas), independencia, edición, «Añadir sesión» con el editor general de Rutinas (paciente y fecha puestos), Progreso (sin futuras), Informes por fecha real y PDF de la semana.
+// El calendario en sí (cinco días, flechas, vista mensual, puntos, deslizar) y las anotaciones están en tests/calendario.js. Pacientes y fechas FICTICIOS (relativos a hoy salvo los de Informes).
 const { open } = require('./lib.js');
 const H = open({ jspdf: true });
 H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
@@ -11,6 +12,12 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const change = (sel, v) => { const e = q(sel); e.value = v; e.dispatchEvent(new w.Event('change', { bubbles: true })); };
   const inp = (sel, v) => { const e = q(sel); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
   const pac = () => ev('st.clients.find(x=>x.id=="pa")');
+  // ir a una fecha (como si se eligiera en el calendario) y abrir/cerrar sesiones a mano
+  const irA = f => { ev(`(()=>{const e=entEstado(cc());e.sel=${J(f)}==today()?'':${J(f)};e.mes=false;e.nota=null;e.mn='';e.arm='';e.dmn=false;e.todo=false})()`); ev('render()'); };
+  const abre = (id, v) => ev(`entEstado(cc()).abre[${J(id)}]=${v === undefined ? 'true' : v}`);
+  const vis = () => qa('.cal-c:not([aria-hidden])').map(x => x.dataset.f);
+  const NOM = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], MESN = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const larga = f => { const [y, m, dd] = f.split('-').map(Number); return NOM[(new Date(Date.UTC(y, m - 1, dd)).getUTCDay() + 6) % 7] + ', ' + dd + ' de ' + MESN[m - 1]; };
   // Paciente ficticio con rutinas asignadas, un plan semanal antiguo (sin fecha de inicio) y rutinas para la biblioteca
   ev(`(()=>{const it=${it.toString()};const ids=${J(ids)};
     st.routines=[{id:'r1',name:'Fuerza tren inferior',items:[it(ids[0],{sets:4,load:'40 kg'}),it(ids[1])]},{id:'r2',name:'Movilidad',items:[it(ids[2],{sets:2})]}];st.active='r1';
@@ -23,20 +30,18 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
       {id:'pb',name:'Paciente Ficticio B',notes:'',cases:[],plans:[],weeks:[]}];st.cc='pa';save();render()})()`);
   const ses = () => ev(`entSesiones(st.clients[0]).map(s=>s.id)`);
 
-  // ============ 1. Navegación entre semanas, meses y años ============
+  // ============ 1. Fechas y entrada en la pestaña ============
   T('1 · la semana empieza en lunes y termina en domingo (siete días consecutivos)', (() => { const W = ev(`entSemana(st.clients[0],'${HOY}')`); return W.length == 7 && W[0].fecha == LUN && W[0].dow == 0 && W[6].dow == 6 && W[6].fecha == suma(LUN, 6); })());
   T('1 · semana dentro de un mes: «21–27 dic»', J(ev("entEtiqueta('2026-12-21')")) == J({ txt: '21–27 dic', anio: '2026' }));
   T('1 · semana que cruza de mes: «30 nov – 6 dic»', ev("entEtiqueta('2026-11-30').txt") == '30 nov – 6 dic');
   T('1 · semana que cruza de año: «28 dic – 3 ene» con «2026 – 2027»', J(ev("entEtiqueta('2026-12-28')")) == J({ txt: '28 dic – 3 ene', anio: '2026 – 2027' }) && ev("entLunes('2027-01-01')") == '2026-12-28');
   T('1 · años bisiestos y fin de mes (29 feb 2028; 6 días antes del lunes 6 mar)', ev("entSuma('2028-02-28',1)") == '2028-02-29' && ev("entLunes('2028-03-05')") == '2028-02-28' && ev("entSuma('2028-02-28',7)") == '2028-03-06');
-  T('1 · cambiar de semana varias veces ida y vuelta vuelve al mismo lunes (sin saltos de hora de verano)', ev("(()=>{let f='2026-10-19';for(let i=0;i<10;i++)f=entSuma(f,7);for(let i=0;i<10;i++)f=entSuma(f,-7);return f})()") == '2026-10-19' && ev("entSuma('2026-03-23',7)") == '2026-03-30');
-  tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]');
-  T('1 · al entrar se muestra la semana actual, con los siete días en vertical y el de hoy marcado', qa('.ent .ent-d').length == 7 && qa('.ent .ent-d.hoy').length == 1 && /Esta semana/.test(q('.ent-t').textContent) && q('.ent-hoy').classList.contains('on'));
-  clk('[data-a=entsem][data-d="-1"]'); T('1 · flecha anterior: semana anterior', w.eval('entSemV()') == suma(LUN, -7) && /Anterior/.test(q('.ent-t').textContent) && !q('.ent-hoy').classList.contains('on'));
-  clk('[data-a=entsem][data-d="1"]'); clk('[data-a=entsem][data-d="1"]'); T('1 · flecha siguiente (dos veces): semana próxima', w.eval('entSemV()') == suma(LUN, 7) && /Próxima/.test(q('.ent-t').textContent));
-  clk('[data-a=enthoy]'); T('1 · «Hoy» vuelve a la semana actual', w.eval('entSemV()') == LUN);
-  change('#entf', suma(LUN, -30)); T('1 · el selector de fecha salta a la semana de esa fecha sin recorrer las intermedias', w.eval('entSemV()') == ev(`entLunes('${suma(LUN, -30)}')`));
-  clk('[data-a=enthoy]');
+  T('1 · sumar días ida y vuelta vuelve a la misma fecha (sin saltos de hora de verano)', ev("(()=>{let f='2026-10-19';for(let i=0;i<10;i++)f=entSuma(f,7);for(let i=0;i<10;i++)f=entSuma(f,-7);return f})()") == '2026-10-19' && ev("entSuma('2026-03-23',7)") == '2026-03-30');
+  tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]'); ev('CAL_T=0');
+  T('1 · al entrar, el calendario enseña cinco días consecutivos con HOY en el centro y la fecha en texto natural debajo', J(vis()) == J([-2, -1, 0, 1, 2].map(n => suma(HOY, n))) && q('.cal-c.sel').dataset.f == HOY && q('.ent-ti').textContent == larga(HOY) && ev('entSel()') == HOY && ev('ENT.sel') === '');
+  const vacio = suma(LUN, 60); irA(vacio);
+  T('1 · un día sin nada solo enseña la fecha y una acción discreta para añadir sesión (sin tarjetas vacías ni mensajes)', qa('#ent-dia .ent-s').length == 0 && !q('#ent-dia .ent-nb') && !q('#ent-dia .ent-ne') && !q('#ent-dia .card') && !/no hay|descanso|sin entrenamiento|todavía|aún/i.test(q('#ent-dia').textContent) && !!q('#ent-dia .ent-add[data-a=entnueva]') && q('.ent-ti').textContent.indexOf(',') > 0);
+  irA(HOY);
 
   // ============ 2. Varias sesiones el mismo día, ids y orden ============
   ev(`(()=>{const c=st.clients[0];const it=${it.toString()};c.plans.unshift({id:'q4',date:'${D2}',name:'Readaptación en pista',note:'',cre:'${HOY}',items:[it(${J(ids[3])})]},{id:'q5',date:'${D2}',name:'Movilidad extra',note:'',cre:'${HOY}',items:[it(${J(ids[4])})]});save();render()})()`);
@@ -52,10 +57,26 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const ord1 = ev(`entDia(st.clients[0],'${D2}').map(s=>s.id)`);
   T('2 · subir/bajar una sesión solo cambia el orden dentro de ese día (todas quedan numeradas 0..n-1) y no su contenido', ord1[1] == ord0[0] && ord1[0] == ord0[1] && J(ev(`entDia(st.clients[0],'${D2}').map(s=>s.cont.o)`)) == J([0, 1, 2, 3]) && J(ev("cp=0,st.clients[0].plans.find(p=>p.id=='q3').items")) == J(pac().plans.find(p => p.id == 'q3').items));
   T('2 · no se puede subir la primera ni bajar la última', ev(`entMueve(st.clients[0],entDia(st.clients[0],'${D2}')[0].id,-1)`) === false && ev(`entMueve(st.clients[0],entDia(st.clients[0],'${D2}')[3].id,1)`) === false);
-  clk('[data-a=enthoy]');
-  T('2 · la vista semanal muestra las cuatro sesiones del día y cada sesión, su resumen «N ejercicios · N series»', qa(`.ent-d[data-f="${D2}"] .ent-s`).length == 4 && /1 ejercicio · 2 series|1 ejercicio · 3 series|2 ejercicios · 5 series/.test(q(`.ent-d[data-f="${D2}"]`).textContent));
-  clk(`.ent-d[data-f="${D2}"] .ent-s .ent-sh`);
-  T('2 · al desplegar una sesión aparece su contenido y puede volver a plegarse', !!q(`.ent-d[data-f="${D2}"] .ent-s.open .ent-cu`) && (clk(`.ent-d[data-f="${D2}"] .ent-s.open .ent-sh`), !q(`.ent-d[data-f="${D2}"] .ent-s.open`)));
+  // tarjetas de sesión
+  irA(D2);
+  T('2 · el día con cuatro sesiones las enseña TODAS cerradas, cada una con su nombre y «N ejercicios» (sin series ni información secundaria en la cabecera)', qa('#ent-dia .ent-s').length == 4 && qa('#ent-dia .ent-s.open').length == 0 && qa('#ent-dia .ent-sm').every(b => /^.+1 ejercicio$/.test(b.textContent.trim()) && !/serie|programada|deducida|Plan semanal/.test(b.textContent)) && qa('#ent-dia .ent-s .ent-cu').length == 0);
+  T('2 · una sesión cerrada solo lleva el indicador de expansión (nada de editar ni más opciones hasta abrirla)', !q('#ent-dia [data-a=entedit]') && !q('#ent-dia [data-a=entmn]') && qa('#ent-dia .ent-cv').length == 4);
+  clk('#ent-dia .ent-s .ent-sm');
+  T('2 · al abrir una sesión aparece su contenido, con «Editar» y el menú «⋯»; y puede volver a cerrarse', !!q('#ent-dia .ent-s.open .ent-cu') && qa('#ent-dia .ent-s.open').length == 1 && !!q('#ent-dia .ent-s.open [data-a=entedit]') && !!q('#ent-dia .ent-s.open [data-a=entmn]') && (clk('#ent-dia .ent-s.open .ent-sm'), !q('#ent-dia .ent-s.open')));
+  clk('#ent-dia .ent-s .ent-sm'); const id1 = q('#ent-dia .ent-s.open').id; ev('render()');
+  T('2 · lo que se abre a mano se respeta al repintar la pantalla', q('#ent-dia .ent-s.open') && q('#ent-dia .ent-s.open').id == id1 && qa('#ent-dia .ent-s.open').length == 1);
+  irA(suma(LUN, 1)); irA(D2);
+  T('2 · y también al ir a otra fecha y volver', !!q('#ent-dia .ent-s.open') && q('#ent-dia .ent-s.open').id == id1);
+  // una sola sesión en el día: abierta de inicio, y cerrarla a mano se respeta
+  const solo = suma(LUN, -5); irA(solo);
+  T('2 · con una sola sesión ese día, se enseña abierta (con cabecera, resumen y contenido)', qa('#ent-dia .ent-s').length == 1 && qa('#ent-dia .ent-s.open').length == 1 && /Sentadilla S2/.test(q('#ent-dia .ent-sm').textContent) && !!q('#ent-dia .ent-s.open .ent-cu'));
+  clk('#ent-dia .ent-s.open .ent-sm'); T('2 · si el usuario la cierra, se queda cerrada', !q('#ent-dia .ent-s.open')); clk('#ent-dia .ent-s .ent-sm');
+  T('2 · y si la vuelve a abrir, abierta', !!q('#ent-dia .ent-s.open'));
+  // menú «⋯» de una sesión
+  irA(D2); abre('p:q3'); ev('render()'); const nAntes = ses().length;
+  clk('[id="ent-p-q3"] [data-a=entmn]'); T('2 · el menú «⋯» de la sesión trae Subir, Bajar y Eliminar (hay varias sesiones ese día)', !!q('[id="ent-p-q3"] .ent-mn [data-a=entmv][data-d="-1"]') && !!q('[id="ent-p-q3"] .ent-mn [data-a=entmv][data-d="1"]') && !!q('[id="ent-p-q3"] .ent-mn [data-a=entdel]') && ses().length == nAntes);
+  clk('[id="ent-p-q3"] .ent-mn [data-a=entmv][data-d="1"]'); T('2 · «Bajar» cambia el orden de esa sesión en el día sin tocar su contenido', ev(`entDia(st.clients[0],'${D2}').map(s=>s.id)`).indexOf('p:q3') == ord1.indexOf('p:q3') + 1 && qa('#ent-dia .ent-s').length == 4);
+  clk('[id="ent-p-q3"] [data-a=entmn]'); T('2 · el menú se cierra al volver a pulsar «⋯»', !q('[id="ent-p-q3"] .ent-mn'));
 
   // ============ 3. Independencia de sesiones y plantillas ============
   const cr = ev(`(()=>{const r=st.routines.find(x=>x.id=='r1');const p=entCrea(st.clients[0],'${suma(LUN, 3)}','Desde plantilla',r);r.items[0].load='99 kg';r.items.push({e:${J(ids[5])},sets:1,reps:'1',hold:'',rest:'',load:'',note:''});r.name='Cambiada';return {id:p.id,load:p.items[0].load,n:p.items.length,name:p.name,cre:p.cre,o:p.o}})()`);
@@ -71,7 +92,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   // ============ 4. Edición individual, cargas anteriores y posteriores, cancelación ============
   const carga = id => ev(`st.clients[0].plans.find(p=>p.id=='${id}').items[0].load`);
   const edita = (id, valor, guardar) => {
-    clk('[data-a=enthoy]'); const f = ev(`st.clients[0].plans.find(p=>p.id=='${id}').date`); w.eval(`ENT.sem=entLunes('${f}');ENT.abre['p:${id}']=true;render()`);
+    const f = ev(`st.clients[0].plans.find(p=>p.id=='${id}').date`); irA(f); abre('p:' + id); ev('render()');
     clk(`.ent-s[id="ent-p-${id}"] [data-a=entedit]`);
     ev(`aed.draft.items[0].load=${J(valor)}`);
     clk(guardar ? '[data-a=aesave]' : '[data-a=aecancel]');
@@ -81,15 +102,24 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const ant = J(cp(pac()));
   edita('q2', '999 kg', false); T('4 · cancelar la edición restaura íntegramente el estado anterior', J(cp(pac())) == ant && ev('aed') === null);
   T('4 · se pueden modificar sesiones pasadas, actuales y futuras (la edición abre sobre cualquiera)', ev(`entFutura('${D2}','${HOY}')`) == (D2 > HOY) && carga('q1') == '45 kg');
+  // mientras se edita una sesión, el calendario queda apagado (no se cambia de fecha: se perdería el borrador)
+  { const f = ev("st.clients[0].plans.find(p=>p.id=='q2').date"); irA(f); abre('p:q2'); ev('render()'); clk('.ent-s[id="ent-p-q2"] [data-a=entedit]');
+    const sel0 = ev('entSel()'); clk('[data-a=calnav][data-d="1"]'); clk(`.cal-c[data-f="${suma(f, 1)}"]`);
+    T('4 · con el editor abierto, el calendario está apagado y no cambia de fecha (ni pegado arriba)', q('.cal').classList.contains('lock') && ev('entSel()') == sel0 && !!q('.aed')); clk('[data-a=aecancel]');
+    T('4 · al cerrar el editor, el calendario vuelve a funcionar', !q('.cal.lock') && (clk('[data-a=calnav][data-d="1"]'), ev('entSel()') == suma(sel0, 1))); }
+  // si se guarda con otra fecha, el calendario sigue a la sesión
+  { const f3 = ev("st.clients[0].plans.find(p=>p.id=='q3').date"), nf = suma(f3, 9); irA(f3); abre('p:q3'); ev('render()'); clk('.ent-s[id="ent-p-q3"] [data-a=entedit]'); ev(`aed.draft.date=${J(nf)}`); clk('[data-a=aesave]');
+    T('4 · al guardar una sesión con otra fecha, el calendario la sigue (selecciona la nueva fecha) y la deja abierta', ev('entSel()') == nf && q('.cal-c.sel').dataset.f == nf && !!q('.ent-s.open[id="ent-p-q3"]') && q('.ent-ti').textContent.startsWith(larga(nf).split(',')[0]));
+    ev(`st.clients[0].plans.find(p=>p.id=='q3').date='${f3}';save()`); }
   // un día de plan semanal: se edita ese día y el resto del plan (y su orden manual) queda igual
-  w.eval(`ENT.sem=entLunes('${ev("entSesiones(st.clients[0]).find(s=>s.id=='w:wv:0').fecha")}');ENT.abre['w:wv:0']=true;render()`);
+  irA(ev("entSesiones(st.clients[0]).find(s=>s.id=='w:wv:0').fecha")); abre('w:wv:0'); ev('render()');
   const wAntes = J(cp(pac().weeks[0].days.map(x => x.name)));
   clk('[id="ent-w-wv-0"] [data-a=entedit]'); T('4 · «Editar» en un día de plan semanal abre ese día (y no otro)', ev('aed.k') == 'w' && ev('aed.d') == 0 && !!q('.aed'));
   ev("aed.draft.days[0].items[0].load='70 kg'"); clk('[data-a=aesave]');
   T('4 · guardar el día cambia solo ese día; los demás días y el nombre del plan no cambian', pac().weeks[0].days[0].items[0].load == '70 kg' && J(cp(pac().weeks[0].days.map(x => x.name))) == wAntes && pac().weeks[0].id == 'wv');
   // orden manual de un día de plan semanal sobrevive a guardar el plan
   ev(`entMueve(st.clients[0],'w:wv:2',1);save()`); const oW = pac().weeks[0].days[2].o;
-  w.eval(`ENT.sem=entLunes('${ev("entSesiones(st.clients[0]).find(s=>s.id=='w:wv:2').fecha")}');ENT.abre['w:wv:2']=true;render()`);
+  irA(ev("entSesiones(st.clients[0]).find(s=>s.id=='w:wv:2').fecha")); abre('w:wv:2'); ev('render()');
   clk('[id="ent-w-wv-2"] [data-a=entedit]'); clk('[data-a=aesave]');
   T('4 · guardar el editor de un plan semanal conserva el orden manual de sus días', Number.isFinite(oW) && pac().weeks[0].days[2].o === oW);
 
@@ -100,38 +130,38 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const wid = ev(`entSesiones(st.clients[0]).find(s=>s.id=='w:wv:2')`);
   ev(`entQuita(st.clients[0],'w:wv:2');save()`);
   T('5 · eliminar un día de un plan semanal lo deja en descanso (el plan y sus otros días no cambian)', pac().weeks[0].days[2].name == '' && pac().weeks[0].days[2].items.length == 0 && pac().weeks[0].days[2].day == 'Miércoles' && pac().weeks[0].days[0].items.length == 1 && !ses().includes('w:wv:2'));
-  w.eval(`ENT.sem=entLunes('${D2}');ENT.abre['p:q4']=true;ENT.arm='';render()`);
-  clk('[id="ent-p-q4"] [data-a=entdel]'); T('5 · en la pantalla, eliminar pide una segunda pulsación', !!q('[id="ent-p-q4"] .ent-ib.danger') && ses().includes('p:q4'));
-  clk('[id="ent-p-q4"] [data-a=entdel]'); T('5 · y a la segunda se elimina solo esa sesión', !ses().includes('p:q4') && ses().includes('p:q3'));
+  irA(D2); abre('p:q4'); ev("entEstado(cc()).mn='p:q4'"); ev('render()');
+  clk('[id="ent-p-q4"] [data-a=entdel]'); T('5 · en la pantalla, eliminar (menú «⋯») pide una segunda pulsación', !!q('[id="ent-p-q4"] .ent-mn .danger.arm') && /¿Eliminar\?/.test(q('[id="ent-p-q4"] .ent-mn').textContent) && ses().includes('p:q4'));
+  const diaAntes = qa('.cal-c[data-f="' + D2 + '"] .cal-d i').length;
+  clk('[id="ent-p-q4"] [data-a=entdel]'); T('5 · y a la segunda se elimina solo esa sesión', !ses().includes('p:q4') && ses().includes('p:q3') && !q('[id="ent-p-q4"]'));
+  T('5 · los puntos del calendario se actualizan al eliminar (de 3 puntos, 3 y luego 2 sesiones: ver tests/calendario.js)', qa('.cal-c[data-f="' + D2 + '"] .cal-d i').length == Math.min(3, ev(`entDia(st.clients[0],'${D2}').length`)) && diaAntes >= qa('.cal-c[data-f="' + D2 + '"] .cal-d i').length);
 
   // ============ 6. Añadir una sesión desde el paciente ============
-  w.eval("ENT.sem=entLunes(today());ENT.abre={};ENT.arm='';render()");
-  const FD = suma(LUN, 4);
-  clk(`[data-a=entadd][data-f="${FD}"]`); T('6 · «+» abre las dos opciones: usar una rutina o nueva rutina', !!q('[data-a=entusar]') && !!q('[data-a=entnueva]'));
-  clk('[data-a=entusar]'); T('6 · «Usar una rutina»: lista las rutinas guardadas con buscador', !!q('#entq') && qa('#entlst [data-a=entpick]').length == 2);
-  inp('#entq', 'movil'); T('6 · el buscador filtra (sin acentos ni mayúsculas)', qa('#entlst [data-a=entpick]').length == 1 && /Movilidad/.test(q('#entlst').textContent));
-  const nPl = pac().plans.length; clk('#entlst [data-a=entpick]');
-  const nueva = pac().plans.find(p => p.name == 'Movilidad' && p.date == FD);
-  T('6 · elegir la rutina crea una copia independiente para esa fecha (con su id, fecha de creación y orden)', pac().plans.length == nPl + 1 && !!nueva && nueva.date == FD && nueva.cre == HOY && nueva.o === 0 && nueva.items !== ev("st.routines.find(x=>x.id=='r2').items") && !q('#entq'));
-  T('6 · la sesión recién creada aparece en su día y la semana vista no cambia', w.eval('entSemV()') == LUN && !!q(`.ent-d[data-f="${FD}"] .ent-s`));
-  clk(`[data-a=entadd][data-f="${FD}"]`); clk('[data-a=entaddx]'); T('6 · cerrar el panel no crea nada', pac().plans.length == nPl + 1 && !q('.ent-add'));
-
-  // ---- Crear una nueva rutina con el EDITOR GENERAL de Rutinas (paciente y fecha preseleccionados) ----
-  const rutinasAntes = J(cp(ev('st.routines'))), activa = ev('st.active');
-  clk(`[data-a=entadd][data-f="${FD}"]`); clk('[data-a=entnueva]');
-  T('6 · «Nueva rutina» abre el editor general de Rutinas con el paciente y la fecha ya puestos', ev('tab') == 'rut' && !!q('.ses-ban') && /Paciente Ficticio A/.test(q('.ses-ban').textContent) && new RegExp(ev(`fmtC('${FD}')`)).test(q('.ses-ban').textContent) && !!q('[data-a=bladd]') && !q('[data-a=delr]') && !q('[data-a=erduprut]'));
+  ev("(()=>{const e=entEstado(cc());e.abre={};e.arm='';e.mn=''})()");
+  const FD = suma(LUN, 4); irA(FD);
+  const nPl = pac().plans.length, rutinasAntes = J(cp(ev('st.routines'))), activa = ev('st.active');
+  T('6 · «Añadir sesión» está al final de la fecha elegida y no hay paso intermedio («Usar una rutina» / «Nueva rutina» ya no existen)', !!q('#ent-dia .ent-add[data-a=entnueva]') && !q('[data-a=entusar]') && !q('[data-a=entpick]') && !q('[data-a=entadd]') && !/Usar una rutina/.test(app()));
+  clk('#ent-dia [data-a=entnueva]');
+  T('6 · «Añadir sesión» abre DIRECTAMENTE el editor general de Rutinas con el paciente y la fecha elegida ya puestos', ev('tab') == 'rut' && !!q('.ses-ban') && /Paciente Ficticio A/.test(q('.ses-ban').textContent) && new RegExp(ev(`fmtC('${FD}')`)).test(q('.ses-ban').textContent) && ev('SES.fecha') == FD && ev('SES.cid') == 'pa' && !!q('[data-a=bladd]') && !q('[data-a=delr]') && !q('[data-a=erduprut]'));
   T('6 · el borrador NO está en las rutinas guardadas ni cambia la rutina activa', J(cp(ev('st.routines'))) == rutinasAntes && ev('st.active') == activa && ev('cur()===SES.draft'));
-  clk('[data-a=sesno]'); T('6 · cancelar no genera sesiones ni modifica rutinas, y vuelve al paciente y a la misma semana', pac().plans.length == nPl + 1 && J(cp(ev('st.routines'))) == rutinasAntes && ev('tab') == 'cli' && ev('ptab') == 'ej' && w.eval('entSemV()') == LUN && ev('SES') === null);
-  clk(`[data-a=entadd][data-f="${FD}"]`); clk('[data-a=entnueva]'); clk('[data-a=sesok]');
-  T('6 · guardar sin ejercicios no crea una sesión vacía (se queda editando y avisa)', pac().plans.length == nPl + 1 && ev('SES') !== null && ev('tab') == 'rut');
+  T('6 · «guardar también como plantilla» está desmarcado por defecto', q('#sesplt') && q('#sesplt').checked === false);
+  clk('[data-a=sesno]'); T('6 · cancelar no genera sesiones ni modifica rutinas, y vuelve al mismo paciente y a la misma fecha', pac().plans.length == nPl && J(cp(ev('st.routines'))) == rutinasAntes && ev('tab') == 'cli' && ev('ptab') == 'ej' && ev('entSel()') == FD && q('.cal-c.sel').dataset.f == FD && ev('SES') === null);
+  clk('#ent-dia [data-a=entnueva]'); clk('[data-a=sesok]');
+  T('6 · guardar sin ejercicios no crea una sesión vacía (se queda editando y avisa)', pac().plans.length == nPl && ev('SES') !== null && ev('tab') == 'rut');
   ev(`blAnade(cur(),${J(ids[0])},'')`); inp('#rn', 'Pliometría en pista'); ev('render()');
   T('6 · se reutiliza el editor de ejercicios (bloques, series, selector integrado) sobre el borrador', !!q('.bli') && ev('cur().items.length') == 1 && ev('cur().name') == 'Pliometría en pista');
   clk('[data-a=sesok]');
   const pn = pac().plans.find(p => p.name == 'Pliometría en pista');
-  T('6 · guardar crea la sesión en esa fecha y paciente, vuelve a la semana del paciente y no añade nada a Rutinas', !!pn && pn.date == FD && pn.items.length == 1 && J(cp(ev('st.routines'))) == rutinasAntes && ev('tab') == 'cli' && ev('ptab') == 'ej' && ev('st.cc') == 'pa' && w.eval('entSemV()') == LUN && !!q(`.ent-d[data-f="${FD}"]`) && ev('SES') === null);
-  clk(`[data-a=entadd][data-f="${suma(LUN, 5)}"]`); clk('[data-a=entnueva]'); ev(`blAnade(cur(),${J(ids[1])},'')`); ev('render()'); inp('#rn', 'Con plantilla'); change('#sesplt', 'x'); q('#sesplt').checked = true; q('#sesplt').dispatchEvent(new w.Event('change', { bubbles: true })); clk('[data-a=sesok]');
+  T('6 · guardar crea la sesión en esa fecha y paciente, vuelve a la misma fecha del paciente y no añade nada a Rutinas', !!pn && pn.date == FD && pn.items.length == 1 && J(cp(ev('st.routines'))) == rutinasAntes && ev('tab') == 'cli' && ev('ptab') == 'ej' && ev('st.cc') == 'pa' && ev('entSel()') == FD && q('.cal-c.sel').dataset.f == FD && ev('SES') === null);
+  T('6 · la sesión recién creada aparece en su día (sola ese día: abierta) y el calendario le añade un punto', qa('#ent-dia .ent-s').length == ev(`entDia(st.clients[0],'${FD}').length`) && !!q(`.ent-s[id="ent-p-${pn.id}"].open`) && q(`.cal-c[data-f="${FD}"]`).querySelectorAll('.cal-d i').length >= 1);
+  irA(suma(LUN, 5)); clk('#ent-dia [data-a=entnueva]'); ev(`blAnade(cur(),${J(ids[1])},'')`); ev('render()'); inp('#rn', 'Con plantilla'); q('#sesplt').checked = true; q('#sesplt').dispatchEvent(new w.Event('change', { bubbles: true })); clk('[data-a=sesok]');
   T('6 · con «Guardar también como plantilla» se crea además una rutina propia (copia) en Rutinas', ev("st.routines.some(r=>r.name=='Con plantilla')") && !!pac().plans.find(p => p.name == 'Con plantilla') && ev("st.routines.find(r=>r.name=='Con plantilla').items!==st.clients[0].plans.find(p=>p.name=='Con plantilla').items") && ev('st.active') == activa);
   T('6 · al guardar o cancelar el borrador desaparece del editor general (la pestaña Rutinas vuelve a la normalidad)', ev('SES') === null && (tab('rut'), !!q('[data-a=delr]') && !q('.ses-ban')));
+  // el «Nueva rutina» de la pestaña Resumen de la ficha se comporta igual (fecha elegida, o hoy si no hay ninguna)
+  tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); ev('ENT.sel=""'); clk('[data-a=ptab][data-v=res]');
+  T('6 · «Nueva rutina» del Resumen del paciente abre el mismo editor con ese paciente y HOY (no hay fecha elegida)', !!q('.pqa [data-a=entnueva]') && (clk('.pqa [data-a=entnueva]'), ev('tab') == 'rut' && ev('SES.cid') == 'pa' && ev('SES.fecha') == HOY && !!q('.ses-ban')));
+  clk('[data-a=sesno]'); T('6 · y al cancelar vuelve a ese paciente en su calendario', ev('tab') == 'cli' && ev('ptab') == 'ej' && ev('entSel()') == HOY);
+  ev("st.clients[0].plans=st.clients[0].plans.filter(p=>p.name!='Con plantilla'&&p.name!='Pliometría en pista');save()");
   tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]');
 
   // ============ 7. Compatibilidad con registros antiguos ============
@@ -140,11 +170,12 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   ev(`st.clients[1].plans=[${J(nuevoSinClaves)}];st.clients[1].weeks=[{id:'wz',date:'2025-03-12',name:'Semana vieja',note:'',days:[{day:'Lunes',name:'A',items:[${J(it(ids[1]))}]},{day:'Martes',name:'',items:[]}]}];save()`);
   T('7 · una rutina asignada antigua (sin cre ni o) conserva su fecha y entra una sola vez', ev("entSesiones(st.clients[1]).filter(s=>s.id=='p:pv').length") == 1 && ev("entSesiones(st.clients[1]).find(s=>s.id=='p:pv').fecha") == '2025-03-10');
   T('7 · un plan semanal antiguo sin fecha de inicio usa el lunes de su semana de asignación y lo señala como deducido', ev("entSesiones(st.clients[1]).find(s=>s.id=='w:wz:0').fecha") == '2025-03-10' && ev("entSesiones(st.clients[1]).find(s=>s.id=='w:wz:0').ded") === true && !('start' in ev('st.clients[1].weeks[0]')));
-  tab('cli'); clk('#plist [data-a=selc][data-id=pb]'); clk('[data-a=ptab][data-v=ej]'); w.eval("ENT.sem='2025-03-10';render()");
-  T('7 · en la vista semanal el plan antiguo aparece en su fecha real con la etiqueta «fecha deducida» y sin modificar el registro', /fecha deducida/.test(q('.ent').textContent) && /Rutina de 2025/.test(q('.ent').textContent) && !('start' in ev('st.clients[1].weeks[0]')) && !('o' in ev('st.clients[1].plans[0]')));
+  tab('cli'); clk('#plist [data-a=selc][data-id=pb]'); clk('[data-a=ptab][data-v=ej]'); irA('2025-03-10'); abre('w:wz:0'); ev('render()');
+  T('7 · en el calendario el plan antiguo aparece en su fecha real (con «fecha deducida» al abrirlo) y sin modificar el registro', /fecha deducida/.test(q('#ent-dia').textContent) && /Rutina de 2025/.test(q('#ent-dia').textContent) && /Semana vieja/.test(q('#ent-dia').textContent) && !('start' in ev('st.clients[1].weeks[0]')) && !('o' in ev('st.clients[1].plans[0]')) && /^Lunes, 10 de marzo de 2025$/.test(q('.ent-ti').textContent));
   tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); tab('cli'); clk('#plist [data-a=selc][data-id=pb]'); clk('[data-a=ptab][data-v=ej]');
-  T('7 · volver a abrir la ficha de un paciente reinicia la vista a la semana actual', w.eval('entSemV()') == w.eval('entLunes(today())'));
-  clk('[data-a=enttodo]'); T('7 · las listas de siempre (con PDF, copiar, texto, borrar y «Asignar mi semana actual») siguen disponibles', !!q('[data-a=awc]') && !!q('[data-a=ppdf]') && !!q('[data-a=pcopy]') && !!q('[data-a=wdel]')); clk('[data-a=enttodo]');
+  T('7 · volver a abrir la ficha de un paciente reinicia el calendario en hoy', ev('entSel()') == HOY && q('.cal-c.sel').dataset.f == HOY);
+  clk('[data-a=entdmn]'); clk('[data-a=enttodo]'); T('7 · las listas de siempre (con PDF, copiar, texto, borrar y «Asignar mi semana actual») siguen disponibles en el menú «⋯» › «Planes y rutinas asignados»', !!q('[data-a=awc]') && !!q('[data-a=ppdf]') && !!q('[data-a=pcopy]') && !!q('[data-a=wdel]')); clk('[data-a=enttodo]'); clk('[data-a=entdmn]');
+  T('7 · y cerrar el menú las vuelve a ocultar (el día queda limpio)', !q('[data-a=awc]') && !q('.ent-dm'));
   tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]');
   T('7 · «Asignar semana» desde Semana sigue creando un plan semanal (registro de siempre) y sus días salen como sesiones', (() => { ev("st.week={0:'r2'};"); ev("(()=>{const c=st.clients[1];const sn=weekSnap();cw(c).unshift({id:uid('w'),date:today(),name:'Asignada ahora',note:'',start:lunesDe(today()),days:sn});save()})()"); return ev("entSesiones(st.clients[1]).filter(s=>s.k=='w'&&s.obj.name=='Asignada ahora').length") == 1 && ev("st.clients[1].weeks.length") == 2; })());
   ev("st.clients[1].weeks.shift();st.clients[1].plans=[];save()");
@@ -155,7 +186,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   T('8 · la sesión conserva series personalizadas, implementos, RIR 0 y RPE (copia completa)', Array.isArray(av.ser) && av.ser.length == 2 && av.ser[1].load == '2 × 12 kg' && (av.ser[0].rir === '0' || av.ser[0].rir === 0));
   const cop = ev(`(()=>{const p=entCrea(st.clients[0],'${suma(LUN, 6)}','Copia avanzada',st.clients[0].plans.find(x=>x.id=='qa'));return p.items[0]})()`);
   T('8 · al crear otra sesión desde ella se copian las series, los implementos y el RIR 0 sin compartir objetos', J(cop.ser) == J(av.ser) && cop.ser !== av.ser && ev("(()=>{const a=st.clients[0].plans.find(x=>x.id=='qa').items[0],b=st.clients[0].plans.find(x=>x.name=='Copia avanzada').items[0];b.ser[1].load='9 kg';return a.ser[1].load})()") == '2 × 12 kg');
-  w.eval(`ENT.sem=entLunes('${suma(LUN, -1)}');ENT.abre['p:qa']=true;render()`);
+  irA(suma(LUN, -1)); abre('p:qa'); ev('render()');
   T('8 · desplegada, la sesión muestra las series personalizadas y la información avanzada sin campos vacíos', /RIR 0/.test(q('[id="ent-p-qa"]').textContent) && /2 × 12 kg/.test(q('[id="ent-p-qa"]').textContent) && !/undefined|null|NaN/.test(q('[id="ent-p-qa"]').textContent));
 
   // ============ 9. Progreso: fechas reales, sin futuras ============
@@ -170,6 +201,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   ev(`entMueve(st.clients[0],'p:${hoyId}',-1);save()`);
   T('9 · las sesiones independientes del mismo día siguen siendo registros distintos', (() => { ev(`(()=>{const c=st.clients[0];const it=${it.toString()};c.plans.unshift({id:'qh2',date:'${HOY}',name:'De hoy 2',note:'',items:[it(${J(ids[0])},{load:'82 kg'})]});save()})()`); return pts().filter(p => p[0] == HOY).length == 2; })());
   T('9 · un plan semanal usa la fecha real de cada día (inicio + día)', ev("(()=>{const L=entSesiones(st.clients[0]).filter(s=>s.id.startsWith('w:wv:'));return L.map(s=>s.fecha).join()})()") == [ev(`entLunes('${suma(LUN, -10)}')`)].join());
+  T('9 · las anotaciones del calendario no cuentan como sesiones ni alimentan Progreso', (() => { const n = pts().length, s = ses().length; ev(`entNotaPon(st.clients[0],'${HOY}','Partido fuera de casa');save()`); const ok = pts().length == n && ses().length == s; ev(`entNotaQuita(st.clients[0],'${HOY}');save()`); return ok; })());
 
   // ============ 10. Informes por fecha real de sesión ============
   ev(`st.clients.push({id:'pi',name:'Paciente Ficticio I',notes:'',cases:[],plans:[],weeks:[{id:'wd',date:'2026-12-28',start:'2026-12-28',name:'Plan 28 dic',note:'',days:['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map((x,i)=>({day:x,name:i==0||i==3||i==4?'Sesión '+x:'',items:i==0||i==3||i==4?[{e:${J(ids[0])},sets:'3',reps:'10',hold:'',rest:'',load:'50 kg',note:''}]:[]}))}]});save()`);
@@ -182,6 +214,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const sec = ev(`(()=>{const c=st.clients.find(x=>x.id=='pi');const S={per:{ok:true,from:'2026-12-01',to:'2026-12-31'}};const ej=infiEjercicio(c,S,'2027-02-01');const x={c,S,hoy:'2027-02-01',ej,cfg:{ej:{plans:[],weeks:['wd']}}};const r=infiSecEjercicio(x);return r.planes[0].dias.map(d=>d.dia+'|'+d.fecha)})()`);
   T('10 · el apartado del informe trae únicamente los días del periodo, cada uno con su fecha', J(sec) == J(['Lunes 28 dic|2026-12-28', 'Jueves 31 dic|2026-12-31']));
   T('10 · sin duplicidades: una rutina asignada y un plan semanal en el mismo periodo salen una sola vez cada uno', (() => { const e = ev(`(()=>{const c=st.clients.find(x=>x.id=='pi');c.plans.push({id:'pz',date:'2026-12-30',name:'Suelta',note:'',items:[{e:${J(ids[0])},sets:'1',reps:'5',hold:'',rest:'',load:'',note:''}]});const e=infiEjercicio(c,{per:{ok:true,from:'2026-12-01',to:'2026-12-31'}},'2027-02-01');return [e.plans.length,e.weeks.length]})()`); return e[0] == 1 && e[1] == 1; })());
+  T('10 · las anotaciones del calendario no entran en los informes de Individuales ni en sus PDF (el paciente las tiene y el informe es idéntico)', (() => { const mk = () => ev(`(()=>{const c=st.clients.find(x=>x.id=='pi');const e=infiEjercicio(c,{per:{ok:true,from:'2026-12-01',to:'2026-12-31'}},'2027-02-01');return JSON.stringify(e)})()`); const a = mk(); ev("(()=>{const c=st.clients.find(x=>x.id=='pi');entNotaPon(c,'2026-12-29','Viaje');entNotaPon(c,'2026-12-31','Revisión médica')})()"); const b = mk(); ev("(()=>{const c=st.clients.find(x=>x.id=='pi');c.notasdia=[]})()"); return a == b && !/Viaje|Revisión médica/.test(b); })());
 
   // ============ 11. PDF de entrenamiento (incluye programadas y varias sesiones por día) ============
   const fut = ev(`entSpecSemana(st.clients[0],'${suma(LUN, 7)}')`);
@@ -191,8 +224,14 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   const pdf = await ev(`(async()=>{PDFX.png=async()=>'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';const doc=await buildPDF(entSpecSemana(st.clients[0],'${suma(LUN, 7)}'));return doc.getNumberOfPages()})()`);
   T('11 · el PDF de la semana se genera (varias páginas con las dos sesiones)', pdf >= 2);
   T('11 · los PDF de siempre (rutina asignada y plan semanal) siguen generándose', await ev(`(async()=>{const c=st.clients[0];const a=await buildPDF(specPlan(c,c.plans.find(p=>p.id=='q2')));const b=await buildPDF(specWeek(c,c.weeks[0]));return a.getNumberOfPages()>0&&b.getNumberOfPages()>0})()`));
-  tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]'); w.eval(`ENT.sem=entLunes('${suma(LUN, 7)}');render()`);
-  T('11 · la semana programada se puede consultar y exportar desde Entrenamiento (botón PDF de la semana)', !!q('[data-a=entpdf]') && qa('.ent-s').length == 2);
+  ev(`st.clients[0].notasdia=[{id:'nd-pa-${suma(LUN, 8)}',date:'${suma(LUN, 8)}',text:'Viaje largo'}]`);
+  T('11 · el PDF de la semana no incluye las anotaciones del calendario', !/Viaje largo/.test(J(ev(`entSpecSemana(st.clients[0],'${suma(LUN, 7)}')`))));
+  ev('st.clients[0].notasdia=[]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=pa]'); clk('[data-a=ptab][data-v=ej]'); irA(suma(LUN, 8));
+  T('11 · el día programado con dos sesiones se consulta en el calendario (dos tarjetas cerradas) y el PDF de la semana está en el menú «⋯»', qa('#ent-dia .ent-s').length == 2 && qa('#ent-dia .ent-s.open').length == 0 && !q('[data-a=entpdf]') && (clk('[data-a=entdmn]'), !!q('#ent-dia .ent-dm [data-a=entpdf]')));
+  irA(suma(LUN, 200)); clk('[data-a=entdmn]'); clk('[data-a=entpdf]');
+  T('11 · «PDF de la semana» en una semana sin sesiones avisa y no genera nada', /no tiene sesiones/.test(d.getElementById('msg').textContent));
+  T('11 · el menú «⋯» del día se cierra al elegir una acción y al cambiar de fecha', !q('.ent-dm') && (clk('[data-a=entdmn]'), !!q('.ent-dm')) && (clk(`.cal-c[data-f="${suma(LUN, 201)}"]`), !q('.ent-dm') && !ev('ENT.dmn') && !ev('ENT.todo')));
 
   // ============ 12. Persistencia, sincronización y copias ============
   await flush();
@@ -201,6 +240,6 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   T('12 · el orden manual de un día de plan semanal viaja dentro de su registro (se sincroniza con él)', [...regs.values()].some(r => r.kind == 'week' && r.data.days.some(x => Number.isFinite(x.o))));
   const rt = ev("(()=>{const e=Datos.ensamblar([...Datos.aplanar(JSON.parse(JSON.stringify(st))).values()].map(r=>Object.assign({},r,{vv:{},updatedAt:1,deletedAt:null})));return JSON.stringify(e.st.clients[0].plans.map(p=>p.id+'|'+p.date+'|'+(p.o===undefined?'':p.o)+'|'+(p.cre||'')).sort())==JSON.stringify(st.clients[0].plans.map(p=>p.id+'|'+p.date+'|'+(p.o===undefined?'':p.o)+'|'+(p.cre||'')).sort())})()");
   T('12 · exportar y volver a importar (copia de seguridad) conserva fechas, orden y fecha de creación; una copia antigua sin esas claves también se lee', rt === true && ev(`(()=>{const e=Datos.ensamblar([...Datos.aplanar({clients:[{id:'x',name:'N',plans:[{id:'a',date:'2025-01-02',name:'R',note:'',items:[]}],weeks:[]}],routines:[],week:{}}).values()].map(r=>Object.assign({},r,{vv:{},updatedAt:1,deletedAt:null})));return entSesiones(e.st.clients[0]).map(s=>s.id+s.fecha).join()})()`) == 'p:a2025-01-02');
-  T('12 · el estado de la pantalla (semana vista, borrador de nueva sesión) no se guarda ni se sincroniza', !('ENT' in ev('st')) && !('SES' in ev('st')) && !J(ev('st')).includes('"sem"'));
+  T('12 · el estado de la pantalla (fecha vista, vista mensual, borrador de nueva sesión, anotación a medias) no se guarda ni se sincroniza', !('ENT' in ev('st')) && !('SES' in ev('st')) && !J(ev('st')).includes('"sem"') && !J(ev('st')).includes('"abre"') && !J(ev('st')).includes('"mv"'));
   T('12 · sin errores en toda la prueba', errs.length == 0);
 });

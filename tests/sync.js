@@ -319,7 +319,7 @@ function crearNube() {
   // Edición de rutinas y planes semanales ya asignados: el cambio viaja a los demás dispositivos (el id se conserva)
   {
     const cid = C0(P).id, pid = C0(P).plans[0].id, wid = C0(P).weeks[0].id, off = D => D.d.querySelector('[data-a=aecancel]');
-    P.tab('cli'); P.clk(`#plist [data-a=selc][data-id=${cid}]`); P.clk('[data-a=ptab][data-v=ej]'); P.clk('[data-a=enttodo]');
+    P.tab('cli'); P.clk(`#plist [data-a=selc][data-id=${cid}]`); P.clk('[data-a=ptab][data-v=ej]'); P.clk('[data-a=entdmn]'); P.clk('[data-a=enttodo]');
     P.clk(`#pp-${pid} [data-a=aeedit][data-k=p]`); P.set('#aen', 'Rutina ajustada en P'); P.set('.aed [data-psc=cv][data-i="0"]', '99'); P.clk('[data-a=aesave]');
     P.clk(`#pw-${wid} [data-a=aeedit][data-k=w]`); P.set('#aef', '2026-12-28'); P.clk('[data-a=aesave]');
     T('editar: el plan asignado y el plan semanal quedan con los cambios en P y con su mismo id', C0(P).plans[0].id == pid && C0(P).plans[0].name == 'Rutina ajustada en P' && C0(P).weeks[0].id == wid && C0(P).weeks[0].start == '2026-12-28');
@@ -329,7 +329,7 @@ function crearNube() {
     T('editar: P y Q quedan iguales y sin conflictos nuevos', norm(P.S()) == norm(Q.S()));
     // Cambios simultáneos en el mismo plan desde dos dispositivos: se conserva uno y el otro queda como conflicto (nunca se pierde)
     const c0 = Q.S().conflicts ? Q.S().conflicts.length : 0;
-    Q.tab('cli'); Q.clk(`#plist [data-a=selc][data-id=${cid}]`); Q.clk('[data-a=ptab][data-v=ej]'); Q.clk('[data-a=enttodo]');
+    Q.tab('cli'); Q.clk(`#plist [data-a=selc][data-id=${cid}]`); Q.clk('[data-a=ptab][data-v=ej]'); Q.clk('[data-a=entdmn]'); Q.clk('[data-a=enttodo]');
     P.clk(`#pp-${pid} [data-a=aeedit][data-k=p]`); P.set('#aen', 'Versión de P'); P.clk('[data-a=aesave]');
     Q.clk(`#pp-${pid} [data-a=aeedit][data-k=p]`); Q.set('#aen', 'Versión de Q'); Q.clk('[data-a=aesave]');
     await P.flush(); await Q.flush(); await sync(P); await sync(Q); await sync(P);

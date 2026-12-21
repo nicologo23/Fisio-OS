@@ -6,6 +6,8 @@ Pestaña **Informes** (antes «Grupos»; el id interno sigue siendo `grp`). Bloq
 
 **Nota PR 4 (v-75): `infiDosis` lee series personalizadas, modalidades y cargas con unidad (formateador único `pscPartes`); no hay estadísticas nuevas. Ver `docs/ejercicio-diseno.md` §15.**
 
+> **Rediseño del 5A (v-79, 21/12/2026), revisado según la norma «cada novedad, a Informes»:** el calendario de cinco días y los puntos de sesiones son navegación, no datos nuevos. Las **anotaciones por fecha** (`client.notasdia`, «Partido fuera de casa», «Viaje»…) **no entran en Informes ni en ningún PDF**: no son datos clínicos ni de dosis, no son sesiones y el usuario pidió expresamente que no se incluyan automáticamente (ni en informes ni en PDF destinados al paciente, ni en Progreso ni en la evolución de una lesión). Si algún día se quisiera un apartado «Anotaciones del calendario», sería una decisión nueva del usuario (los motores `07d`/`07g` no leen `notasdia`). La asignación a varios pacientes o a grupos se descartó el 21/12/2026 (`docs/ejercicio-diseno.md` §17.1): los **grupos** siguen existiendo solo para seleccionar pacientes en Informes.
+
 ## Qué hay ya (bloque 1)
 - **Navegación:** barra inferior Hoy · Pacientes · Informes · Más; menú lateral igual. Icono `informe` (hoja con barras). `TABS` conserva el id `grp` para no tocar `GS_TABS`, `gsSnap` ni el código de gestos.
 - **Portada** (`infRoot`): 4 tarjetas en 2×2 (4 en una fila en pantallas anchas): Individuales, Colectivos, Comparativas, Gestionar grupos. Sin más botones ni cifras.

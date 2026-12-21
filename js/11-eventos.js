@@ -8,6 +8,7 @@ if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
 else if((a.slice(0,3)=='ent'||a.slice(0,3)=='ses')&&entAccion(a,b)){}
+else if(a.slice(0,3)=='cal'&&calAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}

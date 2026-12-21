@@ -1,4 +1,4 @@
-// Entrenamiento del paciente (PR 5A, 21/12/2026): sesiones FECHADAS de un paciente, datos puros (sin HTML). Diseño y decisiones: docs/ejercicio-diseno.md §16.
+// Entrenamiento del paciente (PR 5A, 21/12/2026): sesiones FECHADAS de un paciente y anotaciones del calendario, datos puros (sin HTML). Diseño y decisiones: docs/ejercicio-diseno.md §16 y §17.
 // Una «sesión» es una prescripción con fecha. Hoy hay dos orígenes, que NO se migran ni se copian a otra estructura:
 //   · rutina asignada (client.plans[i]): una sesión, con su fecha propia (`date` = fecha de entrenamiento; las nuevas llevan además `cre`, fecha de creación, y `o`, orden en el día);
 //   · plan semanal (client.weeks[i]): cada día con contenido es una sesión, fechada con wkInicio + wkDia (la fecha deducida se distingue con `ded`). Su orden manual, si lo hay, es `days[i].o`.
@@ -70,4 +70,28 @@ function entMueve(c, id, dir) {
   const s0 = entSesiones(c).find(x => x.id == id); if (!s0) return false;
   const g = entDia(c, s0.fecha), i = g.findIndex(x => x.id == id), j = i + dir; if (i < 0 || j < 0 || j >= g.length) return false;
   const t = g[i]; g[i] = g[j]; g[j] = t; g.forEach((s, n) => { s.cont.o = n; }); return true;
+}
+
+// ---- Anotaciones del calendario (rediseño de la 5A, 21/12/2026) ----
+// Texto libre de UN paciente y UNA fecha, con o sin sesión ese día (partido, viaje, revisión…). c.notasdia = [{ id, date, text }]: clave opcional nueva (sin migración), con un registro «notadia» por anotación en la capa de datos
+// y un id fijo por paciente y fecha: editar una no toca las de otras fechas, y dos dispositivos que escriban la del mismo día se juntan en un conflicto conservado (no se duplican).
+// NO es una sesión: no cuenta para los puntos de entrenamiento, Progreso, Informes ni PDF, ni se añade a la evolución de ninguna lesión.
+const ENT_NOTA_MAX = 600;
+const entNotaId = (c, f) => 'nd-' + c.id + '-' + f;
+const entNota = (c, f) => (c.notasdia || []).find(n => n && n.date == f) || null;
+function entNotaQuita(c, f) { const L = c.notasdia || [], i = L.findIndex(n => n && n.date == f); if (i < 0) return false; L.splice(i, 1); return true; }
+// Guardar (o cambiar) la anotación de una fecha; texto vacío = quitarla. Devuelve true si algo cambió.
+function entNotaPon(c, f, texto) {
+  if (!entFechaOk(f)) return false;
+  const t = String(texto == null ? '' : texto).replace(/\r\n?/g, '\n').trim().slice(0, ENT_NOTA_MAX), n = entNota(c, f);
+  if (!t) return n ? entNotaQuita(c, f) : false;
+  if (n) { if (n.text == t) return false; n.text = t; return true; }
+  (c.notasdia || (c.notasdia = [])).push({ id: entNotaId(c, f), date: f, text: t }); return true;
+}
+// Lo que dibuja el calendario de un rango: nº de sesiones por fecha (los puntos: máx. 3) y fechas con anotación
+function entCuentas(c, desde, hasta) {
+  const n = {}, nt = {};
+  entSesiones(c, { desde, hasta }).forEach(s => { n[s.fecha] = (n[s.fecha] || 0) + 1; });
+  (c.notasdia || []).forEach(x => { if (x && x.date >= desde && x.date <= hasta && String(x.text || '').trim()) nt[x.date] = true; });
+  return { n, nt };
 }
