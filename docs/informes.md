@@ -1,5 +1,7 @@
 # Informes
 
+> **Ejercicio PR 3 (21/12/2026):** revisado según la norma «cada novedad, a Informes»: los bloques guardados, la selección múltiple, el aviso de deshacer y el resumen de la rutina son herramientas de edición (no datos clínicos ni de dosis) y no entran en Informes. Las rutinas, planes o días duplicados o creados con un bloque guardado son datos normales y los lee el motor igual que antes (los ejercicios siguen guardando su valor real).
+
 Pestaña **Informes** (antes «Grupos»; el id interno sigue siendo `grp`). Bloque 1 (v-55, 16/12/2026): infraestructura, navegación y selección de pacientes. **Bloque 2 (v-56, 16/12/2026): motor de estadísticas clínicas** (`js/07d-informes-motor.js`, sin interfaz) y gravedad por días de baja; **Bloque 3 (v-57, 16/12/2026): panel interactivo de Colectivos** (Resumen · Lesiones · Duración · Tests; ver «Panel de Colectivos»). **Aún no hay comparativas, informes individuales ni PDFs nuevos** (siguientes bloques).
 
 ## Qué hay ya (bloque 1)

@@ -18,15 +18,16 @@ function blCampoHTML(c, it, i, f, M) {
   return `<div class="blf${per ? ' per' : ''}" data-campo="${f}"><label>${BL_ET[f]}${ent}</label><button type="button" class="blrst" data-a="blrst" data-i="${i}" data-campo="${f}" data-m="${M ? 1 : 0}" title="Valor propio de este ejercicio. Volver al del bloque${gen ? ' (' + esc(gen) + ')' : ''}" aria-label="Volver al valor del bloque en ${BL_ET[f]}"${per ? '' : ' hidden'}>↺</button></div>`;
 }
 function blItemHTML(c, it, i, M, num) {
-  const e = byId(it.e), iso = !!(e && isoOf(e)), bk = blDe(c, it), ab = blAb.has(it), arr = !M && !bk;   // el arrastre actual solo sigue en los ejercicios sin bloque (dentro de un bloque: botones)
+  const sel = erActivo(M), on = sel && erEsta(M, it);   // modo «seleccionar varios» (04g): la cabecera marca/desmarca y no despliega
+  const e = byId(it.e), iso = !!(e && isoOf(e)), bk = blDe(c, it), ab = !sel && blAb.has(it), arr = !M && !bk && !sel;   // el arrastre actual solo sigue en los ejercicios sin bloque (dentro de un bloque: botones)
   const G = blGrupos(c).find(g => g.idx.includes(i)), k = G ? G.idx.indexOf(i) : 0, n = G ? G.idx.length : 1;
   const opts = '<option value="">Sin bloque</option>' + blLista(c).map((x, j) => `<option value="${esc(x.id)}"${bk === x ? ' selected' : ''}>${blLetra(j)}${x.name ? ' · ' + esc(x.name) : ''}</option>`).join('') + '<option value="__new">＋ Bloque nuevo…</option>';
   const m = M ? 1 : 0;
-  return `<div class="card ${arr ? 'item ' : ''}bli${ab ? ' ab' : ''}" data-bi="${i}" data-bm="${m}"${arr ? ` data-rit="${i}"` : ''}><div class="blit"><div role="button" tabindex="0" class="bli-h" data-a="bltog" data-i="${i}" data-m="${m}" aria-expanded="${ab}"><span class="bli-p">${e ? pic(e, 44) : ''}</span><span class="bli-t"><b><i class="bli-n">${esc(num)}${/^\d+$/.test(num) ? '.' : ''}</i> ${esc(e ? e.n : '(ejercicio borrado)')}</b><small class="mut">${esc(blResIt(it))}</small></span><span class="bli-c">${ic('chev', 16)}</span></div>${arr ? `<button class="grip" data-grip="${i}" aria-label="Arrastrar para cambiar el orden" title="Arrastra para cambiar el orden">${ic('grip', 18)}</button>` : ''}</div>`
-    + `<div class="bli-b"${ab ? '' : ' hidden'}><div class="fld">${blCampoHTML(c, it, i, 'sets', M)}${blCampoHTML(c, it, i, iso ? 'hold' : 'reps', M)}${blCampoHTML(c, it, i, 'rest', M)}${blCampoHTML(c, it, i, 'load', M)}</div>`
+  return `<div class="card ${arr ? 'item ' : ''}bli${ab ? ' ab' : ''}${on ? ' sel' : ''}" data-bi="${i}" data-bm="${m}"${arr ? ` data-rit="${i}"` : ''}><div class="blit"><div role="${sel ? 'checkbox' : 'button'}" tabindex="0" class="bli-h" data-a="${sel ? 'erpick' : 'bltog'}" data-i="${i}" data-m="${m}" ${sel ? `aria-checked="${on}"` : `aria-expanded="${ab}"`}>${sel ? '<span class="erck" aria-hidden="true">' + ic('check', 16) + '</span>' : ''}<span class="bli-p">${e ? pic(e, 44) : ''}</span><span class="bli-t"><b><i class="bli-n">${esc(num)}${/^\d+$/.test(num) ? '.' : ''}</i> ${esc(e ? e.n : '(ejercicio borrado)')}</b><small class="mut">${esc(blResIt(it))}</small></span>${sel ? '' : `<span class="bli-c">${ic('chev', 16)}</span>`}</div>${arr ? `<button class="grip" data-grip="${i}" aria-label="Arrastrar para cambiar el orden" title="Arrastra para cambiar el orden">${ic('grip', 18)}</button>` : ''}</div>`
+    + (sel ? '' : `<div class="bli-b"${ab ? '' : ' hidden'}><div class="fld">${blCampoHTML(c, it, i, 'sets', M)}${blCampoHTML(c, it, i, iso ? 'hold' : 'reps', M)}${blCampoHTML(c, it, i, 'rest', M)}${blCampoHTML(c, it, i, 'load', M)}</div>`
     + `<input class="note" placeholder="Notas (tempo, RIR, técnica…)" ${M ? 'data-ef' : 'data-f'}="note" data-i="${i}" value="${esc(it.note)}">`
-    + `<div class="bli-a"><span class="ib"><button type="button" class="${k > 0 ? '' : 'off'}" data-a="${M ? 'aeup' : 'up'}" data-i="${i}" aria-label="Subir">↑</button><button type="button" class="${k < n - 1 ? '' : 'off'}" data-a="${M ? 'aedn' : 'dn'}" data-i="${i}" aria-label="Bajar">↓</button>${M ? `<button type="button" data-a="aesub" data-i="${i}" aria-label="Sustituir ejercicio" title="Sustituir por otro ejercicio de la biblioteca">${ic('edit', 16)}</button>` : ''}<button type="button" data-a="${M ? 'aerm' : 'rm'}" data-i="${i}" aria-label="Quitar">${ic('x', 16)}</button></span>`
-    + `<label class="blmv">Mover a<select data-bl="mv" data-i="${i}" data-m="${m}">${opts}</select></label></div></div></div>`;
+    + `<div class="bli-a"><span class="ib"><button type="button" class="${k > 0 ? '' : 'off'}" data-a="${M ? 'aeup' : 'up'}" data-i="${i}" aria-label="Subir">↑</button><button type="button" class="${k < n - 1 ? '' : 'off'}" data-a="${M ? 'aedn' : 'dn'}" data-i="${i}" aria-label="Bajar">↓</button>${M ? `<button type="button" data-a="aesub" data-i="${i}" aria-label="Sustituir ejercicio" title="Sustituir por otro ejercicio de la biblioteca">${ic('edit', 16)}</button>` : ''}<button type="button" data-a="erdup" data-i="${i}" data-m="${m}" aria-label="Duplicar ejercicio" title="Duplicar ejercicio">⧉</button><button type="button" data-a="${M ? 'aerm' : 'rm'}" data-i="${i}" aria-label="Quitar">${ic('x', 16)}</button></span>`
+    + `<label class="blmv">Mover a<select data-bl="mv" data-i="${i}" data-m="${m}">${opts}</select></label></div></div>`) + '</div>';
 }
 
 // ---- Bloque ----
@@ -42,23 +43,24 @@ function blAjustesHTML(c, bk, M) {
 }
 function blMenuHTML(c, bk, M) {
   const m = M ? 1 : 0, at = `data-b="${esc(bk.id)}" data-m="${m}"`, k = blLista(c).indexOf(bk), n = blLista(c).length, hay = BL_CAMPOS.some(f => blDefine(bk, f));
-  return `<div class="blk-menu" role="menu"><button type="button" role="menuitem" data-a="bledit" ${at}>Editar bloque</button>${k > 0 ? `<button type="button" role="menuitem" data-a="blbup" ${at}>Subir bloque</button>` : ''}${k < n - 1 ? `<button type="button" role="menuitem" data-a="blbdn" ${at}>Bajar bloque</button>` : ''}${hay ? `<button type="button" role="menuitem" data-a="blapl" ${at}>Aplicar los valores generales a todos</button>` : ''}<button type="button" role="menuitem" data-a="bldelk" ${at}>Quitar bloque (conservar los ejercicios)</button><button type="button" role="menuitem" class="danger" data-a="bldelx" ${at}>Eliminar bloque y sus ejercicios</button></div>`;
+  return `<div class="blk-menu" role="menu"><button type="button" role="menuitem" data-a="bledit" ${at}>Editar bloque</button>${k > 0 ? `<button type="button" role="menuitem" data-a="blbup" ${at}>Subir bloque</button>` : ''}${k < n - 1 ? `<button type="button" role="menuitem" data-a="blbdn" ${at}>Bajar bloque</button>` : ''}${hay ? `<button type="button" role="menuitem" data-a="blapl" ${at}>Aplicar los valores generales a todos</button>` : ''}<button type="button" role="menuitem" data-a="erdupb" ${at}>Duplicar bloque</button><button type="button" role="menuitem" data-a="bgguarda" ${at}>Guardar como bloque</button><button type="button" role="menuitem" data-a="bldelk" ${at}>Quitar bloque (conservar los ejercicios)</button><button type="button" role="menuitem" class="danger" data-a="bldelx" ${at}>Eliminar bloque y sus ejercicios</button></div>`;
 }
 function blBloqueHTML(c, s, M, nums) {
-  const bk = s.bk, id = esc(bk.id), m = M ? 1 : 0, plg = blPleg.has(bk.id), r = s.modo == 'cir' ? blRondasTxt(c, bk) : '';
-  return `<div class="card blk${plg ? ' plegado' : ''}" data-blk="${id}" data-bm="${m}"><div class="blk-h"><button type="button" class="blk-t" data-a="blfold" data-b="${id}" data-m="${m}" aria-expanded="${!plg}"><span class="blk-l">${esc(s.letra)}</span><span class="blk-x"><b>${esc(s.nombre || 'Bloque ' + s.letra)}</b><small class="mut">${esc(blSubTxt(s, plg))}</small></span><span class="bli-c">${ic('chev', 16)}</span></button><button type="button" class="blk-m" data-a="blmenu" data-b="${id}" data-m="${m}" aria-label="Acciones del bloque ${esc(s.letra)}" aria-expanded="${blMenu == bk.id}">⋯</button></div>`
-    + (blMenu == bk.id ? blMenuHTML(c, bk, M) : '') + (blEdit == bk.id ? blAjustesHTML(c, bk, M) : '')
-    + `<div class="blk-body"${plg ? ' hidden' : ''}>${s.nota ? `<p class="mut blnota">${esc(s.nota)}</p>` : ''}<p class="mut blrr2"${r ? '' : ' hidden'}>${esc(r)}</p>${s.items.map(x => blItemHTML(c, x.it, x.i, M, nums[x.i])).join('')}<div class="row"><button type="button" class="blk-add" data-a="bladd" data-b="${id}" data-m="${m}">${ic('plus', 16)} Añadir ejercicio</button></div></div></div>`;
+  const bk = s.bk, id = esc(bk.id), m = M ? 1 : 0, sel = erActivo(M), plg = !sel && blPleg.has(bk.id), r = s.modo == 'cir' ? blRondasTxt(c, bk) : '', est = sel ? erEstadoBloque(bk.id) : '';
+  return `<div class="card blk${plg ? ' plegado' : ''}" data-blk="${id}" data-bm="${m}"><div class="blk-h"><button type="button" class="blk-t" data-a="blfold" data-b="${id}" data-m="${m}" aria-expanded="${!plg}"><span class="blk-l">${esc(s.letra)}</span><span class="blk-x"><b>${esc(s.nombre || 'Bloque ' + s.letra)}</b><small class="mut">${esc(blSubTxt(s, plg))}</small></span><span class="bli-c">${ic('chev', 16)}</span></button>${sel ? `<button type="button" class="erbk ${est}" data-a="erbk" data-b="${id}" data-m="${m}" role="checkbox" aria-checked="${est == 'all' ? 'true' : est == 'some' ? 'mixed' : 'false'}" aria-label="Seleccionar todo el bloque ${esc(s.letra)}"><span class="erck" aria-hidden="true">${ic('check', 16)}</span></button>` : `<button type="button" class="blk-m" data-a="blmenu" data-b="${id}" data-m="${m}" aria-label="Acciones del bloque ${esc(s.letra)}" aria-expanded="${blMenu == bk.id}">⋯</button>`}</div>`
+    + (!sel && blMenu == bk.id ? blMenuHTML(c, bk, M) : '') + (!sel && blEdit == bk.id ? blAjustesHTML(c, bk, M) : '')
+    + `<div class="blk-body"${plg ? ' hidden' : ''}>${s.nota ? `<p class="mut blnota">${esc(s.nota)}</p>` : ''}<p class="mut blrr2"${r ? '' : ' hidden'}>${esc(r)}</p>${s.items.map(x => blItemHTML(c, x.it, x.i, M, nums[x.i])).join('')}${sel ? '' : `<div class="row"><button type="button" class="blk-add" data-a="bladd" data-b="${id}" data-m="${m}">${ic('plus', 16)} Añadir ejercicio</button></div>`}</div></div>`;
 }
 // Lista completa: ejercicios sin bloque (como siempre) y luego cada bloque
 function blEditorHTML(c, M) {
   const nums = blNums(c);
-  return blSecciones(c).map(s => s.bk ? blBloqueHTML(c, s, M, nums) : s.items.map(x => blItemHTML(c, x.it, x.i, M, nums[x.i])).join('')).join('');
+  return erCabHTML(M) + blSecciones(c).map(s => s.bk ? blBloqueHTML(c, s, M, nums) : s.items.map(x => blItemHTML(c, x.it, x.i, M, nums[x.i])).join('')).join('');
 }
 // Pie del editor: añadir bloque (y agrupar todo lo existente en un bloque cuando todavía no hay ninguno)
 function blPieHTML(c, M) {
+  if (erActivo(M)) return '';   // en el modo «seleccionar varios» no se muestran las acciones de añadir
   const m = M ? 1 : 0, sin = !blLista(c).length && c.items.length;
-  return `<div class="row blpie"><button type="button" data-a="blnew" data-m="${m}">${ic('plus', 16)} Añadir bloque</button>${sin ? `<button type="button" data-a="blgrupall" data-m="${m}">Agrupar todos en un bloque</button>` : ''}</div>`;
+  return `<div class="row blpie"><button type="button" data-a="blnew" data-m="${m}">${ic('plus', 16)} Añadir bloque</button><button type="button" data-a="bgabre" data-m="${m}">Añadir bloque guardado</button>${c.items.length > 1 ? `<button type="button" data-a="ersel" data-m="${m}">Seleccionar varios</button>` : ''}${sin ? `<button type="button" data-a="blgrupall" data-m="${m}">Agrupar todos en un bloque</button>` : ''}</div>`;
 }
 // Lista de solo lectura (tarjetas de rutinas asignadas, plan semanal, Semana): sin bloques es EXACTAMENTE la lista de siempre
 function blLectura(c, nota) {
@@ -91,6 +93,7 @@ function blRefresca(M, skip) {
     const r = card.querySelector('.blrr2'); if (r) { const x = bk.modo == 'cir' ? blRondasTxt(c, bk) : ''; r.textContent = x; r.hidden = !x; }
     const rr = card.querySelector('.blrr'); if (rr) rr.hidden = bk.modo != 'cir';
   });
+  rsmRefresca(M);   // el resumen de la rutina (04i) refleja al instante cualquier cambio
 }
 // Escribir en un campo de un ejercicio (rutinas y lo asignado): igual al valor del bloque = lo hereda; distinto = personalizado
 function blCampoIn(M, t) {
@@ -155,9 +158,8 @@ function blAccion(a, b) {
     blAplicaTodos(c, bk); blMenu = null; fin();
   } else if (a == 'bldelk' || a == 'bldelx') {
     const bk = blPorId(c, id); if (!bk) return true; const n = c.items.filter(it => it.b === id).length, L = blLetraDe(c, bk), todo = a == 'bldelx' && n > 0;
-    const msg = todo ? `Se eliminarán el bloque ${L} y sus ${n} ejercicio${n == 1 ? '' : 's'}. No se puede deshacer. ¿Continuar?` : `Se quitará el bloque ${L}${n ? ' y sus ' + n + ' ejercicio' + (n == 1 ? ' pasará' : 's pasarán') + ' a quedar fuera de los bloques, con todos sus valores' : ''}. ¿Continuar?`;
-    if (!confirm(msg)) return true;
-    blQuitaBloque(c, id, !todo); blMenu = blMenu == id ? null : blMenu; if (blEdit == id) blEdit = null; fin();
+    if (todo && !confirm(`Se eliminarán el bloque ${L} y sus ${n} ejercicio${n == 1 ? '' : 's'}. ¿Continuar?`)) return true;   // quitar solo el bloque (conservando sus ejercicios) no pregunta: es reversible con «Deshacer»
+    udQuitaBloque(c, id, !todo, M); blMenu = blMenu == id ? null : blMenu; if (blEdit == id) blEdit = null; fin();
   } else if (a == 'bladd') {   // «Añadir ejercicio» desde un bloque (o fuera de bloques): abre el selector integrado (04e) con ese destino
     sxAbre(M ? 1 : 0, id);
   } else if (a == 'blrst') {

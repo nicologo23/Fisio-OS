@@ -9,6 +9,7 @@ Pestaña Progreso (cargas, planes semanales, lesión de referencia, ejes) y edic
 
 ## Bloques en lo asignado (v-68)
 - Rutinas, planes asignados y **cada día** de un plan semanal pueden llevar `blocks` (y `b`/`p` en sus ejercicios). Todo copiar/asignar pasa por `blCopia` (`04c-bloques.js`): la copia es profunda, así que cambiar la rutina original no cambia lo ya asignado (ni al revés).
+- **PR 3:** en el borrador también se puede duplicar ejercicios y bloques, editar varios ejercicios a la vez, añadir un bloque guardado y deshacer eliminaciones; todo actúa sobre el borrador y solo «Guardar cambios» lo guarda (las plantillas de bloque, que son globales, sí se guardan al instante). El resumen de la rutina describe el borrador.
 - «Guardar cambios» (`aesave`) copia ejercicios **y** bloques del borrador (`blAsigna`) y normaliza.
 - **Progreso** sigue leyendo `items[].load` (valores efectivos materializados): no sabe nada de bloques y no cambia.
 - Limitación con versiones antiguas: un dispositivo con la versión anterior que edite un plan semanal pierde la estructura de bloques de los días (los valores y ejercicios se conservan); la normalización lo trata como ejercicios sin bloque. Ver `docs/ejercicio-diseno.md` §5.

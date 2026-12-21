@@ -29,5 +29,5 @@ const $=s=>document.querySelector(s);
 const numEst=v=>{if(typeof v=='number')return isFinite(v)?v:null;if(typeof v!='string')return null;const s=v.trim();if(!/^\d+(?:[.,]\d+)?$/.test(s))return null;const n=Number(s.replace(',','.'));return isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${esc(x)}</option>`).join('');
-function flash(t){const m=$('#msg');m.textContent=t;m.style.opacity=1;setTimeout(()=>m.style.opacity=0,1400)}
-const APPV='2026.12.21-71';
+function flash(t,ms){const m=$('#msg');m.textContent=t;m.style.opacity=1;clearTimeout(flash.t);flash.t=setTimeout(()=>m.style.opacity=0,ms||1400)}
+const APPV='2026.12.21-74';
