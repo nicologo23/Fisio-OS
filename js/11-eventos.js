@@ -7,6 +7,7 @@ if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;pt
 if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
+else if((a.slice(0,3)=='ent'||a.slice(0,3)=='ses')&&entAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}
@@ -71,7 +72,7 @@ else if(a=='fichac'){st.cc=b.dataset.id;tstOn=null;pdet=true;ples=false;plv=fals
 else if(a=='hpick'){const c=st.clients.find(x=>x.id==b.dataset.id);if(!c)return;st.cc=c.id;tstOn=null;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=c.id;hoyPick=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60)}
 else if(a=='hpickx'){hoyPick=false;render()}
 else if(a=='fgo2'){const c=st.clients.find(x=>x.id==b.dataset.c);if(!c||!cs_(c).some(x=>x.id===b.dataset.id))return;st.cc=c.id;tab='cli';masOn=false;pcol=false;pnewOn=false;hoyPick=false;if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}   // Hoy → Pacientes → paciente → Clínica → lesión
-else if(a=='selc'){st.cc=b.dataset.id;tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
+else if(a=='selc'){st.cc=b.dataset.id;entEntra(st.clients.find(x=>x.id==b.dataset.id));tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
 else if(a=='tstgo'){if(TSTS.some(x=>x[0]==b.dataset.v)){tstOn=b.dataset.v;render();window.scrollTo(0,0)}}
 else if(a=='tstback'){tstOn=null;render();window.scrollTo(0,0)}
 else if(a=='tstles'){const f=fcase();if(!f||!cc())return;tstLes=f.id;tstOn=null;fkpiOn=0;fmn=null;render();window.scrollTo(0,0)}   // «Realizar test» dentro de la lesión: abre la lista de tests con esta lesión fija
@@ -122,7 +123,7 @@ else if(a=='dn'){if(blPaso(r,i,1)){save();render()}}
 else if(a=='exp'){if(!confirm(CONF_EXP))return;bkTouch();$('#bk').value=JSON.stringify(st);$('#bk').select();flash('Copia generada')}
 else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();save();flash('Importado')}catch(e){flash('JSON no válido')}}
 else if(a=='theme'){const h=document.documentElement;const dark=h.dataset.theme?h.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'}});
-document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'input'))return;if(pscInput(t,'input'))return;if(aeInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
+document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'input'))return;if(pscInput(t,'input'))return;if(aeInput(t))return;if(entInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
 if(t.id=='ws'){wsStart=t.value;return}
 if(t.id=='q'){fq=t.value;lim=60;list()}
 else if(t.id=='psq'){psq=t.value;paPintar()}
@@ -144,7 +145,7 @@ else if(t.dataset.wn!==undefined){cw(cc())[+t.dataset.wn].note=t.value;save()}
 else if(t.dataset.pn!==undefined){cc().plans[+t.dataset.pn].note=t.value;save()}
 else if(t.id=='rn'){cur().name=t.value;save()}
 else if(t.dataset.f){blCampoIn(false,t)}});
-document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'change'))return;if(pscInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}
+document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'change'))return;if(pscInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}if(entInput(t))return;
 if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;

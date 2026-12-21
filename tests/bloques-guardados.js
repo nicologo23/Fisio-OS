@@ -89,7 +89,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('si cambia la pestaña, la hoja se cierra', ev('BG') === null && !d.querySelector('.bgov'));
 
   // ---- Lo asignado: rutina asignada (borrador) y día de plan semanal ----
-  tab('cli'); clk('#plist [data-a=selc][data-id=kg1]'); clk('[data-a=ptab][data-v=ej]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=kg1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const plan0 = J(cp(ev(`st.clients[0].plans[0]`))), sem0 = J(cp(ev(`st.clients[0].weeks[0]`)));
   clk('#pp-pg1 [data-a=aeedit][data-k=p]'); clk('.aed [data-a=bgabre][data-m="1"]');
   T('en lo asignado la hoja indica la rutina asignada y el paciente', /Rutina asignada «Plan asignado»/.test(d.querySelector('.bgov').textContent) && /Paciente G1/.test(d.querySelector('.bgov').textContent));

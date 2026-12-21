@@ -101,7 +101,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   ev(`st.active='re2';render()`); const plano0 = J(rut('re2'));
   clk('#app .bli[data-bi="1"] [data-a=erdup]');
   T('en una rutina sin bloques se duplica un ejercicio y NO aparecen claves de bloques', rut('re2').items.length == 4 && !('blocks' in rut('re2')) && rut('re2').items.every(i => !('b' in i) && !('p' in i)) && J(rut('re2').items[2]) == J(rut('re2').items[1]));
-  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]');
+  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const plan0 = J(cp(ev(`st.clients[0].plans[0]`))), sem0 = J(cp(ev(`st.clients[0].weeks[0]`)));
   clk('#pp-pe1 [data-a=aeedit][data-k=p]'); clk('.aed .bli[data-bi="2"] [data-a=erdup]'); clk('.aed .blk[data-blk="beb"] [data-a=blmenu]'); clk('.aed .blk[data-blk="beb"] [data-a=erdupb]');
   T('en lo asignado se duplica en el BORRADOR y lo guardado no cambia hasta «Guardar cambios»', ev('aed.draft.items.length') == 9 && ev('aed.draft.blocks.length') == 3 && J(cp(ev(`st.clients[0].plans[0]`))) == plan0);
@@ -188,7 +188,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   ev(`ER.c.items.splice(ER.c.items.indexOf(ER.sel[0]),1);render()`);
   T('si la selección se queda vacía y la hoja se cierra sola, también se descartan los valores', !d.querySelector('.erov') && J(ev('ER.v')) == '{}' && ev('ER.sel.length') == 0);
   // En lo asignado (borrador): lo mismo
-  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
+  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
   clk('.aed [data-a=ersel][data-m="1"]'); clk('.aed .bli[data-bi="0"] .bli-h'); clk('#eredit'); set('[data-er=load]', '30 kg'); clk('[data-a=ercerrar]');
   clk('.aed .bli[data-bi="0"] .bli-h'); clk('.aed .bli[data-bi="1"] .bli-h'); clk('#eredit');
   T('en lo asignado, cancelar descarta los valores y la siguiente apertura está vacía', hojaVacia() && J(ev('ER.v')) == '{}');
@@ -196,7 +196,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('y al aplicar solo el descanso, las cargas del borrador no cambian', ev('aed.draft.items.every(i=>i.load!="30 kg")') && ev('aed.draft.items[1].rest') == '30');
   clk('[data-a=aecancel]');
   // En lo asignado (borrador)
-  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]');
+  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const plan1 = J(cp(ev(`st.clients[0].plans[0]`)));
   clk('#pp-pe1 [data-a=aeedit][data-k=p]'); clk('.aed [data-a=ersel][data-m="1"]'); clk('.aed [data-a=ertodos]'); clk('#eredit'); set('[data-er=load]', '5 kg'); clk('#erok');
   T('en lo asignado la edición conjunta cambia el BORRADOR y no lo guardado ni la rutina original', ev('aed.draft.items.every(i=>i.load=="5 kg")') && J(cp(ev(`st.clients[0].plans[0]`))) == plan1 && rut().items.every(i => i.load !== '5 kg'));
@@ -251,7 +251,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('si los ejercicios del bloque se movieron entretanto, ya no se puede deshacer y no se toca nada', J(rut()) == movido && /Ya no se puede deshacer/.test(msg()));
 
   // En lo asignado
-  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]');
+  seed(); tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const plan2 = J(cp(ev(`st.clients[0].plans[0]`)));
   clk('#pp-pe1 [data-a=aeedit][data-k=p]'); clk('.aed .bli[data-bi="2"] [data-a=aerm]');
   T('en lo asignado se quita del BORRADOR (nada guardado) y aparece el aviso', ev('aed.draft.items.length') == 5 && !!d.getElementById('udbar') && J(cp(ev(`st.clients[0].plans[0]`))) == plan2);
@@ -280,7 +280,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   clk('#app .blk[data-blk="bea"] [data-a=blmenu]'); clk('#app .blk[data-blk="bea"] [data-a=bledit]'); clk('#app [data-a=blmodo][data-v=cir][data-b="bea"]'); T('secuencial o circuito suman las mismas series prescritas por ejercicio', ev('rsmCalcula(st.routines[0]).series') == 16);
   ev(`st.routines[0].items.push({e:'noexiste_zz',sets:'2',reps:'10',hold:30,rest:90,load:'',note:''});`); T('un ejercicio que ya no está en la biblioteca sigue sumando sus series prescritas', ev('rsmCalcula(st.routines[0]).series') == 18);
   ev(`st.active='re2';render()`); T('rutina sin bloques: «3 ejercicios · 10 series» (sin hablar de bloques)', /3 ejercicios · 10 series/.test(d.getElementById('rsmt').textContent) && !/bloque/.test(d.getElementById('rsmt').textContent));
-  tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=ke1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()'); clk('#pp-pe1 [data-a=aeedit][data-k=p]');
   T('en lo asignado el resumen describe el borrador', /6 ejercicios · 2 bloques · 16 series/.test(d.querySelector('.aed #rsmt').textContent));
   set('.aed .bli[data-bi="1"] [data-ef=sets]', '4'); T('y se actualiza al editarlo', /17 series/.test(d.querySelector('.aed #rsmt').textContent)); clk('[data-a=aecancel]');
   // Nada cambia solo por mirar

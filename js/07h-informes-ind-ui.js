@@ -131,7 +131,7 @@ ${vix.length ? `<b class="infsub">Índices calculados por sesión</b><p class="m
     cfg: x => {
       const E = x.ej;
       if (!E.plans.length && !E.weeks.length) return '<p class="mut infn">No hay rutinas ni planes asignados en el periodo elegido.</p>';
-      const fila = (p, k, on) => infiChk('i:ej', on, `data-k="${k}" data-id="${esc(p.id)}"`, esc(p.name), `${esc(fmtD(p.date))} · ${infiN(p.n, 'ejercicio', 'ejercicios')}`);
+      const fila = (p, k, on) => infiChk('i:ej', on, `data-k="${k}" data-id="${esc(p.id)}"`, esc(p.name), `${esc(k == 'week' && p.fin != p.date ? fmtC(p.date) + ' – ' + fmtD(p.fin) : fmtD(p.date))} · ${k == 'week' ? infiN(p.dias, 'día', 'días') + ' · ' : ''}${infiN(p.n, 'ejercicio', 'ejercicios')}`);
       return `<p class="mut infn">Aquí se elige lo <b>prescrito</b> (asignado). Fisio-OS no guarda el entrenamiento realizado.</p>
 ${E.plans.length ? `<b class="infsub">Rutinas asignadas</b>${infiBulk('plan')}<div class="lst">${E.plans.map(p => fila(p, 'plan', x.cfg.ej.plans.includes(p.id))).join('')}</div>` : ''}
 ${E.weeks.length ? `<b class="infsub">Planes semanales</b>${infiBulk('week')}<div class="lst">${E.weeks.map(p => fila(p, 'week', x.cfg.ej.weeks.includes(p.id))).join('')}</div>` : ''}`;
@@ -140,7 +140,7 @@ ${E.weeks.length ? `<b class="infsub">Planes semanales</b>${infiBulk('week')}<di
       const items = I => I.map(i => `${i.cab ? `<b class="infsub">${esc(i.cab)}</b>` : ''}<div class="infit"><b>${i.num ? esc(i.num) + '. ' : ''}${esc(i.ejercicio)}</b>${i.dosis ? `<span>${esc(i.dosis)}</span>` : '<span class="mut">sin dosis escrita</span>'}${i.nota ? `<span class="mut">${infiTxt(i.nota)}</span>` : ''}</div>`).join('');
       return `<p class="infpresc"><b>Prescrito</b> · Es lo asignado al paciente. Fisio-OS no registra el entrenamiento realizado, así que no se puede saber si se cumplió.</p>`
         + s.rutinas.map(r => `<div class="infil"><div class="infilh"><b>${esc(r.nombre)}</b><span class="mut">Rutina · asignada ${esc(fmtD(r.date))}</span></div>${r.nota ? `<p class="mut infn">${infiTxt(r.nota)}</p>` : ''}${items(r.items) || '<p class="mut infn">Sin ejercicios.</p>'}</div>`).join('')
-        + s.planes.map(w => `<div class="infil"><div class="infilh"><b>${esc(w.nombre)}</b><span class="mut">Plan semanal · asignado ${esc(fmtD(w.date))}</span></div>${w.nota ? `<p class="mut infn">${infiTxt(w.nota)}</p>` : ''}${w.dias.map(d => `<b class="infsub">${esc(d.dia)}${d.nombre ? ' · ' + esc(d.nombre) : ''}</b>${items(d.items)}`).join('') || '<p class="mut infn">Sin ejercicios.</p>'}</div>`).join('');
+        + s.planes.map(w => `<div class="infil"><div class="infilh"><b>${esc(w.nombre)}</b><span class="mut">Plan semanal · días del periodo</span></div>${w.nota ? `<p class="mut infn">${infiTxt(w.nota)}</p>` : ''}${w.dias.map(d => `<b class="infsub">${esc(d.dia)}${d.nombre ? ' · ' + esc(d.nombre) : ''}</b>${items(d.items)}`).join('') || '<p class="mut infn">Sin ejercicios.</p>'}</div>`).join('');
     }
   }
 };

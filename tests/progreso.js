@@ -5,6 +5,8 @@ const { open } = require('./lib.js');
 const H = open();
 H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   const ev = code => w.eval(code);
+  // PR 5A: las sesiones futuras (posteriores a hoy) no alimentan Progreso; los datos de esta prueba llegan hasta 2028, así que «hoy» es 1 jun 2028 para la aplicación
+  ev(`(()=>{const R=Date,F=new R(2028,5,1,12,0,0).getTime();class D2 extends R{constructor(...a){a.length?super(...a):super(F)}static now(){return F}};window.__RD=R;window.__FD=D2;window.Date=D2})()`);
   const dia = n => LOC(new Date(Date.now() - n * 864e5));
   const ids = ev('all().slice(0,3).map(e=>e.id)'), nom = ids.map(i => ev(`byId(${JSON.stringify(i)}).n`));
   const it = (e, load) => ({ e, sets: 3, reps: '8', hold: 30, rest: 90, load, note: '' });
@@ -113,7 +115,8 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   // ---- Lesión de referencia ----
   set('#pry', 'eva'); set('#prles', 'cp1');
   T('lesión concreta: solo sus anotaciones de dolor (4)', svg().querySelectorAll('.prm').length == 4 && d.getElementById('prles').value == 'cp1');
-  const A1 = V('cp1'), A2 = V('cp2');
+  const Vr = les => { ev('window.Date=window.__RD'); const r = V(les); ev('window.Date=window.__FD'); return r; };   // con el reloj real: el periodo de la lesión llega hasta hoy de verdad, y las semanas posteriores a hoy no cuentan
+  const A1 = Vr('cp1'), A2 = V('cp2');
   T('lesión 1: solo sus mediciones (Cuádriceps) y sus cargas del periodo (no las de semanas futuras)', !por(A1, 'm:Fuerza|Isquios|Der|kg') && !!por(A1, FZ) && por(A1, KG).p.every(q => q.d >= dia(40) && q.d <= dia(0)) && por(A1, KG).p.length == por(A, KG).p.filter(q => q.d >= dia(40) && q.d <= dia(0)).length && por(A1, KG).p.length >= 2);
   T('lesión 2 (de alta): su periodo es inicio → alta, sin cargas posteriores; mediciones propias', (!por(A2, KG) || por(A2, KG).p.every(q => q.d >= dia(100) && q.d <= dia(70))) && !!por(A2, 'm:Fuerza|Isquios|Der|kg') && !!por(A2, FZ) && ev(`prPeriodo(cc().cases.find(x=>x.id=='cp2'))`)[1] == dia(70));
   T('los desplegables se actualizan: con la lesión 2 no ofrece Carga ni RPE', (set('#prles', 'cp2'), JSON.stringify(op('pry')) == '["eva","fuerza","rom"]'));

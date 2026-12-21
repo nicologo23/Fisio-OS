@@ -15,3 +15,8 @@ Pestaña Progreso (cargas, planes semanales, lesión de referencia, ejes) y edic
 - «Guardar cambios» (`aesave`) copia ejercicios **y** bloques del borrador (`blAsigna`) y normaliza.
 - **Progreso** sigue leyendo `items[].load` (valores efectivos materializados): no sabe nada de bloques y no cambia.
 - Limitación con versiones antiguas: un dispositivo con la versión anterior que edite un plan semanal pierde la estructura de bloques de los días (los valores y ejercicios se conservan); la normalización lo trata como ejercicios sin bloque. Ver `docs/ejercicio-diseno.md` §5.
+
+## PR 5A (v-78): lectura cronológica y pestaña Ejercicio
+- Progreso lee SIEMPRE con `entSesiones` (fecha real de cada sesión; planes semanales por `wkInicio`+`wkDia`); **las sesiones posteriores a hoy no alimentan las gráficas** (las de hoy sí). Detalle y decisiones: `docs/ejercicio-diseno.md` §16.
+- La pestaña Ejercicio de la ficha es ahora la vista semanal; las listas de planes y rutinas asignados (editar, PDF, copiar, texto, borrar) están bajo «Ver todos los planes y rutinas asignados». Editar sigue usando el borrador `aed`.
+- Las pruebas que abren esas listas pulsan `enttodo` (o `ENT.todo=true`).

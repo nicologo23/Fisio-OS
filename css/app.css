@@ -682,3 +682,40 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .psc-add{width:100%;margin-top:2px;min-height:36px;font-size:13.5px}
 .psc-sl{font-size:12px;margin-top:1px;line-height:1.35}
 .psc-hd{white-space:nowrap}
+/* ---- Entrenamiento del paciente (PR 5A): vista semanal, días compactos en vertical (iPhone primero), sesiones desplegables ---- */
+.ent{display:flex;flex-direction:column;gap:6px}
+.ent-h{display:flex;align-items:center;gap:6px;margin:0 0 4px}
+.ent-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;text-align:center}
+.ent-t b{font-size:17px}.ent-t small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-nv,.ent-ib{min-height:40px;min-width:40px;padding:0 10px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none}
+.ent-ib{font-size:14px}.ent-ib[disabled]{opacity:.35}.ent-ib.danger{color:#c62828}
+.ent-hoy{min-height:40px;padding:0 12px;font-size:14px;flex:none}.ent-hoy.on{background:var(--ac);color:var(--act)}
+.ent-cal{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;min-height:40px;border-radius:var(--rs);background:var(--fill);color:var(--ac);flex:none;overflow:hidden}
+.ent-cal input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;opacity:0;cursor:pointer}
+.ent-dias{display:flex;flex-direction:column;gap:6px}
+.ent-d{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd);padding:4px 8px 4px 12px}
+.ent-d.hoy{box-shadow:0 0 0 1.5px var(--ac)}
+.ent-d.vac{padding-top:0;padding-bottom:0;background:transparent;box-shadow:none;border-bottom:.5px solid var(--bd);border-radius:0}
+.ent-dh{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+.ent-d.vac .ent-dn{color:var(--mut)}
+.ent-dn{font-size:14.5px}.ent-dn b{display:inline-block;min-width:34px}
+.ent-ht{font-style:normal;font-size:11px;font-weight:700;background:var(--ac);color:var(--act);border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.ent-plus{min-height:36px;min-width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--ac)}
+.ent-s{border-top:.5px solid var(--bd)}.ent-s:first-of-type{border-top:0}
+.ent-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:50px;padding:6px 0;background:transparent;border-radius:0;text-align:left;color:var(--tx);font-weight:400}
+.ent-st{display:flex;flex-direction:column;min-width:0}.ent-st b{font-size:15.5px;font-weight:600}.ent-st small{color:var(--mut);font-size:13px;white-space:normal}
+.ent-chv{color:var(--mut);transition:transform .15s;flex:none}.ent-s.open .ent-chv{transform:rotate(90deg)}
+.ent-cu{padding:2px 0 10px}.ent-nota{font-size:13px;margin:2px 0 6px}
+.ent-ac{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
+.ent-add{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0 8px}
+.ent-add>button:not(.ent-x){flex:1 1 130px;min-height:42px}
+.ent-x{min-height:36px;min-width:36px;padding:0;background:transparent;color:var(--mut)}
+.ent-sel{flex-direction:column;align-items:stretch}.ent-sel .row{margin:0;flex-wrap:nowrap}.ent-sel input{flex:1;min-width:0}
+.ent-lst{display:flex;flex-direction:column;max-height:260px;overflow:auto;gap:4px}
+.ent-r{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:48px;padding:6px 12px;gap:0;background:var(--fill);color:var(--tx)}
+.ent-r b{font-weight:600}.ent-r small{color:var(--mut);font-weight:400}
+.ent-more{margin-top:6px;min-height:40px;font-size:14px;background:transparent;color:var(--mut)}
+.ent-leg{margin-top:6px}
+.ses-ban{display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--ac)}.ses-ban small{font-size:12.5px}
+.ses-ban .row{margin:8px 0 0}.ses-ban .ses-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;margin-top:2px}.ses-ban .ses-chk input{min-height:0;width:20px;height:20px}
+@media (min-width:900px){.ent{max-width:760px}}
