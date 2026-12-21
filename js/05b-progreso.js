@@ -65,8 +65,8 @@ function prVars(c,les,ori){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==l
    if(!q)sg[k]={e:it.e,u:g.u,d,v:g.v,raw:g.raw,dm:{[md]:g.dos.slice()},src,ded:!!dd,n:o++};
    else if(g.v>q.v){q.v=g.v;q.raw=g.raw;q.dm={[md]:g.dos.slice()}}
    else if(g.v===q.v)(q.dm[md]=q.dm[md]||[]).push(...g.dos)})};
- (c.plans||[]).forEach(p=>(p.items||[]).forEach(it=>ad(p.date,it,'Rutina «'+p.name+'»',0,'p'+p.id)));
- (c.weeks||[]).forEach(w=>{const ini=wkInicio(w);(w.days||[]).forEach((dy,i)=>(dy.items||[]).forEach(it=>ad(wkDia(w,i),it,'Plan «'+w.name+'» · '+(dy.day||D[i])+(dy.name?' ('+dy.name+')':''),ini.ded,'w'+w.id+'|'+i)))});
+ // PR 5A: sesiones fechadas desde la función central (rutinas asignadas y días de planes semanales; fechas reales). Las FUTURAS (fecha posterior a hoy) no alimentan el progreso histórico; las de hoy sí.
+ entSesiones(c).filter(s=>!entFutura(s.fecha)).forEach(s=>(s.cont.items||[]).forEach(it=>ad(s.fecha,it,s.origen,s.ded?1:0,s.clave)));
  Object.values(sg).forEach(g=>{const k=g.e+'|'+(g.u||'sin'),q=car[k]||(car[k]={e:g.e,u:g.u,p:[]});q.p.push({d:g.d,v:g.v,n:g.n,raw:g.raw,det:Object.keys(g.dm).map(m=>pscDetDosis({mod:m},g.dm[m])).filter(Boolean).join(' y '),src:g.src,ded:g.ded})});
  // Los tests son resultados propios del paciente: se filtran por procedencia (general / vinculado a la lesión / sin vincular en su periodo), sin afirmar que los del periodo sean de su tratamiento
  // Tests guardados (Tests → Salto, Dinamometría y los que se añadan al registro TESTREG): procedencia = ori (por defecto: todos, o los vinculados + los del periodo si hay lesión de referencia)

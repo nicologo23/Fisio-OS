@@ -21,7 +21,7 @@ const eqEs=s=>EQES[s]||s||'',muEs=m=>String(m||'').split(/,\s*/).filter(Boolean)
 const exHay=e=>String([e.n,e.en,eqEs(e.e),e.e,muEs(e.m),e.m].filter(Boolean).join(' ')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const all=()=>_all||(_all=seed.concat(st.custom).map(e=>st.ov[e.id]?Object.assign({},e,st.ov[e.id]):e));
 const byId=id=>all().find(e=>e.id===id);
-const cur=()=>st.routines.find(r=>r.id===st.active)||st.routines[0];
+const cur=()=>(typeof SES!='undefined'&&SES&&SES.draft)||st.routines.find(r=>r.id===st.active)||st.routines[0];   // PR 5A: con una «nueva sesión» en marcha (SES, 04m) el editor general trabaja sobre su borrador transitorio, que NO está en st.routines
 const $=s=>document.querySelector(s);
 // Número escrito a mano, ESTRICTO (usado por Dinamometría y Salto): solo cifras con, como mucho, UN separador decimal (coma o punto) con cifras a los dos lados.
 // Se rechaza todo lo demás en vez de interpretarlo a medias: «12abc», «1,2,3», «1.000,5», «5,», «,5», «1e3», «0x10», «-3», «+3», «3 4», «Infinity». Espacios solo al principio o al final.
@@ -30,4 +30,4 @@ const numEst=v=>{if(typeof v=='number')return isFinite(v)?v:null;if(typeof v!='s
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const opts=(a,s)=>a.map(x=>`<option ${x==s?'selected':''}>${esc(x)}</option>`).join('');
 function flash(t,ms){const m=$('#msg');m.textContent=t;m.style.opacity=1;clearTimeout(flash.t);flash.t=setTimeout(()=>m.style.opacity=0,ms||1400)}
-const APPV='2026.12.21-77';
+const APPV='2026.12.21-78';

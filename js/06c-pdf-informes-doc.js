@@ -241,7 +241,7 @@ function pdfcCriterioInd(cfg, ids) {
   if (has(['anotaciones'])) reg.push('las anotaciones');
   if (has(['tests'])) reg.push('los tests');
   if (reg.length) P.push(reg.length > 1 ? reg.slice(0, -1).join(', ') + ' y ' + reg[reg.length - 1] + ', por su fecha de registro' : reg[0] + ', por su fecha de registro');
-  if (has(['ejercicio'])) P.push('las rutinas y planes, por su fecha de asignación');
+  if (has(['ejercicio'])) P.push('las rutinas y planes, por la fecha real de cada sesión (sin las futuras)');
   return P.length ? pdfcNota('crit-ind', '', 'Periodo: ' + P.join('; ') + '.') : null;
 }
 function pdfcIndApartados(R, det) {

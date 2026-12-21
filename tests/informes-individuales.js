@@ -199,7 +199,7 @@ H.run(async ({ w, d, clk, set, tab, T, errs, S, flush }) => {
   clk('[data-a=infivista][data-v=prev]');
   { const t = txt('[data-bloque=infi-ejercicio]');
     T('Ejercicio: lo prescrito, con dosis, y aclara que no se registra lo realizado', /Prescrito/.test(t) && /3 series × 10 repeticiones/.test(t) && /descanso 60 s/.test(t) && /carga 20 kg/.test(t) && /no registra el entrenamiento realizado/.test(t) && !/cumpli(ó|do) el \d/i.test(t));
-    T('Ejercicio: plan semanal con sus días con ejercicios (el día vacío no sale) y textos escapados', /Lunes · Pierna/.test(t) && !/Martes/.test(t) && /Rutina <b>A<\/b>/.test(t) && !qa('[data-bloque=infi-ejercicio] b b').length); }
+    T('Ejercicio: plan semanal con sus días con ejercicios (el día vacío no sale) y textos escapados', /Lunes 5 oct · Pierna/.test(t) && !/Martes/.test(t) && /Rutina <b>A<\/b>/.test(t) && !qa('[data-bloque=infi-ejercicio] b b').length); }
   T('La vista previa solo contiene los apartados marcados y en el orden lógico', JSON.stringify(nSec()) == '["resumen","historial","evolucion","anotaciones","objetivos","tests","ejercicio"]');
 
   // ============ 7. Representación estructurada ============

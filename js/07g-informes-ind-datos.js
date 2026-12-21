@@ -11,7 +11,7 @@
 // las rutinas y planes por su FECHA DE ASIGNACIÓN. «Sin limitación temporal» = todo.
 
 const INFI_TIPOS_LES = [['todas', 'Todas'], ['una', 'Una'], ['varias', 'Varias'], ['ninguna', 'Ninguna']];
-const INFI_CRITERIO = 'Las lesiones se incluyen por su fecha de inicio. Las anotaciones, mediciones y tests, por su fecha de registro. Las rutinas y planes, por su fecha de asignación.';
+const INFI_CRITERIO = 'Las lesiones se incluyen por su fecha de inicio. Las anotaciones, mediciones y tests, por su fecha de registro. Las rutinas y planes, por la fecha real de cada sesión (sin las programadas para fechas futuras).';
 
 // Configuración por defecto (se crea al elegir qué cambiar; nunca se guarda en datos: vive solo en memoria, una por paciente)
 const infiCfgDef = () => ({
@@ -124,12 +124,18 @@ function infiIndicesSesion(c, dentro) {
   return R.sort((a, b) => a.date.localeCompare(b.date) || a.grupo.localeCompare(b.grupo) || (a.clave == 'ie' ? -1 : 1) - (b.clave == 'ie' ? -1 : 1));
 }
 
-// Rutinas asignadas (c.plans) y planes semanales (c.weeks) dentro del periodo, por su fecha de asignación
-function infiEjercicio(c, S) {
-  const pl = (c.plans || []).filter(p => p && p.id && infiEnPeriodo(p.date, S.per)).map(p => ({ id: p.id, kind: 'plan', date: p.date || '', name: p.name || 'Rutina', n: (p.items || []).length }));
-  const wk = (c.weeks || []).filter(w => w && w.id && infiEnPeriodo(w.date, S.per)).map(w => ({ id: w.id, kind: 'week', date: w.date || '', name: w.name || 'Plan semanal', n: (w.days || []).reduce((s, d) => s + ((d && d.items) || []).length, 0) }));
+// PR 5A: sesiones prescritas del periodo por su FECHA REAL (entSesiones: rutinas asignadas y cada día de los planes semanales). Un plan semanal entra con los días que caen en el periodo (un plan asignado el 28 de diciembre
+// aparece en el informe de diciembre solo con los días 28-31 y en el de enero con los de enero). Las sesiones FUTURAS (posteriores a hoy) no entran en el análisis histórico; las de hoy sí.
+function infiSesionesPeriodo(c, per, hoy) { return entSesiones(c).filter(s => !entFutura(s.fecha, hoy) && infiEnPeriodo(s.fecha, per)); }
+function infiEjercicio(c, S, hoy) {
+  const L = infiSesionesPeriodo(c, S.per, hoy || today()), pl = [], W = {};
+  L.forEach(s => {
+    if (s.k == 'p') { pl.push({ id: s.obj.id, kind: 'plan', date: s.fecha, name: s.obj.name || 'Rutina', n: (s.cont.items || []).length }); return; }
+    const w = W[s.obj.id] || (W[s.obj.id] = { id: s.obj.id, kind: 'week', date: s.fecha, fin: s.fecha, name: s.obj.name || 'Plan semanal', n: 0, dias: 0 });
+    w.n += (s.cont.items || []).length; w.dias++; if (s.fecha < w.date) w.date = s.fecha; if (s.fecha > w.fin) w.fin = s.fecha;
+  });
   const o = (a, b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id));
-  return { plans: pl.sort(o), weeks: wk.sort(o) };
+  return { plans: pl.sort(o), weeks: Object.values(W).sort(o) };
 }
 
 // ---- Texto de una prescripción (solo lo escrito en la rutina; no se calcula ni se interpreta nada) ----
@@ -229,14 +235,15 @@ function infiSecTests(x) {
 
 function infiSecEjercicio(x) {
   const P = x.ej.plans.filter(p => x.cfg.ej.plans.includes(p.id)).map(p => (x.c.plans || []).find(q => q.id === p.id)).filter(Boolean),
-    W = x.ej.weeks.filter(p => x.cfg.ej.weeks.includes(p.id)).map(p => (x.c.weeks || []).find(q => q.id === p.id)).filter(Boolean);
+    W = x.ej.weeks.filter(p => x.cfg.ej.weeks.includes(p.id)).map(p => (x.c.weeks || []).find(q => q.id === p.id)).filter(Boolean),
+    SP = infiSesionesPeriodo(x.c, x.S.per, x.hoy);   // solo los días del plan que caen en el periodo
   if (!P.length && !W.length) return null;
   return {
     // PRESCRITO = lo que se asignó. Fisio-OS no registra el entrenamiento realizado: no se puede afirmar que se cumpliera.
     prescrito: true, realizado: null,
     rutinas: P.map(p => ({ id: p.id, nombre: p.name || 'Rutina', date: p.date || '', nota: String(p.note || ''), items: infiItems(p) })),
     planes: W.map(w => ({ id: w.id, nombre: w.name || 'Plan semanal', date: w.date || '', inicio: wkInicio(w).iso, inicioDeducido: wkInicio(w).ded, nota: String(w.note || ''),
-      dias: (w.days || []).map((d, i) => ({ dia: (d && d.day) || D[i] || '', nombre: (d && d.name) || '', items: infiItems(d || {}) })).filter(d => d.items.length) }))
+      dias: SP.filter(s => s.k == 'w' && s.obj.id === w.id).map(s => ({ dia: (s.cont.day || D[s.di] || '') + ' ' + fmtC(s.fecha), fecha: s.fecha, nombre: s.cont.name || '', items: infiItems(s.cont) })).filter(d => d.items.length) }))
   };
 }
 
@@ -253,7 +260,7 @@ const INFI_SEC = [
 // ---- Recogida de todo lo que el usuario puede elegir (la pantalla de configuración y el informe parten de lo mismo) ----
 function infiFuentes(c, cfg, hoy) {
   const S = infiSeleccion(c, cfg);
-  return { c, cfg, S, hoy: hoy || today(), sel: S.sel, todas: infiLes(c), vars: infiVariables(c, S), anots: infiAnotaciones(c, S), tests: infiTests(c, S), idx: S.ok ? infiIndicesSesion(c, d => infiEnPeriodo(d, S.per)) : [], tvars: tsVariables(c, '', ''), ej: infiEjercicio(c, S) };
+  return { c, cfg, S, hoy: hoy || today(), sel: S.sel, todas: infiLes(c), vars: infiVariables(c, S), anots: infiAnotaciones(c, S), tests: infiTests(c, S), idx: S.ok ? infiIndicesSesion(c, d => infiEnPeriodo(d, S.per)) : [], tvars: tsVariables(c, '', ''), ej: infiEjercicio(c, S, hoy || today()) };
 }
 
 // ---- Informe estructurado: ÚNICA fuente de lo que enseña la vista previa (y de lo que usará el PDF) ----

@@ -81,7 +81,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   clk('#plist [data-a=selc][data-id=k2]');
   T('pulsar un paciente abre su ficha', d.querySelector('.split').classList.contains('hasdet') && /Luis M\./.test(d.querySelector('.pane-r .pcab-n').textContent) && w.eval('st.cc') == 'k2');
   T('ficha: abre en «Resumen» y con la edición cerrada', w.eval('ptab') == 'res' && !w.eval('pedit') && !d.getElementById('cnotes') && !!d.querySelector('.pcab'));
-  clk('[data-a=ptab][data-v=ej]'); T('ficha, pestaña Ejercicio: planes semanales, rutinas y asignar semana', /Planes semanales/.test(app()) && /Rutinas asignadas/.test(app()) && !!d.querySelector('[data-a=awc]'));
+  clk('[data-a=ptab][data-v=ej]'); T('ficha, pestaña Ejercicio: vista semanal (siete días) y, plegadas, las listas de planes semanales, rutinas y asignar semana', d.querySelectorAll('.ent .ent-d').length == 7 && /Ver todos los planes y rutinas asignados/.test(app()) && !/Planes semanales \(/.test(app())); clk('[data-a=enttodo]'); T('«Ver todos los planes y rutinas asignados» muestra las listas de siempre', /Planes semanales/.test(app()) && /Rutinas asignadas/.test(app()) && !!d.querySelector('[data-a=awc]')); clk('[data-a=enttodo]');
   clk('[data-a=ptab][data-v=res]'); clk('[data-a=pedit]'); T('«Editar datos»: notas del paciente y eliminar paciente', /Notas del paciente/.test(app()) && !!d.getElementById('cnotes') && !!d.querySelector('[data-a=delc]')); clk('[data-a=pedit]');
   T('ficha: botón para volver al listado', !!d.querySelector('.pane-r [data-a=pback]'));
   clk('[data-a=pback]'); T('volver al listado', !d.querySelector('.split').classList.contains('hasdet') && nombres().length == 6);
@@ -237,27 +237,27 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   tab('cli'); clk('#plist [data-a=selc][data-id=k6]');
   T('sin lesiones: tarjeta «Sin lesión activa» con símbolo de sano y sin globo de lesión activa', /Sin lesión activa/.test(rs().textContent) && /Sin lesiones registradas/.test(rs().textContent) && !!d.querySelector('#pres .prs.ok svg') && !/lesión activa/.test(cab()));
   tab('cli'); clk('#plist [data-a=selc][data-id=k5]'); T('con alta: «Última alta hace …»', /Última alta hace/.test(rs().textContent));
-  // Rutina actual (la de HOY según el plan semanal) y Plan semanal (Día: rutina)
+  // «Hoy» (las sesiones de hoy) y «Esta semana» (los 7 días): PR 5A, desde la función central de sesiones (rutinas asignadas y planes semanales)
   const hoy = w.eval('paHoyIdx()'), DN = w.eval('D');
   ev(`(()=>{const c=st.clients.find(x=>x.id=='k4');const it=(e,n)=>({e:e,sets:n,reps:'8',hold:30,rest:90,load:'',note:''});c.plans=[{id:'p1',date:'${dia(3)}',name:'Fuerza tren inferior A',note:'',items:[it('${ex0}',4),it('${ex1}',3)]},{id:'p2',date:'${dia(30)}',name:'Rutina antigua',note:'',items:[it('${ex0}',3)]}];
-    const h=paHoyIdx();c.weeks=[{id:'w1',date:'${dia(2)}',name:'Readaptación (semana 3/4)',note:'',days:D.map((x,i)=>({day:x,name:i==h?'Rutina Pecho':i==(h+2)%7?'Rutina Pierna':'',items:i==h?[it('${ex0}',4),it('${ex1}',3)]:i==(h+2)%7?[it('${ex0}',3)]:[]}))}];save();render()})()`);
+    const h=paHoyIdx();c.weeks=[{id:'w1',date:'${dia(2)}',start:lunesDe(today()),name:'Readaptación (semana 3/4)',note:'',days:D.map((x,i)=>({day:x,name:i==h?'Rutina Pecho':i==(h+2)%7?'Rutina Pierna':'',items:i==h?[it('${ex0}',4),it('${ex1}',3)]:i==(h+2)%7?[it('${ex0}',3)]:[]}))}];save();render()})()`);
   tab('cli'); clk('#plist [data-a=selc][data-id=k4]');
   const tarjeta = t => [...d.querySelectorAll('#ptabc .pcd')].find(e => e.querySelector('.pct b') && e.querySelector('.pct b').textContent == t);
-  const rutina = () => tarjeta('Rutina actual');
-  const plan = () => tarjeta('Plan semanal');
-  T('Rutina actual: la rutina de HOY del plan semanal, con ejercicios y series', /Hoy · /.test(rutina().textContent) && rutina().textContent.includes('Hoy · ' + DN[hoy]) && /Rutina Pecho/.test(rutina().textContent) && /2 ejercicios · 7 series/.test(rutina().textContent) && rutina().querySelector('[data-a=pver][data-v=w]').textContent.trim() == 'Ver rutina' && rutina().querySelector('[data-a=pver]').dataset.d == String(hoy));
+  const rutina = () => tarjeta('Hoy');
+  const plan = () => tarjeta('Esta semana');
+  const hoyId = 'w:w1:' + hoy;
+  T('Hoy: la sesión de HOY del plan semanal, con ejercicios y series', rutina().textContent.includes(DN[hoy]) && /Rutina Pecho/.test(rutina().textContent) && /2 ejercicios · 7 series/.test(rutina().textContent) && rutina().querySelector('[data-a=entver]').textContent.trim() == 'Ver rutina' && rutina().querySelector('[data-a=entver]').dataset.id == hoyId);
   const li = [...plan().querySelectorAll('.psem li')];
-  T('Plan semanal: nombre del plan y los 7 días con «Día: rutina» (nada de «Sesión»)', /Readaptación \(semana 3\/4\)/.test(plan().textContent) && li.length == 7 && li[hoy].textContent == DN[hoy] + 'Rutina Pecho' && li[(hoy + 2) % 7].textContent == DN[(hoy + 2) % 7] + 'Rutina Pierna' && li[(hoy + 1) % 7].textContent == DN[(hoy + 1) % 7] + 'Descanso' && !/Sesión/.test(plan().textContent));
-  T('el día de hoy sale resaltado y hay botón «Ver plan»', li[hoy].classList.contains('hoy') && li.filter(x => x.classList.contains('hoy')).length == 1 && plan().querySelector('[data-a=pver][data-v=w]').textContent.trim() == 'Ver plan');
+  T('Esta semana: los 7 días con «Día: sesión» (nada de «Sesión» genérico) y descanso donde no hay nada', li.length == 7 && li[hoy].textContent == DN[hoy] + 'Rutina Pecho' && li[(hoy + 2) % 7].textContent == DN[(hoy + 2) % 7] + 'Rutina Pierna' && li[(hoy + 1) % 7].textContent == DN[(hoy + 1) % 7] + 'Descanso' && !/Sesión/.test(plan().textContent));
+  T('el día de hoy sale resaltado y hay botón «Ver semana»', li[hoy].classList.contains('hoy') && li.filter(x => x.classList.contains('hoy')).length == 1 && plan().querySelector('[data-a=entver]').textContent.trim() == 'Ver semana');
   T('ya no hay botones «Iniciar rutina» ni «Iniciar plan»', !/Iniciar/.test(app()));
-  clk('#ptabc [data-a=pver][data-v=w][data-d]'); T('«Ver rutina» abre Ejercicio, despliega el plan y marca el día de hoy', w.eval('ptab') == 'ej' && d.getElementById('pw-w1').querySelector('details').open && !!d.getElementById('pwd-w1-' + hoy) && d.getElementById('pwd-w1-' + hoy).classList.contains('hl') && /Rutina Pecho/.test(d.getElementById('pwd-w1-' + hoy).textContent));
-  clk('[data-a=ptab][data-v=res]'); clk('#ptabc .pgfill [data-a=pver]'); T('«Ver plan» abre Ejercicio con el plan desplegado', w.eval('ptab') == 'ej' && d.getElementById('pw-w1').querySelector('details').open && !d.querySelector('.pwd.hl'));
+  clk('#ptabc [data-a=entver][data-id]'); T('«Ver rutina» abre Ejercicio en la semana de hoy con la sesión de hoy desplegada', w.eval('ptab') == 'ej' && !!d.getElementById('ent-w-w1-' + hoy) && d.getElementById('ent-w-w1-' + hoy).classList.contains('open') && /Rutina Pecho/.test(d.getElementById('ent-w-w1-' + hoy).textContent));
+  clk('[data-a=ptab][data-v=res]'); clk('#ptabc .pgfill [data-a=entver]'); T('«Ver semana» abre Ejercicio en la semana actual', w.eval('ptab') == 'ej' && !!d.querySelector('.ent .ent-d.hoy'));
   clk('[data-a=ptab][data-v=res]');
   ev(`(()=>{const c=st.clients.find(x=>x.id=='k4');c.weeks[0].days[paHoyIdx()].name='';c.weeks[0].days[paHoyIdx()].items=[];render()})()`);
-  T('si hoy no hay rutina en el plan: «Hoy toca descanso» y sin botón', /Hoy toca descanso/.test(rutina().textContent) && !rutina().querySelector('[data-a=pver]'));
+  T('si hoy no hay sesión: «Hoy no hay sesiones» y sin botón', /Hoy no hay sesiones/.test(rutina().textContent) && !rutina().querySelector('[data-a=entver]'));
   const semanas = ev('JSON.stringify(cc().weeks)'); ev('cc().weeks=[];render()');
-  T('sin plan semanal: la tarjeta de rutina cae a la última rutina asignada y el plan lo indica', /Última asignada/.test(rutina().textContent) && /Fuerza tren inferior A/.test(rutina().textContent) && /Sin plan semanal asignado/.test(plan().textContent));
-  clk('#ptabc [data-a=pver][data-v=p]'); T('«Ver rutina» (rutina suelta) abre Ejercicio en esa rutina', w.eval('ptab') == 'ej' && !!d.getElementById('pp-p1') && /Informe PDF/.test(d.getElementById('pp-p1').textContent));
+  T('sin plan semanal: Hoy sigue sin sesiones (la rutina asignada es de hace 3 días) y la semana queda en descanso', /Hoy no hay sesiones/.test(rutina().textContent) && [...plan().querySelectorAll('.psem li')].filter(x => !x.classList.contains('rest')).length == (w.eval('paHoyIdx()') >= 3 ? 1 : 0));
   ev(`cc().weeks=${semanas};render()`); clk('[data-a=ptab][data-v=res]');
   // Pestañas Progreso y Salto (de momento vacías)
   clk('[data-a=ptab][data-v=pro]'); T('pestaña Progreso: se abre (el gráfico se prueba en progreso.js)', w.eval('ptab') == 'pro' && /Progreso/.test(d.getElementById('ptabc').textContent) && !!d.getElementById('prg'));

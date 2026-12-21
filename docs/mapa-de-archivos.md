@@ -17,6 +17,8 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `04g-edicion-rapida.js` | Edición rápida (PR 3): `erDupItem/erDupBloque/erDupRutina`, edición conjunta (`ER`, `erVals/erError/erPlan/erAplica`), pantalla (`erCabHTML/erBarHTML/erHojaHTML`), `erAccion/erInput/erValida` |
 | `04h-deshacer.js` | Deshacer (PR 3): `UD`, `udQuitaItem/udQuitaBloque/udDeshace/udValida`, aviso `#udbar` |
 | `04j-prescripcion.js` | Prescripción avanzada (PR 4): modalidades, carga con unidad e implementos, series personalizadas y el formateador único de texto (`pscPartes`, `pscLinea`, `pscTexto`) |
+| `04l-entrenamiento.js` | Entrenamiento (PR 5A): `entSesiones` (lectura cronológica única de rutinas asignadas y días de planes semanales), `entSemana`, `entEtiqueta`, `entCrea`, `entQuita`, `entMueve` |
+| `04m-entrenamiento-ui.js` | Vista semanal de la ficha (`entHTML`), estado `ENT`, modo «nueva sesión» del editor de Rutinas (`SES`, `sesIzq`), `entAccion`/`entInput`, `entSpecSemana` |
 | `04k-prescripcion-editor.js` | Editor de la prescripción (PR 4): dosis y carga con unidad, series, «Más opciones»; acciones `psc…` (`pscAccion`, `pscInput`, `pscCuerpoHTML`) |
 | `04i-resumen.js` | Resumen informativo (PR 3): `rsmCalcula`, `rsmHTML`, `rsmRefresca` |
 | `04e-selector.js` | Selector integrado (PR 2): `SX`, `sxAbre`, `sxPanel`, `sxAccion`, `sxInput`, `sxValida`, `exUsos(cid)` (recientes calculados) |

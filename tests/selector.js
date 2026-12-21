@@ -127,7 +127,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   clk('#sxadd'); T('si el bloque de destino desaparece, no se añade nada (ni a otro bloque) y se avisa', !d.querySelector('.sxov') && J(rut('rs1')) == rs1b && /destino ya no está disponible/.test(d.getElementById('msg') ? d.getElementById('msg').textContent : ''));
 
   // ---- Editar lo asignado (rutina asignada y plan semanal): borrador, patient, independencia ----
-  const orig = J(rut('rs1')); tab('cli'); clk('#plist [data-a=selc][data-id=ks1]'); clk('[data-a=ptab][data-v=ej]');
+  const orig = J(rut('rs1')); tab('cli'); clk('#plist [data-a=selc][data-id=ks1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   clk('#pp-ps2 [data-a=aeedit][data-k=p]');
   clk('.aed [data-a=aeadd]');
   T('en lo asignado el selector muestra rutina asignada y paciente, y la vista «Este paciente»', /Rutina asignada «Reciente»/.test(d.querySelector('.sxdest').textContent) && /Paciente S1/.test(d.querySelector('.sxdest').textContent) && /Este paciente/.test(d.getElementById('sxvistas').textContent));
@@ -156,7 +156,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   clk('#pp-ps2 [data-a=aeedit][data-k=p]'); clk('.aed [data-a=aeadd]'); const abierto = !!d.querySelector('.sxov');
   ev(`st.cc='ks2';render()`);
   T('cambiar de paciente cierra el selector (no se añade al paciente equivocado)', abierto && !d.querySelector('.sxov') && ev('SX') === null);
-  ev(`aed=null;st.cc='ks1';render()`); tab('cli'); clk('#plist [data-a=selc][data-id=ks1]'); clk('[data-a=ptab][data-v=ej]');
+  ev(`aed=null;st.cc='ks1';render()`); tab('cli'); clk('#plist [data-a=selc][data-id=ks1]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
 
   // ---- Sustitución individual: sigue como antes (no es una selección múltiple) ----
   clk('#pp-ps2 [data-a=aeedit][data-k=p]'); clk('.aed [data-a=aesub][data-i="0"]');

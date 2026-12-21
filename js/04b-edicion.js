@@ -22,9 +22,10 @@ function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d
 // Acciones (todas empiezan por «ae»). Devuelve true si la acción era de este archivo.
 function aeAccion(a,b){const i=+b.dataset.i;
  if(a=='aeedit'){const c=cc(),o=b.dataset.k=='p'?(c.plans||[])[i]:cw(c)[i];if(!o)return true;
+  if(aed&&aed.k=='w'&&b.dataset.k=='w'&&aed.id==o.id){aed.d=b.dataset.d!==undefined?Math.max(0,Math.min(o.days.length-1,+b.dataset.d)):aed.d;aed.pick=null;render();return true}   // PR 5A: otro día del MISMO plan que ya se está editando: se cambia de día sin perder el borrador
   if(aed&&aeSucio()&&!(aed.id==o.id)&&!confirm('Tienes cambios sin guardar en otra edición. ¿Descartarlos y abrir esta?'))return true;
   const dr=JSON.parse(JSON.stringify(o));let ded=false;if(b.dataset.k=='w'){const ini=wkInicio(o);dr.start=ini.iso;ded=ini.ded}
-  aed={k:b.dataset.k,id:o.id,draft:dr,orig:JSON.stringify(dr),d:b.dataset.k=='w'?Math.max(0,dr.days.findIndex(x=>x.name||x.items.length)):0,ded,pick:null};render();return true}
+  aed={k:b.dataset.k,id:o.id,draft:dr,orig:JSON.stringify(dr),d:b.dataset.k=='w'?(b.dataset.d!==undefined&&+b.dataset.d>=0&&+b.dataset.d<dr.days.length?+b.dataset.d:Math.max(0,dr.days.findIndex(x=>x.name||x.items.length))):0,ded,pick:null};render();return true}
  if(!aed)return false;
  if(a=='aeday'){aed.d=+b.dataset.d;aed.pick=null;render()}
  else if(a=='aeup'){if(blPaso(aeCont(),i,-1)){aed.pick=null;render()}}
@@ -44,7 +45,7 @@ function aeAccion(a,b){const i=+b.dataset.i;
   if(!aeFechaOk(f)){flash(aed.k=='w'?'La fecha de inicio no es válida':'La fecha no es válida');return true}
   o.name=nm;o.note=d.note||'';
   if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o)}
-  else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});blNormaliza(y);return y})}
+  else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});if(Number.isFinite(x.o))y.o=x.o;blNormaliza(y);return y})}
   aed=null;save();flash('Cambios guardados');render()}
  else return false;
  return true}

@@ -198,7 +198,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   await flush();
   const wk0 = J(S().clients.find(c => c.id == 'kc').weeks[0]);
   T('plan semanal asignado desde Semana: los días con rutina de bloques llevan sus bloques y los de descanso no', S().clients.find(c => c.id == 'kc').weeks[0].days.filter(x => x.blocks).length == 2);
-  tab('cli'); clk('#plist [data-a=selc][data-id=kc]'); clk('[data-a=ptab][data-v=ej]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=kc]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const planKC = () => S().clients.find(c => c.id == 'kc').plans.find(p => p.id == 'ppdf');
   const antesP = J(planKC());
   clk('#pp-ppdf [data-a=aeedit][data-k=p]');
@@ -212,7 +212,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   const pp = planKC();
   T('guardar lo asignado: conserva los bloques y el nombre editado, y no pierde ejercicios', !!pp.blocks && pp.blocks.some(b => b.name == 'Nombre en borrador') && pp.items.length == 6 && blOk(pp));
   function blOk(c) { return ev(`blOrdenOk(${J(c)})`); }
-  tab('cli'); clk('#plist [data-a=selc][data-id=kc]'); clk('[data-a=ptab][data-v=ej]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=kc]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   T('el plan semanal asignado tiene su botón Editar', !!d.querySelector('#pw-wbk [data-a=aeedit]'));
   clk('#pw-wbk [data-a=aeedit]');
   T('editar el plan semanal con bloques: el primer día con rutina muestra sus bloques', d.querySelectorAll('.aed .blk').length >= 1);

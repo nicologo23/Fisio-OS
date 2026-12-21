@@ -14,7 +14,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   ev(`(()=>{st.routines.push({id:'rlib',name:'De la biblioteca',items:${J([it(ids[0], { load: '50 kg', note: 'lento' }), it(ids[1], { load: '12,5 kg' })])}});
     st.clients.push(Object.assign({id:'ka',name:'Paciente A',notes:'',cases:[]},${J(mk())}),Object.assign({id:'kb',name:'Paciente B',notes:'',cases:[]},${J(mk('b'))}));save();render()})()`);
   const P = () => S().clients.find(c => c.id == 'ka'), B0 = J(S().clients.find(c => c.id == 'kb')), RT0 = J(S().routines);
-  tab('cli'); clk('#plist [data-a=selc][data-id=ka]'); clk('[data-a=ptab][data-v=ej]');
+  tab('cli'); clk('#plist [data-a=selc][data-id=ka]'); clk('[data-a=ptab][data-v=ej]'); clk('[data-a=enttodo]');   // PR 5A: las listas de siempre quedan bajo «Ver todos los planes y rutinas asignados»
   const ed = k => `[data-a=aeedit][data-k=${k}]`, card = id => d.getElementById(id);
 
   // ---- Botón Editar en las tarjetas ----
@@ -110,8 +110,8 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   const pts = ev(`prVars(cc(),'').find(z=>z.id=='c:${ids[0]}|kg').p.map(q=>[q.d,q.v,q.src])`);
   T('Progreso se actualiza tras editar: el lunes 9 nov (32,5 kg) y la rutina del 11 nov (45 kg); desaparecen las fechas antiguas', pts.some(q => q[0] == '2026-11-09' && q[1] == 32.5 && /Fuerza A/.test(q[2])) && pts.some(q => q[0] == '2026-11-11' && q[1] == 45) && !pts.some(q => q[0] == '2026-11-02' || q[0] == '2026-11-10'));
   T('Progreso: el viernes 13 nov (42 kg) del plan semanal editado, con la fecha de inicio nueva', ev(`prVars(cc(),'').find(z=>z.id=='c:${ids[2]}|kg').p.some(q=>q.d=='2026-11-13'&&q.v==42)`));
-  clk('[data-a=ptab][data-v=res]');
-  T('el Resumen del paciente muestra el plan semanal editado (lunes «Fuerza A», martes «Sesión»)', /Fuerza A/.test(d.getElementById('ptabc').textContent) && /Sesión/.test(d.getElementById('ptabc').textContent));
+  w.eval("ENT.sem='2026-11-16'"); clk('[data-a=ptab][data-v=res]'); clk('[data-a=ptab][data-v=ej]');
+  T('la vista semanal del paciente muestra el plan semanal editado en sus fechas (lunes «Fuerza A», martes «Sesión»)', /Fuerza A/.test(d.getElementById('ptabc').textContent) && /Sesión/.test(d.getElementById('ptabc').textContent));
   clk('[data-a=ptab][data-v=ej]');
 
   // ---- Persistencia y sincronización ----
