@@ -5,8 +5,7 @@
 //     pon(parche)  → guarda parte de ese estado ({sel, mes, mv}) donde le toque a quien lo usa (hoy la ficha del paciente; el calendario general, otro sitio)
 //     datos(desde, hasta) → { n: { fecha: nº de sesiones }, nt: { fecha: true si hay anotación } }   (de un paciente, o sumando varios: el componente solo lo dibuja; máx. 3 puntos)
 //     alElegir(fecha, o)  → qué hacer al cambiar de fecha (repintar lo de debajo…); o = { root: true si la tira estaba en pantalla }
-//     bloqueado()  → true = no se puede cambiar de fecha y el calendario se enseña apagado (p. ej. mientras se edita una sesión)
-//     suelta()     → (opcional) true = el calendario no se queda pegado arriba (p. ej. mientras se escribe una anotación con el teclado abierto)
+//     bloqueado()  → true = no se puede cambiar de fecha, el calendario se enseña apagado y NO se queda pegado arriba (p. ej. mientras se edita una sesión). Es la ÚNICA situación en la que se suelta (v-81): al escribir una anotación sigue fijo
 //     antes(fecha) → (opcional) devuelve false para impedir el cambio de fecha (p. ej. tras preguntar si se descarta lo escrito)
 // Pintar NO cambia ningún estado (las vistas previas de los gestos pintan pantallas ajenas: tests/gestos-fugas.js). Todos los nombres de este archivo empiezan por «cal»/«CAL» (comprobar con grep antes de añadir otro).
 // Gestos: la franja (flechas + días) y el panel mensual llevan data-noswipe, así que 11b-gestos.js NO los toca (y no se ha modificado). Aquí dentro, deslizar cambia de día; fuera, todo sigue igual.
@@ -53,10 +52,10 @@ function calMesHTML(id, u, e, sel, hoy) {
 }
 function calHTML(id) {
   const u = CAL_USOS[id]; if (!u) return '';
-  const e = u.estado(), hoy = today(), sel = calOk(e.sel) ? e.sel : hoy, lock = !!(u.bloqueado && u.bloqueado()), suelta = !!(u.suelta && u.suelta()), base = calSuma(sel, -CAL_H), X = u.datos(base, calSuma(base, CAL_K - 1)), ab = !!e.mes;
+  const e = u.estado(), hoy = today(), sel = calOk(e.sel) ? e.sel : hoy, lock = !!(u.bloqueado && u.bloqueado()), base = calSuma(sel, -CAL_H), X = u.datos(base, calSuma(base, CAL_K - 1)), ab = !!e.mes;
   const cab = `<div class="cal-h"><button type="button" class="cal-mes" data-a="calmes" aria-expanded="${ab}"><span>${esc(calMesAnio(sel))}</span>${ic('chev', 16)}</button><span class="cal-sp"></span><button type="button" class="cal-hoy${sel == hoy ? ' on' : ''}" data-a="calhoy">Hoy</button><button type="button" class="cal-ico" data-a="calmes" aria-expanded="${ab}" aria-label="Calendario mensual">${ic('cal', 19)}</button></div>`;
   const fila = `<div class="cal-row" data-noswipe><button type="button" class="cal-ar cal-iz" data-a="calnav" data-d="-1" aria-label="Día anterior">${ic('chev', 18)}</button><div class="cal-vp"><div class="cal-tr" role="group" aria-label="Días" data-base="${base}" data-sel="${sel}" style="--k:${CAL_K};--o:${CAL_H - 2}">${calCeldas(base, sel, hoy, X)}</div></div><button type="button" class="cal-ar" data-a="calnav" data-d="1" aria-label="Día siguiente">${ic('chev', 18)}</button></div>`;
-  return `<div class="cal${lock ? ' lock' : ''}${suelta ? ' nofija' : ''}" data-cal="${esc(id)}"${lock ? ' aria-disabled="true"' : ''}><div class="cal-card">${cab}${fila}${ab ? calMesHTML(id, u, e, sel, hoy) : ''}</div></div>`;
+  return `<div class="cal${lock ? ' lock' : ''}" data-cal="${esc(id)}"${lock ? ' aria-disabled="true"' : ''}><div class="cal-card">${cab}${fila}${ab ? calMesHTML(id, u, e, sel, hoy) : ''}</div></div>`;
 }
 
 // ---- Cambios en su sitio (sin repintar la pantalla) ----
@@ -89,13 +88,6 @@ function calTiraMover(root, id, f, ant, o) {
   tr.dataset.sel = f; tr.style.setProperty('--o', idx - 2);
   // cuando deja de moverse, se vuelve a centrar (sin que se vea)
   CALX.tm = setTimeout(() => { const r = calRoot(id), t = r && r.querySelector('.cal-tr'); if (t && !CALX.g && t.dataset.base != calSuma(t.dataset.sel, -CAL_H)) calTiraConstruye(r, id, t.dataset.sel); }, 320 * CAL_T);
-}
-// Pone o quita «apagado» y «no pegado arriba» sin repintar (p. ej. al abrir o cerrar una anotación)
-function calClases(id) {
-  const u = CAL_USOS[id], root = calRoot(id); if (!u || !root) return;
-  const lock = !!(u.bloqueado && u.bloqueado()), suelta = !!(u.suelta && u.suelta());
-  root.classList.toggle('lock', lock); root.classList.toggle('nofija', suelta);
-  if (lock) root.setAttribute('aria-disabled', 'true'); else root.removeAttribute('aria-disabled');
 }
 // Al abrir el mes, si no cabe en la parte visible de la pantalla (el calendario está más abajo de la cabecera de la ficha), la página se desplaza lo justo para verlo entero, sin subir el calendario más allá de su sitio fijo
 function calMesVisible(root) {

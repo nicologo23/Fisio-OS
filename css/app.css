@@ -689,9 +689,9 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 @supports (background:color-mix(in srgb,red 10%,transparent)){:root{--cal-pt:color-mix(in srgb,var(--ac) 80%,transparent);--cal-bg:color-mix(in srgb,var(--ac) 12%,transparent)}}
 .ent{display:flex;flex-direction:column}
 @media (min-width:900px){.ent{max-width:560px;margin:0 auto}}
-/* pegado arriba al desplazar (como .searchbar); apagado mientras se edita una sesión y suelto mientras se escribe una anotación */
+/* pegado arriba al desplazar (como .searchbar), también al escribir una anotación; solo se suelta (y se apaga) mientras se edita una sesión (.lock) */
 .cal{position:sticky;top:var(--sat);z-index:12;padding:2px 0 6px;background:var(--bg)}
-.cal.nofija,.cal.lock{position:static}
+.cal.lock{position:static}
 .cal.lock .cal-card{opacity:.5;pointer-events:none}
 .cal-card{background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd);padding:2px 4px 6px}
 .cal-h{display:flex;align-items:center;gap:6px;padding:2px 2px 0 10px;min-height:42px}
@@ -773,9 +773,13 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .ent-ni{flex:none;display:inline-flex;color:var(--mut);margin-top:2px}
 .ent-nt{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .ent-ne{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--bd);padding:8px 10px 2px}
-.ent-ne textarea{min-height:84px}
+.ent-ne textarea{min-height:84px;scroll-margin-top:calc(var(--sat) + 140px)}
 .ent-ne .row{margin:8px 0 6px}
 .ent-ne .ent-nd{margin-left:auto}
+/* escribiendo una anotación en pantallas táctiles: el teclado tapa la página en vez de reducirla, así que se reserva espacio al final para poder subir el cuadro por encima de él sin mover toda la pantalla (si no, el calendario fijo se va) */
+@media (hover:none) and (pointer:coarse){.ent.escribe{padding-bottom:max(45vh,300px)}}
+/* iPhone en horizontal: no caben calendario fijo + cuadro + teclado; solo ahí, y solo mientras se escribe, el calendario no se queda pegado */
+@media (hover:none) and (pointer:coarse) and (max-height:480px){.ent.escribe .cal{position:static}}
 @media (prefers-reduced-motion:reduce){.cal-tr,.cal-c::before,.cal-l,.cal-n,.cal-d i,.cal-mes svg,.ent-cv svg{transition:none}.ent-cu{animation:none}}
 /* modo «nueva sesión» del editor general de Rutinas */
 .ses-ban{display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--ac)}.ses-ban small{font-size:12.5px}

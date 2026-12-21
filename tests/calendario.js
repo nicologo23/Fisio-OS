@@ -180,8 +180,8 @@ H0.run(async ({ w, d, clk, tab, T, errs, flush }) => {
   ir('2026-12-20'); const N0 = J(cp(pac('ca').notasdia || [])), nSes0 = ev('entSesiones(st.clients[0]).length');
   T('J · sin anotación: solo un icono discreto (nada de bloque, tarjeta ni hueco)', !!q('#ent-dia .ent-th [data-a=entnota]') && !q('.ent-nb') && !q('.ent-ne') && !q('.cal-nt') && qa('#ent-dia .card').length == 0);
   clk('#ent-dia [data-a=entnota]');
-  T('J · abrir la anotación: cuadro de texto (máx. 600), Guardar y Cancelar; el calendario deja de pegarse (teclado)', !!q('#entnt') && q('#entnt').getAttribute('maxlength') == '600' && !!q('[data-a=entnotaok]') && !!q('[data-a=entnotano]') && !q('[data-a=entnotadel]') && q('.cal').classList.contains('nofija'));
-  inp('#entnt', '   '); clk('[data-a=entnotaok]'); T('J · guardar solo con espacios no crea ninguna anotación', J(cp(pac('ca').notasdia || [])) == N0 && !q('#entnt') && !q('.ent-nb') && !q('.cal').classList.contains('nofija'));
+  T('J · abrir la anotación: cuadro de texto (máx. 600), Guardar y Cancelar; el calendario SIGUE pegado arriba (v-81: solo se suelta al editar una sesión) y se reserva espacio para el teclado', !!q('#entnt') && q('#entnt').getAttribute('maxlength') == '600' && !!q('[data-a=entnotaok]') && !!q('[data-a=entnotano]') && !q('[data-a=entnotadel]') && !q('.cal').classList.contains('nofija') && !q('.cal').classList.contains('lock') && !!q('.ent.escribe'));
+  inp('#entnt', '   '); clk('[data-a=entnotaok]'); T('J · guardar solo con espacios no crea ninguna anotación', J(cp(pac('ca').notasdia || [])) == N0 && !q('#entnt') && !q('.ent-nb') && !q('.cal').classList.contains('nofija') && !q('.cal').classList.contains('lock') && !q('.ent.escribe'));
   clk('#ent-dia [data-a=entnota]'); inp('#entnt', 'Partido fuera de casa'); clk('[data-a=entnotaok]');
   const n1 = pac('ca').notasdia;
   T('J · guardar crea UNA anotación de ese paciente y esa fecha con id fijo', n1.length == 1 && n1[0].id == 'nd-ca-2026-12-20' && n1[0].date == '2026-12-20' && n1[0].text == 'Partido fuera de casa' && Object.keys(n1[0]).sort().join() == 'date,id,text');
@@ -218,7 +218,7 @@ H0.run(async ({ w, d, clk, tab, T, errs, flush }) => {
   ir('2026-11-03'); clk('#ent-dia [data-a=entnota]'); inp('#entnt', raro); clk('[data-a=entnotaok]');
   T('J · el texto se escribe como texto (sin interpretar etiquetas) en el bloque', q('.ent-nb .ent-nt').textContent == raro && !q('.ent-nb img') && !q('#inj') && pac('ca').notasdia.find(x => x.date == '2026-11-03').text == raro);
   clk('.ent-nb'); T('J · y en el cuadro de edición se recupera tal cual (sin cerrar el cuadro ni inyectar nada)', q('#entnt').value == raro && !q('#inj') && qa('#ent-dia textarea').length == 1); clk('[data-a=entnotano]');
-  T('J · cancelar sin cambios no pregunta y cierra el cuadro', !q('#entnt') && !!q('.ent-nb') && !q('.cal').classList.contains('nofija'));
+  T('J · cancelar sin cambios no pregunta y cierra el cuadro (y el calendario sigue fijo)', !q('#entnt') && !!q('.ent-nb') && !q('.cal').classList.contains('nofija') && !q('.cal').classList.contains('lock') && !q('.ent.escribe'));
   ev("(()=>{const c=st.clients[0];entNotaPon(c,'2026-11-04','x'.repeat(700))})()"); T('J · el texto se limita a 600 caracteres', pac('ca').notasdia.find(x => x.date == '2026-11-04').text.length == 600);
   ev("entNotaQuita(st.clients[0],'2026-11-04')"); ev('render()'); ir('2026-11-03'); clk('.ent-nb');
   // dejar el cuadro vacío en una anotación que existe la elimina
