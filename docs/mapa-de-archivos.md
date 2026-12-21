@@ -13,6 +13,10 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `03b-dibujo.js` | **Editor de dibujo propio** (vista lateral y frontal): `dz` (estado en memoria), `dzAbre`, `dzJ`/`dzJF` (geometría igual que `frame()`/`frameF()`), `pzNormF`, `dzEsc` (cadera en la escena), objetos `pzo`, `pzIK` (cinemática inversa de dos huesos), `dzMover`, `dzEnlaza` (pointer events y botones `data-z`), `pzNorm`. Ver «Editor de dibujo propio» |
 | `04-planificacion.js` | Pacientes (`cli`), rutinas (`rut`, arrastrando el bloque o el asa para reordenar ejercicios), semana (`sem`), `addToR` |
 | `03c-favoritos.js` | Favoritos (PR 2): `st.fav` + registros `favorito`; ver `docs/ejercicio-diseno.md` §13 |
+| `04f-bloques-guardados.js` | Bloques guardados (PR 3): `st.bq`, `bgDeBloque/bgGuarda/bgAnade` (copia profunda con id nuevo), hoja `BG` (`bgPanel/bgAccion/bgValida`) |
+| `04g-edicion-rapida.js` | Edición rápida (PR 3): `erDupItem/erDupBloque/erDupRutina`, edición conjunta (`ER`, `erVals/erError/erPlan/erAplica`), pantalla (`erCabHTML/erBarHTML/erHojaHTML`), `erAccion/erInput/erValida` |
+| `04h-deshacer.js` | Deshacer (PR 3): `UD`, `udQuitaItem/udQuitaBloque/udDeshace/udValida`, aviso `#udbar` |
+| `04i-resumen.js` | Resumen informativo (PR 3): `rsmCalcula`, `rsmHTML`, `rsmRefresca` |
 | `04e-selector.js` | Selector integrado (PR 2): `SX`, `sxAbre`, `sxPanel`, `sxAccion`, `sxInput`, `sxValida`, `exUsos(cid)` (recientes calculados) |
 | `04c-bloques.js` | Lógica de bloques (PR 1 de «Ejercicio»): ver `docs/ejercicio-diseno.md` §4. Funciones `bl…` puras; `blCopia` es el único camino para copiar ejercicios entre rutina / plan / día |
 | `04d-bloques-editor.js` | Editor compacto de ejercicios y bloques: `blEditorHTML(c,M)` (M=0 rutinas, M=1 borrador de lo asignado), `blPieHTML`, `blLectura`, `blAccion`, `blInput`, `blCampoIn`, `blRefresca` |

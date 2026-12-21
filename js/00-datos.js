@@ -6,7 +6,7 @@ const Datos=(()=>{
   const DB='fisio-os',VER=1,ESQUEMA=2;   // esquema 2: cada registro lleva vv (versión por dispositivo) y pend (pendiente de subir)
   // Selecciones de ESTE dispositivo (paciente abierto, rutina activa…): se guardan pero no se sincronizarán.
   const LOCALES=['active','gsel','cc','fcase'];
-  const CONOCIDAS=['custom','routines','week','ov','groups','clients','conflicts','fav'].concat(LOCALES);
+  const CONOCIDAS=['custom','routines','week','ov','groups','clients','conflicts','fav','bq'].concat(LOCALES);
   let db=null,idx=new Map(),timer=null,cola=Promise.resolve(),fuente=null,selPrev=null,deviceId=null,ult=0,visto=0,porEscribir=new Map();
   const api={alError:()=>{},alOk:()=>{},alAviso:()=>{},alCambios:()=>{},esquema:ESQUEMA};
   const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -36,6 +36,8 @@ const Datos=(()=>{
     (st.groups||[]).forEach((g,i)=>add('group',g,null,i));
     (st.custom||[]).forEach((e,i)=>add('exercise',e,null,i));
     (st.conflicts||[]).forEach((x,i)=>add('conflicto',x,null,i));
+    // Bloques guardados (PR 3 de Ejercicio): un registro por plantilla; ord 0 (la lista se ordena por nombre al mostrarla) para que guardar o borrar una no renumere a las demás
+    (Array.isArray(st.bq)?st.bq:[]).forEach(g=>add('bloqueguardado',g,null,0));
     // Favoritos (PR 2 de Ejercicio): un registro por ejercicio favorito; ord 0 para que quitar uno no renumere (ni vuelva a subir) a los demás
     (Array.isArray(st.fav)?st.fav:[]).forEach(e=>{if(typeof e=='string'&&e&&!M.has(clave('favorito',e)))M.set(clave('favorito',e),{k:clave('favorito',e),id:e,kind:'favorito',parent:null,ord:0,data:{e}})});
     Object.keys(st.ov||{}).forEach(id=>M.set(clave('override',id),{k:clave('override',id),id,kind:'override',parent:null,ord:0,data:st.ov[id]}));
@@ -46,7 +48,7 @@ const Datos=(()=>{
 
   // registros planos -> st (anidado). Los hijos cuyo padre no existe se ignoran (se cuentan en huerfanos).
   function ensamblar(regs){
-    const st={custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[],conflicts:[],fav:[]};let huerfanos=0;const usados=new Set();
+    const st={custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[],conflicts:[],fav:[],bq:[]};let huerfanos=0;const usados=new Set();
     const por=k=>regs.filter(r=>r.kind==k).sort((a,b)=>(a.ord-b.ord)||(a.id<b.id?-1:a.id>b.id?1:0)),U=r=>(usados.add(r.k),r.data);
     const cl=new Map(),ca=new Map();
     por('client').forEach(r=>{const c=Object.assign({},U(r),{plans:[],weeks:[],cases:[]});cl.set(r.id,c);st.clients.push(c)});
@@ -60,6 +62,7 @@ const Datos=(()=>{
     por('group').forEach(r=>st.groups.push(U(r)));
     por('exercise').forEach(r=>st.custom.push(U(r)));
     por('conflicto').forEach(r=>st.conflicts.push(U(r)));
+    por('bloqueguardado').forEach(r=>st.bq.push(U(r)));
     por('favorito').forEach(r=>{const e=U(r).e;if(typeof e=='string'&&e&&!st.fav.includes(e))st.fav.push(e)});
     por('override').forEach(r=>{st.ov[r.id]=U(r)});
     por('ajuste').forEach(r=>{if(r.id=='semana')st.week=U(r).map||{};else Object.assign(st,U(r))});
