@@ -32,7 +32,7 @@ function open(opts = {}) {
       w.addEventListener('error', e => errs.push(e.message));
       w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
       w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; // jsPDF 4.x las necesita
-      w.scrollTo = () => {};
+      w.scrollTo = () => {}; w.scrollBy = () => {};
       w.HTMLElement.prototype.scrollIntoView = () => {};
     }
   });

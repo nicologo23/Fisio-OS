@@ -46,7 +46,8 @@ function aeAccion(a,b){const i=+b.dataset.i;
   o.name=nm;o.note=d.note||'';
   if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o)}
   else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});if(Number.isFinite(x.o))y.o=x.o;blNormaliza(y);return y})}
-  aed=null;save();flash('Cambios guardados');render()}
+  const sid=aed.k=='p'?'p:'+aed.id:'w:'+aed.id+':'+aed.d,fs=aed.k=='p'?f:new Date(pd(f)+aed.d*864e5).toISOString().slice(0,10);   // 5A: el calendario se queda en la fecha de la sesión editada
+  aed=null;save();flash('Cambios guardados');if(typeof entTrasEditar=='function')entTrasEditar(cc(),sid,fs);render()}
  else return false;
  return true}
 // Escritura en los campos del editor (no repinta: así no se pierde el cursor; nada se guarda hasta «Guardar cambios»)

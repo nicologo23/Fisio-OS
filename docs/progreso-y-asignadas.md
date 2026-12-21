@@ -18,5 +18,6 @@ Pestaña Progreso (cargas, planes semanales, lesión de referencia, ejes) y edic
 
 ## PR 5A (v-78): lectura cronológica y pestaña Ejercicio
 - Progreso lee SIEMPRE con `entSesiones` (fecha real de cada sesión; planes semanales por `wkInicio`+`wkDia`); **las sesiones posteriores a hoy no alimentan las gráficas** (las de hoy sí). Detalle y decisiones: `docs/ejercicio-diseno.md` §16.
-- La pestaña Ejercicio de la ficha es ahora la vista semanal; las listas de planes y rutinas asignados (editar, PDF, copiar, texto, borrar) están bajo «Ver todos los planes y rutinas asignados». Editar sigue usando el borrador `aed`.
-- Las pruebas que abren esas listas pulsan `enttodo` (o `ENT.todo=true`).
+- La pestaña Ejercicio de la ficha es el calendario de cinco días (v-79, `docs/ejercicio-diseno.md` §17); las listas de planes y rutinas asignados (editar, PDF, copiar, texto, borrar) están en el menú «⋯» del día › «Planes y rutinas asignados (N)». Editar sigue usando el borrador `aed`; al guardar, el calendario se queda en la fecha de la sesión editada.
+- Las pruebas que abren esas listas pulsan `entdmn` y `enttodo` (o `ENT.todo=true`).
+- Las **anotaciones por fecha** no son sesiones y **no entran en Progreso**.
