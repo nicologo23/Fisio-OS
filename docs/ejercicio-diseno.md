@@ -1,0 +1,119 @@
+# Actualización de «Ejercicio»: diseño de datos y plan de 6 PR
+
+**PR 0 · 21/12/2026 · solo documentación (no cambia ningún archivo de la app).** Fija las decisiones y la forma final de los datos **antes** de programar, para que los PR 1 a 6 vayan por partes sin migrar tres veces. Si algo de aquí contradice el código, manda el código: avisar y corregir este documento.
+
+## 1. Resumen en lenguaje sencillo
+- Una **rutina** (y también un plan asignado o el plan de un día de la semana) podrá organizarse en **bloques** («Calentamiento», «Fuerza principal»…). Cada bloque tiene un nombre libre y un **modo de trabajo**: **Secuencial** (se terminan todas las series de un ejercicio antes de pasar al siguiente) o **Circuito** (se hace una serie de cada ejercicio del bloque y se repite la ronda).
+- Al crear un bloque se le ponen series, repeticiones, tiempo, descanso y carga. **Todos sus ejercicios los heredan.** Cualquier ejercicio puede **personalizar** lo que necesite y el resto sigue al bloque. Si cambias el valor del bloque después, los ejercicios sin personalizar lo siguen; los personalizados conservan lo suyo.
+- Además, un ejercicio puede **variar serie a serie** (p. ej. 12×40 kg, 10×50 kg, 8×60 kg). Es opcional y **nunca sale por defecto**.
+- **Favoritos** sincronizados entre dispositivos. **Recientes** se calculan a partir de lo que ya usas (no se guardan aparte).
+- **Las rutinas que ya tienes no cambian ni se tocan.** Se verían igual que ahora (como una lista sin bloques).
+- Lo que la app **no** hace: registrar lo que el deportista ejecutó de verdad (decisión cerrada del usuario), ni baremos, semáforos o criterios clínicos inventados.
+
+## 2. Decisiones del usuario (21/12/2026)
+1. **Bloque** = parte de la sesión con **nombre libre** y **modo de trabajo** (las dos cosas).
+2. **Modos:** Secuencial y Circuito.
+3. **Favoritos y recientes sincronizados** entre dispositivos.
+4. Los **valores del bloque** (series, repeticiones y «todo») se asignan por defecto a todos sus ejercicios y cada ejercicio puede **personalizarlos**; también en modo circuito.
+5. **Circuito con series distintas:** si un ejercicio tiene menos series que otro, simplemente **no aparece en las rondas que le sobran**. Se puede seguir personalizando ejercicios y series en circuito.
+6. **Cambio posterior del bloque:** los ejercicios **sin personalizar siguen** el nuevo valor (herencia viva); los personalizados no cambian.
+7. **Variar serie a serie** dentro de un ejercicio: sí, pero **opcional y nunca por defecto**.
+
+## 3. Cómo está hoy (mapa de lo que se toca)
+**Registros** (cada uno es un registro sincronizable en `js/00-datos.js`): `routine` (`{id,name,items}`), `plan` del paciente (`{id,date,name,note,items}`), `week` del paciente (`{id,date,start?,name,note,days:[{day,name,items}]}`) y el ajuste `semana` (`st.week`: día de la semana → id de rutina). Un ejercicio es `{e,sets,reps,hold,rest,load,note}` (`hold` = segundos en isométricos; `load` es **texto libre**).
+
+**Quién lee esos campos** (todos deben seguir funcionando):
+| Zona | Archivo | Qué lee |
+|---|---|---|
+| Editor de rutina | `04-planificacion.js` (`itemEd`, `rut`, `addToR`), acciones `up/dn/rm/data-f` en `11-eventos.js`, arrastre con `[data-grip]` | edita `items` directamente |
+| Edición de lo asignado | `04b-edicion.js` (`aed`, `aesave`…) | copia editable `draft`; **al guardar asigna campo a campo** (`o.items=d.items`, `days.map(…)`) |
+| Copias entre sitios | `weekSnap`, `wcopy`, `pcopy`, asignar rutina (`#ac`) en `04-planificacion.js` / `11-eventos.js` | clonan solo `items` |
+| Textos | `rx`, `exLines`, `weekText`, `planText`, `paSeries` | `sets/reps/hold/load/rest/note` |
+| Progreso | `05b-progreso.js` (`prCarga` sobre `it.load`) | carga como texto numérico por ejercicio y día |
+| Informes | `07g-informes-ind-datos.js` (`infiDosis`, `infiItem`), PDF `06c`/`06b` | dosis en texto por ejercicio |
+| PDF de entrenamiento | `06-pdf.js` (`buildPDF`, `specPlan`, `specWeek`) | `sets/reps/hold/load/rest/note` |
+
+## 4. Diseño de datos (forma final, todo **opcional**)
+### 4.1 Principios
+- **Una clave opcional nueva no necesita migración** (regla nº 1). Nada de lo que hay se reescribe: una rutina sin `blocks` es exactamente como hoy.
+- **El ejercicio sigue guardando su valor real** (`sets`, `reps`, `hold`, `rest`, `load`, `note`), igual que ahora, también cuando lo hereda del bloque («materialización»). Así **todo lo que ya lee esos campos (Progreso, Informes, PDF actuales, textos) sigue funcionando sin cambios** y un dispositivo que aún no tenga la versión nueva ve los valores correctos.
+- Lo nuevo (bloques, qué está personalizado, series) son **claves añadidas**; las claves desconocidas se conservan al guardar y al sincronizar.
+
+### 4.2 Bloques
+Un contenedor (rutina, plan o día de un plan semanal) puede llevar `blocks`; cada ejercicio indica su bloque con `b`:
+```
+rutina = { id, name,
+  blocks?: [ { id, name, modo:'sec'|'cir', def:{ sets, reps, hold, rest, load }, restR?, nota? } ],
+  items:   [ { e, sets, reps, hold, rest, load, note, b?: idBloque, p?: ['reps','load'], ser?: [ … ] } ] }
+```
+- `blocks` define el **orden** de los bloques; `items` sigue siendo una lista plana y cada bloque ocupa una **tramo seguido** de `items` (`blNormaliza` lo garantiza al cargar y al guardar). Los ejercicios **sin `b`** forman el tramo «sin bloque» (rutinas antiguas), que se ve como hoy.
+- `def` = valores por defecto del bloque (`sets` = series, o rondas en circuito). `restR` = descanso **entre rondas** (solo circuito). `nota` = indicaciones del bloque (no se hereda al ejercicio; la `note` del ejercicio sigue siendo suya).
+- Se eligió «`blocks` aparte + `b` en cada ejercicio» (y no «el bloque contiene a sus ejercicios» ni «marcadores dentro de `items`») porque **cualquier recorrido de `items` que hay hoy sigue valiendo** y los marcadores obligarían a filtrar en ~45 sitios.
+
+### 4.3 Herencia y personalización (la regla)
+- `p` (opcional) lista los **campos personalizados** de ese ejercicio (`'sets'`,`'reps'`,`'hold'`,`'rest'`,`'load'`). Si no está, o el campo no figura, **sigue al bloque**.
+- Al **cambiar un valor del bloque**, se reescribe ese campo en todos los ejercicios del bloque donde **no** esté en `p`. Los personalizados no se tocan.
+- Al **editar** un campo de un ejercicio dentro de un bloque, ese campo pasa a `p` (personalizado). Existe «volver al valor del bloque» (lo quita de `p` y copia el valor del bloque).
+- Un ejercicio **fuera de bloque** no usa `p`. Mover un ejercicio a un bloque conserva su `p` (conserva lo personalizado y hereda el resto); sacarlo de un bloque conserva sus valores actuales.
+- **Función única** `blEfectivo(contenedor, it)` (y `blAplica(bloque)` para propagar) en un archivo nuevo (propuesto `js/04c-bloques.js`): es el **único sitio** que decide el valor efectivo; el resto lee los campos materializados. Hay una prueba de **invariante**: *todo ejercicio no personalizado tiene en sus campos el valor de su bloque*.
+
+### 4.4 Modo Secuencial y Circuito
+- **Secuencial:** el ejercicio hace todas sus series seguidas (con su descanso entre series) y luego pasa al siguiente.
+- **Circuito:** se hace **una serie de cada ejercicio** y se repite por **rondas**. El descanso del ejercicio (`rest`) es el que hay **tras ese ejercicio**; `restR` del bloque es el descanso **entre rondas**.
+- **Número de rondas = el mayor `sets` de los ejercicios del bloque.** `def.sets` solo es el valor por defecto. En la ronda *k* aparecen los ejercicios con `sets ≥ k` (el que tiene menos series no sale en las rondas que le sobran). Así no hay contradicciones aunque se personalicen las series.
+- Todo lo demás se puede personalizar en circuito igual que en secuencial.
+
+### 4.5 Variar serie a serie (PR 4; opcional)
+`it.ser = [ { reps?, hold?, load?, rest? }, … ]` (una entrada por serie). **Solo existe si el usuario lo activa** en ese ejercicio.
+- Mientras `ser` exista: `sets` **es** `ser.length` (se mantiene sincronizado) y los campos del ejercicio (`reps`, `load`…) quedan como **valor de referencia** (el de la primera serie) para que lo que no entienda series siga mostrando algo razonable. Los cambios del bloque **no** modifican un ejercicio con `ser` en los campos que `ser` personaliza (los demás siguen la herencia normal).
+- Quitar `ser` («volver a una sola pauta») deja el ejercicio con los campos de la primera serie.
+- **Se decidirá en el PR 4, con el usuario:** cómo lee Progreso las cargas por serie (no se inventará un criterio sin consultar) y cómo se escriben en Informes y PDF.
+
+### 4.6 Favoritos y recientes
+- **Favoritos:** un **registro por ejercicio favorito**: `kind:'favorito'`, `id` = id del ejercicio, `data:{e:id}`; quitarlo = lápida (el mecanismo de borrado ya existente). Así dos dispositivos que marcan favoritos distintos **se suman sin conflicto** (en lugar de pelearse por un único registro con toda la lista). En `st` aparece como `st.fav` (lista de ids; la capa de datos lo aplana y lo reconstruye). Un dispositivo con la versión antigua **conserva** los registros que no conoce (ya lo hace así la capa de datos) y no los borra.
+- **Recientes:** **no se guardan.** Se calculan de lo ya existente: los últimos ejercicios añadidos a rutinas y planes (por fecha del plan o, en rutinas, por el orden en que se añadieron). Cero tráfico de sincronización. *(Si algún día se quiere que cuenten también los ejercicios solo consultados, habría que guardarlos: se hablaría antes.)*
+
+### 4.7 Dónde se copian los bloques (puntos de riesgo)
+Todo sitio que copie o guarde `items` debe copiar también `blocks`. Se centralizará en `blCopia(origen)` y se añade una prueba que recorre **todos** los caminos: asignar rutina a paciente (`#ac`), «Copiar a Rutinas» (`pcopy`), «Copiar a Semana» (`wcopy`, que además compara rutinas por su contenido), `weekSnap`, asignar plan semanal (`aw`/`awc`), y la **edición de lo asignado** (`aesave` asigna campo a campo: es el sitio más fácil de olvidar).
+
+## 5. Compatibilidad, migración y sincronización
+- **Sin migración de datos.** Todo lo nuevo es opcional y las rutinas existentes no se reescriben. Los PR 1 y 4 llevan **prueba de ida y vuelta** (guardar → recargar → sincronizar entre dos dispositivos simulados) y de que una rutina antigua queda byte a byte igual.
+- **Dispositivo con versión anterior:** ve los ejercicios con sus valores correctos (materialización) y conserva `blocks`, `b`, `p` y `ser` al guardar. Si lo editara, podría alterar el orden; `blNormaliza` lo reordena en el siguiente arranque de la versión nueva. (La app se actualiza al instante en todos los dispositivos, así que es un caso marginal.)
+- **Registro `favorito`:** nuevo tipo de registro (precedente: `dinamo`, 10/12/2026). Hay que añadirlo a `aplanar/ensamblar` en `00-datos.js` y a la lista de nombres de `12-sync.js`, con prueba de sincronización.
+- El **ID de bloque** usa `uid('b')`; no se reutiliza.
+
+## 6. Plan de PR (alcance y dependencias)
+| PR | Contenido | Toca datos | Toca gestos / PDF / Informes |
+|---|---|---|---|
+| **0** | Este documento | No | No |
+| **1** | Bloques (nombre, orden, modo Secuencial/Circuito, valores del bloque y herencia/personalización de ejercicio), editor compacto, `blCopia`, `blNormaliza`, `blEfectivo` | Sí (claves opcionales `blocks`, `b`, `p`) | **Gestos:** el arrastre de ejercicios (`[data-grip]`) y de bloques se comenta antes de tocar. **PDF/Informes:** adaptación mínima (que muestren los bloques sin romper nada); el rediseño es el PR 6 |
+| **2** | Buscador integrado en el editor, favoritos (nuevo registro), recientes calculados, selección múltiple | Sí (`favorito`) | No |
+| **3** | Guardar un bloque como reutilizable, duplicar ejercicios/bloques/rutinas, edición rápida, deshacer al borrar, resumen informativo (series totales/por grupo muscular, sin umbrales) | Posible (plantillas de bloque: se decide en el PR) | No |
+| **4** | Carga con unidad (kg, % RM, RPE, goma…) manteniendo el texto libre, **variar serie a serie** (`ser`), lado (izq./dcha.) y ritmo del movimiento | Sí (`ser` y claves opcionales) | **Progreso** (`prCarga`), Informes (`infiDosis`) y textos; consulta con el usuario antes |
+| **5** | Asignación desde pacientes y planificación semanal: asignar a varios pacientes o a un grupo, copiar semana, repetir varias semanas, mover día, vínculo opcional a una lesión | Sí (clave opcional de vínculo) | Informes (qué ejercicio durante qué lesión); no toca gestos de las pestañas principales sin consultar |
+| **6** | Rediseño de los PDF de entrenamiento (bloques, modo, series personalizadas) | No | `06-pdf.js` (permitido en este PR; los PDF de Informes siguen aparte) |
+
+Cada PR: **vista previa primero y visto bueno del usuario antes de subirlo**, pruebas nuevas, `npm test` completo, subida de versión, documentación al día y revisión de Informes y gestos.
+
+## 7. Pruebas previstas (resumen; el detalle se escribe en cada PR)
+- Rutina antigua sin `blocks` → se ve y se guarda **idéntica**; todos los consumidores (Progreso, Informes, PDF, textos) dan el mismo resultado que antes (prueba de regresión con la demo).
+- Herencia: cambiar el valor del bloque propaga solo a los no personalizados; personalizar y «volver al valor del bloque».
+- Invariante de materialización y de tramos seguidos tras cualquier operación (añadir, mover, quitar, copiar, arrastrar).
+- Circuito: rondas = mayor `sets`; un ejercicio con menos series no aparece en las rondas sobrantes; personalización en circuito.
+- Todos los caminos de copia conservan `blocks` (`blCopia`), incluida la edición de lo asignado.
+- Sincronización entre dos dispositivos con rutinas con bloques y con favoritos (suma sin conflicto, lápida al quitar), y dispositivo antiguo que no pierde nada.
+- `ser`: `sets == ser.length`, activar y desactivar sin perder datos.
+
+## 8. Reglas que se mantienen
+- **No** hay registro de entrenamientos ejecutados ni exposición en horas (decisión del usuario): `ser` y los bloques son **prescripción**.
+- Sin baremos, semáforos, límites ni criterios clínicos inventados (volumen, cargas, descansos…).
+- Forma de los datos solo con claves opcionales o migración probada; repositorio público: solo datos ficticios.
+- Gestos: se comenta antes cualquier cambio que pueda afectarlos. **Cada novedad se revisa para Informes** (decisión del 18/12/2026).
+- Los PDF de Informes (`06b`/`06c`) y el diseño de sus cálculos no se cambian aquí; los PDF de entrenamiento (`06-pdf.js`) se rediseñan en el PR 6.
+
+## 9. Decisiones que quedan para cada PR (no bloquean el PR 0)
+- PR 1: aspecto exacto del editor compacto y del arrastre de bloques; si «sin bloque» se muestra con una cabecera o como hoy.
+- PR 3: si los bloques reutilizables son una copia o una plantilla viva (propuesta: **copia**, para no sorprender).
+- PR 4: lectura de cargas por serie en Progreso/Informes (§4.5); lista de unidades de carga.
+- PR 5: cómo se muestra el vínculo ejercicio ↔ lesión en Informes.
+- PR 6: diseño de los PDF (referencias que quiera el usuario).
