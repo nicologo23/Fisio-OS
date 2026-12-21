@@ -68,6 +68,18 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('4 · el aviso muestra en el desplegable solo lo no interpretable', exc.filter(x => x.e == sq).length == 1);
   T('4 · se ve en la pantalla: «% PC» aparece en la lista de ejercicios del eje vertical', (() => { ev(`tab='cli';sel=st.clients[0].id;render()`); clk('[data-a=ptab][data-v=pro]'); ev(`prg.k='inten';render()`); return /% PC/.test(d.querySelector('#app').textContent); })());
 
+  // ============ 6. Rango de carga en la línea plegada ============
+  const rg = (ser, o) => ev(`pscLinea(${J(it(ids[0], Object.assign({ sets: String(ser.length), reps: '10', rest: '90', load: ser[0].load || '', ser }, o || {})))})`);
+  T('6 · series con 40, 50 y 70 kg y el resto igual: «3 × 10 rep · 40–70 kg · 90 s descanso · series personalizadas»', rg([{ reps: '10', load: '40 kg', rest: '90' }, { reps: '10', load: '50 kg', rest: '90' }, { reps: '10', load: '70 kg', rest: '90' }]) == '3 × 10 rep · 40–70 kg · 90 s descanso · series personalizadas');
+  T('6 · si la dosis también cambia: «4 series · 40–70 kg»', rg([{ reps: '12', load: '40 kg' }, { reps: '10', load: '50 kg' }, { reps: '8', load: '60 kg' }, { reps: '6', load: '70 kg' }]) == '4 series · 40–70 kg · series personalizadas');
+  T('6 · decimales con coma y el orden da igual (62,5 / 50)', /50–62,5 kg/.test(rg([{ reps: '8', load: '62,5 kg' }, { reps: '9', load: '50 kg' }])));
+  T('6 · mismo nº de implementos: «2 × 12–16 kg»', /2 × 12–16 kg/.test(rg([{ reps: '8', load: '2 × 12 kg' }, { reps: '9', load: '2 × 16 kg' }])));
+  T('6 · implementos distintos: se da el total («12–32 kg en total»)', /12–32 kg en total/.test(rg([{ reps: '8', load: '12 kg' }, { reps: '9', load: '2 × 12 kg' }, { reps: '10', load: '2 × 16 kg' }])));
+  T('6 · % RM y % PC también dan rango', /60–80 % RM/.test(rg([{ reps: '8', load: '60 % RM' }, { reps: '6', load: '80 % RM' }])) && /30–50 % PC/.test(rg([{ reps: '8', load: '30 % PC' }, { reps: '6', load: '50 % PC' }])));
+  T('6 · mezcla de unidades, textos libres, cualitativas o una serie vacía: no se inventa ningún rango', !/–/.test(rg([{ reps: '8', load: '40 kg' }, { reps: '9', load: '60 % RM' }])) && !/–/.test(rg([{ reps: '8', load: '40 kg' }, { reps: '9', load: 'chaleco' }])) && !/–/.test(rg([{ reps: '8', load: 'PC' }, { reps: '9', load: '20 kg' }])) && !/–/.test(rg([{ reps: '8', load: '40 kg' }, { reps: '9' }])));
+  T('6 · si la carga es igual en todas las series no hay rango (y la carga común sigue saliendo)', !/–/.test(rg([{ reps: '8', load: '40 kg' }, { reps: '9', load: '40 kg' }])) && /40 kg/.test(rg([{ reps: '8', load: '40 kg' }, { reps: '9', load: '40 kg' }])));
+  T('6 · el rango solo es de la línea plegada: el texto completo, el PDF y Informes siguen mostrando cada serie', (() => { const o = it(ids[0], { sets: '2', reps: '8', load: '40 kg', ser: [{ reps: '8', load: '40 kg' }, { reps: '8', load: '70 kg' }] }); const P = ev(`pscPartes(${J(o)},{largo:true})`); return !/–/.test(P.main) && P.series.length == 2 && /70 kg/.test(P.series[1]); })());
+
   // ============ 5. Implementos por serie ============
   const imp = it(ids[0], { sets: '3', reps: '12', rest: '', load: '12 kg' });
   T('5 · cada serie con su nº de implementos: 1 × 12 kg, 2 × 12 kg, 2 × 16 kg', run(imp, `pscActiva(c,t);pscEditaSerie(c,t,1,'load','2 × 12 kg');pscEditaSerie(c,t,2,'load','2 × 16 kg');return t.ser.map(s=>s.load).join('|')`) == '12 kg|2 × 12 kg|2 × 16 kg');

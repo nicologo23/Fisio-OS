@@ -120,7 +120,19 @@ function pscPartes(it, o) {
   const extra = [!V.rpe && !pscVacio(f0.rpe) ? 'RPE ' + String(f0.rpe).trim() : '', !V.rir && !pscVacio(f0.rir) ? 'RIR ' + String(f0.rir).trim() : '', !pscVacio(it.tempo) ? 'Tempo ' + String(it.tempo).trim() : ''].filter(Boolean).join(' · ');
   return { main, head, carga: V.load ? '' : ct(f0), desc: V.rest ? '' : rs(f0), series, extra, note: pscVacio(it.note) ? '' : String(it.note).trim(), varia, mod };
 }
-const pscLinea = (it, o) => { const p = pscPartes(it, o); return [p.main, p.extra].filter(Boolean).join(' · ') + (p.varia ? (p.main || p.extra ? ' · ' : '') + 'series personalizadas' : ''); };   // una sola línea (tarjeta plegada)
+// Rango de carga de las series cuando difiere (solo para la línea plegada): «40–70 kg», «60–80 % RM», «2 × 12–16 kg»; con implementos distintos, el total «12–32 kg en total». Mezcla de unidades, textos o cargas iguales → '' (no se inventa nada)
+function pscRangoCarga(it) {
+  const S = pscSeries(it); if (S.length < 2) return '';
+  const P = S.map(s => pscCargaP(s.load)); if (!P.every(q => (q.t == 'kg' || q.t == 'rm' || q.t == 'pcp') && !isNaN(pscN(String(q.v).replace(/[.,]$/, ''))))) return '';
+  if (!P.every(q => q.t == P[0].t)) return '';
+  const mismoN = P.every(q => q.n == P[0].n), V = P.map(q => (P[0].t == 'kg' && !mismoN ? pscCargaTotal(q) : pscN(String(q.v).replace(/[.,]$/, '')))), mn = Math.min(...V), mx = Math.max(...V); if (mn == mx) return '';
+  const u = P[0].t == 'kg' ? ' kg' : P[0].t == 'rm' ? ' % RM' : ' % PC';
+  return (P[0].t == 'kg' && mismoN && P[0].n > 1 ? P[0].n + ' × ' : '') + pscF(mn) + '–' + pscF(mx) + u + (P[0].t == 'kg' && !mismoN ? ' en total' : '');
+}
+const pscLinea = (it, o) => {   // una sola línea (tarjeta plegada): con series personalizadas añade el rango de carga tras «N series»
+  const p = pscPartes(it, o), rg = p.varia && p.head ? pscRangoCarga(it) : '', main = rg ? p.head + ' · ' + rg + p.main.slice(p.head.length) : p.main;
+  return [main, p.extra].filter(Boolean).join(' · ') + (p.varia ? (main || p.extra ? ' · ' : '') + 'series personalizadas' : '');
+};
 const pscLineas = (it, o) => { const p = pscPartes(it, o); return [p.main].concat(p.series, p.extra ? [p.extra] : []).filter(Boolean); };   // líneas completas (sin la nota)
 const pscTexto = (it, o) => pscLineas(it, o).join('\n');
 // ¿Tiene datos avanzados? (RPE, RIR, tempo, nota, series personalizadas) — para identificarlos en el editor sin buscarlos
