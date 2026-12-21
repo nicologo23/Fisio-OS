@@ -20,12 +20,11 @@ const PR_N='(\\d+(?:[.,]\\d{1,2})?)',PR_CARGAS=[
  [new RegExp('^'+PR_N+'$'),'']];
 function prCarga(s){const raw=s==null?'':String(s),t=raw.toLowerCase().replace(/ /g,' ').replace(/\s+/g,' ').trim();
  if(!t)return{ok:false,raw};
- {const m=/^(\d+) ?× ?(\d+(?:[.,]\d+)?) ?kg$/.exec(t);if(m)return{ok:true,v:+m[1]*parseFloat(m[2].replace(',','.')),u:'kg',raw}}   // PR 4: «2 × 20 kg» = 2 implementos de 20 kg → carga externa TOTAL 40 kg (no se multiplica por series ni repeticiones)
  for(const[re,u]of PR_CARGAS){const m=re.exec(t);if(!m)continue;const v=parseFloat((m[1]!==undefined?m[1]:m[2]).replace(',','.'));
   if((u=='RPE'||u=='RIR')&&v>10)return{ok:false,raw};   // fuera de la escala 0–10: no es fiable
   return{ok:true,v,u,raw}}
- return{ok:false,raw}}
-const prTipoDe=u=>u=='RPE'?'rpe':u=='RIR'?'rir':u=='% RM'||u=='%'?'inten':'carga';
+ return pscCargaValor(raw)}   // lo que no es un formato histórico lo interpreta el módulo de prescripción (implementos, % PC; «PC» y goma = cualitativas)
+const prTipoDe=u=>u=='RPE'?'rpe':u=='RIR'?'rir':u=='% RM'||u=='%'||u=='% PC'?'inten':'carga';
 const prFn=v=>String(+(+v).toFixed(2)).replace('.',',');
 const prDia=ms=>{const d=new Date(ms);return d.getUTCDate()+' '+MS[d.getUTCMonth()]};
 const prFecha=ms=>{const d=new Date(ms);return d.getUTCDate()+' '+MS[d.getUTCMonth()]+' '+d.getUTCFullYear()};
@@ -54,14 +53,21 @@ function prVars(c,les,ori){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==l
  // Cargas escritas en rutinas y planes: datos generales del paciente (no van ligados a una lesión). Con una lesión elegida, solo las de su periodo.
  const per=sel?prPeriodo(sel):null,dentro=d=>!per||(d>=per[0]&&d<=per[1]),car={},exc=[];let o=0,ded=0;
  // PR 4: indicador principal = la carga MÁXIMA prescrita del ejercicio en cada sesión (analiza todas las series; unidades separadas). El punto lleva la dosis de las series con esa carga (det) para el detalle («70 kg × 6 rep»).
- const ad=(d,it,src,dd)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;
-  const S=pscSeries(it);if(!S.length)S.push({dosis:it[pscCf(it)],load:it.load});const G={},vistos=new Set();
+ // Una SESIÓN es una rutina asignada o un día de un plan semanal (no una fecha: dos rutinas el mismo día son dos sesiones). Un único punto por ejercicio, sesión y unidad: la carga máxima de TODAS sus apariciones (también en distintos bloques) y de todas sus series.
+ // Prepara el PR 5 (cronología): la clave de sesión ya identifica cada sesión; no se añade nada más.
+ const sg={},vsto=new Set();
+ const ad=(d,it,src,dd,ses)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;
+  const S=pscSeries(it);if(!S.length)S.push({dosis:it[pscCf(it)],load:it.load});const G={},md=pscMod(it);
   S.forEach(s=>{const raw=String(s.load==null?'':s.load).trim();if(!raw)return;const r=prCarga(raw);
-   if(!r.ok){if(!vistos.has(raw)){vistos.add(raw);exc.push({d,e:it.e,raw,src})}return}
+   if(!r.ok){const kx=ses+'|'+it.e+'|'+raw;if(!r.cual&&!vsto.has(kx)){vsto.add(kx);exc.push({d,e:it.e,raw,src})}return}
    const u=r.u||'sin',g=G[u];if(!g||r.v>g.v)G[u]={v:r.v,u:r.u,raw:r.raw,dos:[]};if(r.v===G[u].v)G[u].dos.push(s.dosis)});
-  Object.keys(G).forEach(u=>{const g=G[u],k=it.e+'|'+u,q=car[k]||(car[k]={e:it.e,u:g.u,p:[]});q.p.push({d,v:g.v,n:o++,raw:g.raw,det:pscDetDosis(it,g.dos),src,ded:!!dd})})};
- (c.plans||[]).forEach(p=>(p.items||[]).forEach(it=>ad(p.date,it,'Rutina «'+p.name+'»')));
- (c.weeks||[]).forEach(w=>{const ini=wkInicio(w);(w.days||[]).forEach((dy,i)=>(dy.items||[]).forEach(it=>ad(wkDia(w,i),it,'Plan «'+w.name+'» · '+(dy.day||D[i])+(dy.name?' ('+dy.name+')':''),ini.ded)))});
+  Object.keys(G).forEach(u=>{const g=G[u],k=it.e+'|'+u+'|'+ses,q=sg[k];
+   if(!q)sg[k]={e:it.e,u:g.u,d,v:g.v,raw:g.raw,dm:{[md]:g.dos.slice()},src,ded:!!dd,n:o++};
+   else if(g.v>q.v){q.v=g.v;q.raw=g.raw;q.dm={[md]:g.dos.slice()}}
+   else if(g.v===q.v)(q.dm[md]=q.dm[md]||[]).push(...g.dos)})};
+ (c.plans||[]).forEach(p=>(p.items||[]).forEach(it=>ad(p.date,it,'Rutina «'+p.name+'»',0,'p'+p.id)));
+ (c.weeks||[]).forEach(w=>{const ini=wkInicio(w);(w.days||[]).forEach((dy,i)=>(dy.items||[]).forEach(it=>ad(wkDia(w,i),it,'Plan «'+w.name+'» · '+(dy.day||D[i])+(dy.name?' ('+dy.name+')':''),ini.ded,'w'+w.id+'|'+i)))});
+ Object.values(sg).forEach(g=>{const k=g.e+'|'+(g.u||'sin'),q=car[k]||(car[k]={e:g.e,u:g.u,p:[]});q.p.push({d:g.d,v:g.v,n:g.n,raw:g.raw,det:Object.keys(g.dm).map(m=>pscDetDosis({mod:m},g.dm[m])).filter(Boolean).join(' y '),src:g.src,ded:g.ded})});
  // Los tests son resultados propios del paciente: se filtran por procedencia (general / vinculado a la lesión / sin vincular en su periodo), sin afirmar que los del periodo sean de su tratamiento
  // Tests guardados (Tests → Salto, Dinamometría y los que se añadan al registro TESTREG): procedencia = ori (por defecto: todos, o los vinculados + los del periodo si hay lesión de referencia)
  tsVariables(c,ori,les).forEach(z=>L.push({id:z.id,t:z.t,s:z.s,l:PR_T[z.t]+' · '+z.s,u:z.u,p:z.p,fix:null,sj:z.t=='salto'?1:0,dn:z.t=='dinamo'?1:0}));
@@ -162,6 +168,6 @@ function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',
 <div class="prgrp">${sl('prx',prg.xk,'Eje horizontal (X)',tX)}${prg.xk!='fecha'&&prg.xk!='dias'?sl('prxd',prg.xd,PR_D[prg.xk],de(prg.xk).map(z=>[z.id,prOpt(z)])):''}</div></div>
 ${svg?`${leg}${svg}<div id="prread" class="prread mut" aria-live="polite">Toca un punto o una barra para ver su valor.</div>${notas.map(n=>`<p class="mut prnote">${n}</p>`).join('')}<details class="prdet"><summary>Ver los datos del gráfico</summary>${prTabla(c,V,P)}</details>`:aviso+notas.map(n=>`<p class="mut prnote">${n}</p>`).join('')}${prExc(V,vy,vx)}</div>`}
 // Cargas que no se han podido interpretar: no se dibujan (ni se tocan en la rutina), pero se avisa de cuáles son
-function prExc(V,vy,vx){const x=V.exc||[];if(!x.length||!((vy&&vy.car)||(vx&&vx.car)))return'';return`<details class="prdet prexc"><summary>${x.length} carga${x.length>1?'s':''} sin interpretar (no se dibuja${x.length>1?'n':''})</summary><table class="prtb"><thead><tr><th>Fecha</th><th>Ejercicio</th><th>Texto escrito</th><th>Origen</th></tr></thead><tbody>${x.map(z=>{const e=byId(z.e);return`<tr><td>${esc(fmtD(z.d))}</td><td>${esc(e?e.n:'?')}</td><td>«${esc(z.raw)}»</td><td>${esc(z.src)}</td></tr>`}).join('')}</tbody></table><p class="mut prnote">Solo se dibuja un número solo o con su unidad (p. ej. «40 kg», «12,5 kg», «70 % RM», «RPE 8»). Expresiones como «2 × 15 kg», «20-30 kg» o «goma roja» se conservan tal cual, pero no se interpretan.</p></details>`}
+function prExc(V,vy,vx){const x=V.exc||[];if(!x.length||!((vy&&vy.car)||(vx&&vx.car)))return'';return`<details class="prdet prexc"><summary>${x.length} carga${x.length>1?'s':''} sin interpretar (no se dibuja${x.length>1?'n':''})</summary><table class="prtb"><thead><tr><th>Fecha</th><th>Ejercicio</th><th>Texto escrito</th><th>Origen</th></tr></thead><tbody>${x.map(z=>{const e=byId(z.e);return`<tr><td>${esc(fmtD(z.d))}</td><td>${esc(e?e.n:'?')}</td><td>«${esc(z.raw)}»</td><td>${esc(z.src)}</td></tr>`}).join('')}</tbody></table><p class="mut prnote">Solo se dibuja un número solo o con su unidad (p. ej. «40 kg», «12,5 kg», «2 × 20 kg», «70 % RM», «50 % PC», «RPE 8»). Expresiones como «20-30 kg» o un texto libre se conservan tal cual, pero no se interpretan. El peso corporal y las gomas no tienen valor numérico y no se dibujan.</p></details>`}
 const paProgreso=c=>`<div id="prg">${prCuerpo(c)}</div>`;
 function prPintar(){const c=cc(),b=$('#prg');if(c&&b)b.innerHTML=prCuerpo(c)}

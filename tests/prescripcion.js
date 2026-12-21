@@ -177,7 +177,7 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('el punto lleva las repeticiones asociadas a la carga máxima («6 rep»; «5 y 8 rep» si dos series comparten el máximo)', K0.p.find(q => q.v == 70).det == '6 rep' && K0.p.find(q => q.v == 44).det == '5 y 8 rep');
   T('«2 × 22 kg» cuenta como 44 kg de carga externa total (no se multiplica por series ni repeticiones)', K0.p.some(q => q.v == 44));
   T('% RM y kg del mismo ejercicio son series distintas y nunca se comparan', !!por('c:' + ids[2] + '|% RM') && !!por('c:' + ids[2] + '|kg') && por('c:' + ids[2] + '|kg').p[0].v == 50);
-  T('goma elástica: no tiene valor numérico y se avisa como carga no interpretada, sin dibujarse', ev(`prVars(st.clients[0],'').exc`).some(x => x.raw == 'Goma roja') && V.every(z => z.p.every(q => q.v > 0)));
+  T('goma elástica: no tiene valor numérico, no se dibuja y tampoco se avisa como error (es una carga cualitativa elegida a propósito)', !ev(`prVars(st.clients[0],'').exc`).some(x => x.raw == 'Goma roja') && V.every(z => z.p.every(q => q.v > 0)));
   T('sesiones independientes: cada plan es su propio punto', K0.p.length == 2 && K0.p[0].d != K0.p[1].d);
   const tip = ev(`(()=>{const c=st.clients[0],V=prVars(c,''),vy=V.find(z=>z.id=='c:${ids[0]}|kg'),P=prPuntos(V,c,'fecha',vy);return JSON.stringify(P.pts.map(q=>prTip(c,V,q,vy,'fecha')))})()`);
   T('al tocar un punto se ve «70 kg × 6 rep»', /70 kg × 6 rep/.test(tip));

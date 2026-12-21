@@ -20,7 +20,8 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
              {id:'pp3',date:'${dia(20)}',name:'Una sola carga',note:'',items:[${JSON.stringify(it(ids[2], '60 kg'))}]}],
       weeks:[{id:'pw1',date:'2026-12-30',start:'2026-12-28',name:'Semana fin de año',note:'',days:${JSON.stringify(dias('Fuerza', { 0: [it(sq, '30 kg')], 2: [it(sq, '35 kg')], 4: [it(sq, '40 kg')] }))}},
              {id:'pw2',date:'2026-11-04',name:'Semana antigua',note:'',days:${JSON.stringify(dias('Antigua', { 0: [it(sq, '22 kg')] }))}},
-             {id:'pw3',date:'2027-01-04',start:'2027-01-04',name:'Dos veces el mismo día',note:'',days:${JSON.stringify(dias('Doble', { 0: [it(sq, '50 kg'), it(sq, '55 kg')] }))}}]},
+             {id:'pw3',date:'2027-01-04',start:'2027-01-04',name:'Dos veces el mismo día',note:'',days:${JSON.stringify(dias('Doble', { 0: [it(sq, '50 kg')] }))}},
+             {id:'pw4',date:'2027-01-04',start:'2027-01-04',name:'Dos veces el mismo día (otra sesión)',note:'',days:${JSON.stringify(dias('Doble B', { 0: [it(sq, '55 kg')] }))}}]},
      {id:'kv',name:'Sin datos',notes:'',plans:[],weeks:[],cases:[]});
     save();render()})()`);
   const antes = JSON.stringify(S().clients);
@@ -34,7 +35,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   T('tipos: dolor EVA, fuerza, ROM, carga, intensidad (% RM) y RPE', por(A, 'eva').t == 'eva' && por(A, FZ).t == 'fuerza' && por(A, RM).t == 'rom' && por(A, KG).t == 'carga' && por(A, 'c:' + sq + '|% RM').t == 'inten' && por(A, 'c:' + ids[2] + '|RPE').t == 'rpe');
   T('el mismo ejercicio con otra unidad es otra serie: kg y % RM del ejercicio 1 no se mezclan', por(A, KG).p.every(q => !/%/.test(q.raw)) && JSON.stringify(por(A, 'c:' + sq + '|% RM').p.map(q => q.v)) == '[70]');
   T('«12,5 kg» se lee como 12,5; «15-20 kg» (rango) y «goma roja» no se interpretan', JSON.stringify(por(A, 'c:' + ids[1] + '|kg').p.map(q => q.v)) == '[12.5]' && !por(A, 'c:' + ids[1] + '|sin'));
-  T('las cargas no interpretadas se avisan (con el texto original) y no se dibujan como 0', A.exc.length == 2 && A.exc.some(x => x.raw == '15-20 kg') && A.exc.some(x => x.raw == 'goma roja') && A.every(z => z.p.every(q => q.v > 0)));
+  T('las cargas no interpretadas se avisan (con el texto original) y no se dibujan como 0', A.exc.length == 1 && A.exc.some(x => x.raw == '15-20 kg') && !A.exc.some(x => x.raw == 'goma roja') && A.every(z => z.p.every(q => q.v > 0)));
   T('un número sin unidad es su propia serie «sin unidad» (nunca se le pone kg)', por(A, 'c:' + ids[2] + '|sin').p.length == 1 && por(A, 'c:' + ids[2] + '|sin').u == '' && por(A, 'c:' + ids[2] + '|sin').p[0].v == 6);
 
   // ---- Planes semanales: cada día genera sus registros ----
@@ -47,7 +48,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   const ant = k1.filter(q => /antigua/.test(q.src));
   T('el plan antiguo da un único registro (lunes 2 nov), marcado como deducido, y no se repite en semanas posteriores', ant.length == 1 && ant[0].d == '2026-11-02' && ant[0].ded === true);
   T('los registros salen en orden cronológico', k1.every((q, i) => !i || k1[i - 1].d <= q.d));
-  T('varios registros del mismo día se conservan (lunes 4 ene 2027: 50 y 55 kg)', JSON.stringify(k1.filter(q => q.d == '2027-01-04').map(q => q.v)) == '[50,55]');
+  T('varias SESIONES el mismo día se conservan (lunes 4 ene 2027: 50 y 55 kg, de dos planes independientes)', JSON.stringify(k1.filter(q => q.d == '2027-01-04').map(q => q.v)) == '[50,55]');
   T('los días de descanso del plan semanal no generan registros', k1.filter(q => /fin de año/.test(q.src)).length == 3);
   T('lesión actual: dos anotaciones el mismo día (dolor) se conservan', por(A, 'eva').p.filter(q => q.d == dia(20)).length == 2);
 
@@ -93,7 +94,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   clk('.prsvg .prh');
   T('tocar un punto de carga: muestra valor con unidad, «Carga registrada», origen y texto original', /Carga registrada/.test(d.getElementById('prread').textContent) && /RPE 7/.test(d.getElementById('prread').textContent) && /Rutina «Fase II»/.test(d.getElementById('prread').textContent) && /texto «RPE 7»/.test(d.getElementById('prread').textContent));
   T('la tabla muestra la unidad y el origen', /RPE 7/.test(d.querySelector('.prtb').textContent) && /Fase II/.test(d.querySelector('.prtb').textContent));
-  T('cargas sin interpretar: se listan aparte con su texto original', /2 cargas sin interpretar/.test(d.querySelector('.prexc summary').textContent) && /«goma roja»/.test(d.querySelector('.prexc').textContent) && /«15-20 kg»/.test(d.querySelector('.prexc').textContent));
+  T('cargas sin interpretar: se listan aparte con su texto original', /1 carga sin interpretar/.test(d.querySelector('.prexc summary').textContent) && !/goma roja/.test(d.querySelector('.prexc').textContent) && /«15-20 kg»/.test(d.querySelector('.prexc').textContent));
 
   // ---- Barras: varios registros el mismo día, uno junto a otro ----
   set('#pry', 'carga'); set('#pryd', KG);

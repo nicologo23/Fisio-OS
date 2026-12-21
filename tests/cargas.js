@@ -32,9 +32,9 @@ H.run(async ({ w, T, errs }) => {
   w.eval(`(()=>{const k=st.clients;k.push({id:'ku',name:'Prueba Cargas',notes:'',cases:[],weeks:[],plans:[{id:'pu1',date:'2026-11-01',name:'A',note:'',items:[${['40 kg', '50 kg', '70 % RM', 'RPE 8', '2 × 15 kg', '20-30 kg', 'goma roja'].map(l => `{e:${JSON.stringify(ex)},sets:3,reps:'8',hold:30,rest:90,load:${JSON.stringify(l)},note:''}`).join(',')}]}]});save();render()})()`);
   const V = JSON.parse(JSON.stringify(w.eval("(()=>{const L=prVars(cc_ku(),'');return{v:L.map(z=>({id:z.id,t:z.t,u:z.u,p:z.p.map(q=>q.v)})),exc:L.exc.map(x=>x.raw)}})()".replace('cc_ku()', "st.clients.find(c=>c.id=='ku')"))));
   const ser = id => (V.v.find(z => z.id == id) || { p: null }).p;
-  T('un mismo ejercicio da series separadas por unidad: kg [40,50,30 (2 × 15)], % RM [70], RPE [8]', JSON.stringify(ser('c:' + ex + '|kg')) == '[40,50,30]' && JSON.stringify(ser('c:' + ex + '|% RM')) == '[70]' && JSON.stringify(ser('c:' + ex + '|RPE')) == '[8]' && V.v.length == 3);
+  T('un mismo ejercicio en una sesión da un solo punto por unidad (PR 4): kg [50] (la máxima de 40, 50 y 2 × 15 = 30), % RM [70], RPE [8]', JSON.stringify(ser('c:' + ex + '|kg')) == '[50]' && JSON.stringify(ser('c:' + ex + '|% RM')) == '[70]' && JSON.stringify(ser('c:' + ex + '|RPE')) == '[8]' && V.v.length == 3);
   T('tipos de cada serie: carga, intensidad y RPE', V.v.find(z => z.u == 'kg').t == 'carga' && V.v.find(z => z.u == '% RM').t == 'inten' && V.v.find(z => z.u == 'RPE').t == 'rpe');
-  T('lo no interpretable queda fuera de las series (sin ceros) pero se lista con su texto original', V.exc.length == 2 && ['20-30 kg', 'goma roja'].every(x => V.exc.includes(x)) && V.v.every(z => z.p.every(v => v > 0)));
+  T('lo no interpretable (salvo goma y peso corporal, cualitativas) queda fuera de las series (sin ceros) pero se lista con su texto original', V.exc.length == 1 && ['20-30 kg'].every(x => V.exc.includes(x)) && !V.exc.includes('goma roja') && V.v.every(z => z.p.every(v => v > 0)));
   T('y las rutinas no se tocan: los textos originales siguen en el plan', JSON.stringify(w.eval("st.clients.find(c=>c.id=='ku').plans[0].items.map(i=>i.load)")) == JSON.stringify(['40 kg', '50 kg', '70 % RM', 'RPE 8', '2 × 15 kg', '20-30 kg', 'goma roja']));
   T('sin errores', errs.length == 0);
 });

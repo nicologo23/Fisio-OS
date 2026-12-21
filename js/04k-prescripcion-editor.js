@@ -14,7 +14,7 @@ const pscHset = (it, o) => pscHint.set(it, Object.assign({}, pscH(it), o));
 function pscUDose(it) { const mod = pscMod(it), p = pscDosisP(it[PSC_CAMPO[mod]], mod); return mod == 'rep' ? 'rep' : p.ok ? p.u : (pscH(it).du && PSC_UD[mod].includes(pscH(it).du) ? pscH(it).du : PSC_UD[mod][0]); }
 function pscCT(it) { const p = pscCargaP(it.load); return p.t || pscH(it).ct || 'kg'; }
 function pscNImpl(it) { const p = pscCargaP(it.load); return p.t == 'kg' && !pscVacio(p.v) ? p.n : (pscH(it).n || 1); }
-const pscDoseVal = (v, mod) => { const p = pscDosisP(v, mod); return mod == 'rep' || !p.ok ? String(v == null ? '' : v) : pscF(p.n); };
+const pscDoseVal = (v, mod, u) => pscDosisNum(v, mod, u || (mod == 'rep' ? 'rep' : PSC_UD[mod][0]));   // el número se muestra en la unidad del botón (una serie guardada en otra unidad se convierte, sin perder el valor)
 const pscCargaVal = (txt, ct) => { const p = pscCargaP(txt); return ct == 'kg' || ct == 'rm' || ct == 'pcp' ? (p.t == ct ? p.v : '') : ct == 'goma' || ct == 'txt' ? (p.t == ct ? p.c : '') : ''; };
 // Texto de carga a partir de lo escrito en el cuadro y el tipo / nº de implementos actuales
 function pscCargaDe(ct, valor, n) { return pscCargaTxt({ t: ct, n: ct == 'kg' ? n : 1, v: ct == 'kg' || ct == 'rm' || ct == 'pcp' ? pscSolo(valor) : '', c: ct == 'goma' || ct == 'txt' ? String(valor) : '' }); }
@@ -42,11 +42,14 @@ function pscCeldaCarga(txt, ct, at, ph) {
   const num = ct == 'kg' || ct == 'rm' || ct == 'pcp';
   return `<input ${num ? 'inputmode="decimal"' : ct == 'goma' ? 'list="psc-gomas"' : ''} ${at} value="${esc(pscCargaVal(txt, ct))}" placeholder="${esc(ph || (ct == 'goma' ? 'roja' : ct == 'txt' ? 'Chaleco…' : ''))}" autocomplete="off">`;
 }
+// Nº de implementos de una serie (con carga en kg lo da su texto; si aún no tiene valor, el que se eligió en pantalla para esa serie)
+const pscNSerie = (it, k) => { const p = pscCargaP((it.ser[k] || {}).load); return p.t == 'kg' && !pscVacio(p.v) ? p.n : ((pscH(it).ns || {})[k] || 1); };
+const pscImplChipS = (it, k, i, M) => { const n = pscNSerie(it, k); return `<button type="button" class="psc-n psc-ns${n > 1 ? ' on' : ''}" data-a="pscn" data-k="${k}" ${pscA(i, M)} title="Número de implementos de la serie ${k + 1}. Toca para cambiarlo." aria-label="Serie ${k + 1}: ${n} implemento${n > 1 ? 's' : ''}">×${n}</button>`; };
 const pscImplChip = (it, i, M) => { const n = pscNImpl(it); return `<button type="button" class="psc-n${n > 1 ? ' on' : ''}" data-a="pscn" ${pscA(i, M)} title="Número de implementos (mancuernas, kettlebells…). Toca para cambiarlo." aria-label="Número de implementos: ${n}">× ${n}</button>`; };
 
 function pscDosisHTML(c, it, i, M) {
   const mod = pscMod(it), f = PSC_CAMPO[mod], bk = blDe(c, it), per = blDefine(bk, f) && blEsP(it, f), gen = blDefine(bk, f) ? String(bk.def[f]) : '';
-  return `<div class="blf psc-f${per ? ' per' : ''}" data-campo="${f}"><label>${PSC_MODOS[mod]}<span class="psc-iw"><input ${mod == 'rep' ? '' : 'inputmode="decimal" '}data-psc="dose" ${pscA(i, M)} value="${esc(pscDoseVal(it[f], mod))}" autocomplete="off">${pscChip('dose', pscUNom[pscUDose(it)], 'Cambiar la unidad (repeticiones, tiempo o distancia)', i, M)}</span></label>`
+  return `<div class="blf psc-f${per ? ' per' : ''}" data-campo="${f}"><label>${PSC_MODOS[mod]}<span class="psc-iw"><input ${mod == 'rep' ? '' : 'inputmode="decimal" '}data-psc="dose" ${pscA(i, M)} value="${esc(pscDoseVal(it[f], mod, pscUDose(it)))}" autocomplete="off">${pscChip('dose', pscUNom[pscUDose(it)], 'Cambiar la unidad (repeticiones, tiempo o distancia)', i, M)}</span></label>`
     + `<button type="button" class="blrst" data-a="blrst" data-i="${i}" data-campo="${f}" data-m="${M ? 1 : 0}" title="Valor propio de este ejercicio. Volver al del bloque${gen ? ' (' + esc(gen) + ')' : ''}" aria-label="Volver al valor del bloque en ${PSC_MODOS[mod]}"${per ? '' : ' hidden'}>↺</button></div>`;
 }
 function pscCargaHTML(c, it, i, M) {
@@ -58,12 +61,12 @@ function pscCargaHTML(c, it, i, M) {
 // ---- Series personalizadas ----
 function pscSeriesHTML(c, it, i, M) {
   const mod = pscMod(it), cf = PSC_CAMPO[mod], ct = pscCT(it), S = it.ser, a = pscA(i, M), av = pscMasAbierto(it), lab = PSC_CT.find(x => x[0] == ct)[1];
-  const fila = (s, k) => `<div class="psc-sr" data-k="${k}"><b class="psc-sn">${k + 1}</b><input ${mod == 'rep' ? '' : 'inputmode="decimal" '}data-psc="sd" data-k="${k}" ${a} value="${esc(pscDoseVal(s[cf], mod))}" aria-label="Serie ${k + 1}: ${PSC_MODOS[mod].toLowerCase()}" autocomplete="off">`
-    + `<span class="psc-cl">${pscCeldaCarga(s.load, ct, `data-psc="sc" data-k="${k}" ${a} aria-label="Serie ${k + 1}: carga"`)}</span><input type="number" min="0" inputmode="numeric" data-psc="sr" data-k="${k}" ${a} value="${esc(s.rest == null ? '' : s.rest)}" aria-label="Serie ${k + 1}: descanso en segundos">`
+  const fila = (s, k) => `<div class="psc-sr" data-k="${k}"><b class="psc-sn">${k + 1}</b><input ${mod == 'rep' ? '' : 'inputmode="decimal" '}data-psc="sd" data-k="${k}" ${a} value="${esc(pscDoseVal(s[cf], mod, pscUDose(it)))}" aria-label="Serie ${k + 1}: ${PSC_MODOS[mod].toLowerCase()}" autocomplete="off">`
+    + `<span class="psc-cl">${pscCeldaCarga(s.load, ct, `data-psc="sc" data-k="${k}" ${a} aria-label="Serie ${k + 1}: carga"`)}${ct == 'kg' ? pscImplChipS(it, k, i, M) : ''}</span><input type="number" min="0" inputmode="numeric" data-psc="sr" data-k="${k}" ${a} value="${esc(s.rest == null ? '' : s.rest)}" aria-label="Serie ${k + 1}: descanso en segundos">`
     + `<button type="button" class="psc-mm" data-a="pscsx" data-k="${k}" ${a} aria-label="Acciones de la serie ${k + 1}" title="Duplicar, aplicar al resto o quitar">⋯</button></div>`
     + `<div class="psc-sx" data-sx="${k}" hidden><button type="button" data-a="pscsdup" data-k="${k}" ${a}>Duplicar</button><button type="button" data-a="pscsap" data-k="${k}" ${a}>Aplicar al resto</button><button type="button" data-a="pscsdel" data-k="${k}" ${a}>Quitar</button></div>`
     + (av ? `<div class="psc-ra"><label>RPE<input inputmode="decimal" data-psc="srpe" data-k="${k}" ${a} value="${esc(s.rpe == null ? '' : s.rpe)}"></label><label>RIR<input inputmode="decimal" data-psc="srir" data-k="${k}" ${a} value="${esc(s.rir == null ? '' : s.rir)}"></label></div>` : '');
-  return `<div class="psc-sers" data-noswipe><div class="psc-sh"><span>#</span><span>${pscChip('dose', pscUCorta[pscUDose(it)], 'Cambiar la unidad (repeticiones, tiempo o distancia)', i, M)}</span><span class="psc-hc">${pscChip('carga', lab, 'Cambiar la unidad de la carga', i, M, 'psc-uc')}${ct == 'kg' ? pscImplChip(it, i, M) : ''}</span><span>Desc. (s)</span><span></span></div>`
+  return `<div class="psc-sers" data-noswipe><div class="psc-sh"><span>#</span><span>${pscChip('dose', pscUCorta[pscUDose(it)], 'Cambiar la unidad (repeticiones, tiempo o distancia)', i, M)}</span><span class="psc-hc">${pscChip('carga', lab, 'Cambiar la unidad de la carga', i, M, 'psc-uc')}</span><span class="psc-hd">Desc. s</span><span></span></div>`
     + pscMenuDosis(it, i, M) + pscMenuCarga(it, i, M) + S.map(fila).join('')
     + `<button type="button" class="psc-add" data-a="pscsadd" ${a}>＋ Añadir serie</button></div>`;
 }
@@ -98,7 +101,7 @@ function pscInput(t, tipo) {
   const ser = Array.isArray(it.ser) && it.ser.length, k = +t.dataset.k, cf = pscCf(it), v = t.value;
   const es = (f, x) => (ser && k >= 0 && t.dataset.k != null ? pscEditaSerie(c, it, k, f, x) : blEdita(c, it, f, x));   // con series personalizadas se escribe en la serie pulsada
   if (d == 'dose' || d == 'sd') { const x = pscDoseDe(it, v); if (x === undefined) return true; es(cf, x); }
-  else if (d == 'cv' || d == 'sc') { const ref = ser && d == 'sc' ? (it.ser[k] || {}).load : it.load, p = pscCargaP(ref), ct = pscCT(it); es('load', pscCargaDe(ct, v, p.t == 'kg' ? p.n : pscNImpl(it))); }
+  else if (d == 'cv' || d == 'sc') { const ct = pscCT(it), sr = ser && d == 'sc'; es('load', pscCargaDe(ct, v, sr ? pscNSerie(it, k) : pscNImpl(it))); }
   else if (d == 'sr') es('rest', v);
   else if (d == 'rpe' || d == 'rir' || d == 'srpe' || d == 'srir') {
     let x = pscSolo(v); if (x !== '' && pscN(x.replace(/[.,]$/, '')) > 10) x = '10';
@@ -115,6 +118,12 @@ function pscRefAv(it, t) {
 // Cambio en la nota (campo data-f / data-ef «note» del gestor central): refresca el texto del botón
 function pscNotaIn(M, t) { const c = blCont(M), it = c && c.items[+t.dataset.i]; if (it) pscRefAv(it, t); }
 
+// Aplica una transformación a un campo de TODAS las series (las que lo tienen) y mantiene la herencia del bloque
+function pscMapSeries(c, it, f, fn) {
+  it.ser.forEach(s => { if (f in s) s[f] = fn(s[f]); }); pscSync(it);
+  const bk = blDe(c, it); if (BL_CAMPOS.includes(f) && blDefine(bk, f) && blCompat(it, f)) blPon(it, f, !it.ser.every(x => blIgual(x[f], bk.def[f])));
+}
+
 // ---- Acciones ----
 function pscAccion(a, b) {
   const M = b.dataset.m == '1', c = blCont(M), i = +b.dataset.i, k = +b.dataset.k, it = c && c.items[i]; if (!c || !it) return false;
@@ -129,23 +138,25 @@ function pscAccion(a, b) {
     if (b.dataset.k == 'dose') {
       const nm = v == 'rep' ? 'rep' : v == 's' || v == 'min' ? 't' : 'd';
       if (nm != mod) pscCambiaMod(c, it, nm);
-      const cf2 = pscCf(it), p = pscDosisP(it[cf2], nm);
+      const cf2 = pscCf(it);
       pscHset(it, { du: v });
-      const conv = x => { const q = pscDosisP(x, nm); return nm == 'rep' || !q.ok ? x : pscDosisS(q.n, v); };
-      if (nm != 'rep') { if (p.ok) blEdita(c, it, cf2, conv(it[cf2])); if (ser) it.ser.forEach(s => { if (cf2 in s) s[cf2] = conv(s[cf2]); }); }
+      // cambiar de unidad CONVIERTE la magnitud (30 s → 0,5 min; 2 min → 120 s; 500 m → 0,5 km): cada serie conserva su valor, sin pérdidas
+      if (nm != 'rep') { if (ser) pscMapSeries(c, it, cf2, x => pscDosisConv(x, nm, v)); else if (pscDosisP(it[cf2], nm).ok) blEdita(c, it, cf2, pscDosisConv(it[cf2], nm, v)); }
     } else {
-      const n = pscNImpl(it); pscHset(it, { ct: v });
-      const cv = x => pscConvierte(x, v, n);
-      if (ser) { it.ser.forEach(s => { s.load = cv(s.load); }); pscSync(it); const bk = blDe(c, it); if (blDefine(bk, 'load')) blPon(it, 'load', !it.ser.every(x => blIgual(x.load, bk.def.load))); }
-      else blEdita(c, it, 'load', cv(it.load));
+      pscHset(it, { ct: v });
+      // cada serie conserva su propio nº de implementos al cambiar de tipo de carga
+      const cv = (x, n) => pscConvierte(x, v, pscCargaP(x).t == 'kg' ? pscCargaP(x).n : n);
+      if (ser) { it.ser.forEach((s, j) => { s.load = cv(s.load, pscNSerie(it, j)); }); pscMapSeries(c, it, 'load', x => x); }
+      else blEdita(c, it, 'load', cv(it.load, pscNImpl(it)));
     }
     fin(); return true;
   }
-  if (a == 'pscn') {   // número de implementos: 1 → 2 → 3 → 4 → 1
-    const n = pscNImpl(it) % 4 + 1; pscHset(it, { n });
-    const cv = x => { const p = pscCargaP(x); return p.t == 'kg' ? pscCargaTxt(Object.assign(p, { n })) : x; };
-    if (ser) { it.ser.forEach(s => { s.load = cv(s.load); }); pscSync(it); const bk = blDe(c, it); if (blDefine(bk, 'load')) blPon(it, 'load', !it.ser.every(x => blIgual(x.load, bk.def.load))); }
-    else blEdita(c, it, 'load', cv(it.load));
+  if (a == 'pscn') {   // número de implementos: 1 → 2 → 3 → 4 → 1 (con series personalizadas, solo el de la serie pulsada)
+    const cv = (x, n) => { const p = pscCargaP(x); return p.t == 'kg' ? pscCargaTxt(Object.assign(p, { n })) : x; };
+    if (ser && b.dataset.k != null && b.dataset.k !== '') {
+      const n = pscNSerie(it, k) % 4 + 1, ns = Object.assign({}, pscH(it).ns); ns[k] = n; pscHset(it, { ns });
+      pscEditaSerie(c, it, k, 'load', cv(it.ser[k].load || '', n));
+    } else { const n = pscNImpl(it) % 4 + 1; pscHset(it, { n }); blEdita(c, it, 'load', cv(it.load, n)); }
     fin(); return true;
   }
   if (a == 'psctp') { it.tempo = b.dataset.v; fin(); return true; }
@@ -158,6 +169,7 @@ function pscAccion(a, b) {
   }
   if (!ser) return false;
   if (a == 'pscsx') { const ca = b.closest('.bli-b'), x = ca && ca.querySelector(`.psc-sx[data-sx="${k}"]`); if (x) { const ab = x.hidden; ca.querySelectorAll('.psc-sx').forEach(y => { y.hidden = true; }); x.hidden = !ab; } return true; }
+  if (['pscsadd', 'pscsdup', 'pscsdel', 'pscsap'].includes(a)) pscHset(it, { ns: {} });   // las pistas por serie (solo en pantalla) ya no valdrían
   if (a == 'pscsadd') { pscAnade(it); fin(); return true; }
   if (a == 'pscsdup') { pscDuplica(it, k); fin(); return true; }
   if (a == 'pscsdel') { if (!pscQuita(it, k)) flash('Una serie como mínimo: usa «Volver a uniforme» para quitar la personalización'); else fin(); return true; }

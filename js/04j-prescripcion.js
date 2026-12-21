@@ -46,6 +46,16 @@ function pscDosisTxt(v, mod, largo) {
 // Valor normalizado de lo escrito en un campo de tiempo o distancia (acepta «2 min», «20m»…); null = no válido
 function pscDosisCanon(v, mod) { const p = pscDosisP(v, mod); return p.ok && p.n > 0 ? pscDosisS(p.n, p.u) : null; }
 
+// Cambio de unidad conservando la magnitud real (30 s → 0,5 min; 2 min → 120 s; 500 m → 0,5 km): no se pierde información. Hasta 3 decimales.
+const PSC_F = { s: 1, min: 60, m: 1, km: 1000 };
+function pscDosisConv(v, mod, u) {
+  const p = pscDosisP(v, mod); if (mod == 'rep' || !p.ok || p.u == u || !PSC_F[u]) return v;
+  const n = +(p.n * PSC_F[p.u] / PSC_F[u]).toFixed(3), t = String(n).replace('.', ',');
+  return u == 'min' || u == 'km' ? t + ' ' + u : t;
+}
+// Número escrito de una dosis expresado en la unidad `u` (lo que se ve en el cuadro; la unidad va en el botón)
+function pscDosisNum(v, mod, u) { const p = pscDosisP(v, mod); if (mod == 'rep' || !p.ok) return String(v == null ? '' : v); const x = pscDosisConv(v, mod, u); return pscDosisP(x, mod).ok ? String(pscDosisP(x, mod).n).replace('.', ',') : String(v); }
+
 // ---- Carga con unidad ----
 function pscCargaP(s) {
   const raw = String(s == null ? '' : s).trim(); if (raw === '') return { t: '', n: 1, v: '', c: '', raw };
@@ -69,6 +79,15 @@ function pscCargaTxt(p) {
 }
 const pscCargaVista = s => { const p = pscCargaP(s); return p.t == 'txt' ? p.raw : pscCargaTxt(p) || p.raw; };   // texto para mostrar («60kg» → «60 kg»; el dato guardado no cambia)
 const pscCargaTotal = p => (p && p.t == 'kg' && !isNaN(pscN(p.v)) ? p.n * pscN(p.v) : NaN);          // carga externa total: 2 × 20 kg = 40 kg (no se multiplica por series ni repeticiones)
+// Valor numérico de una carga para Progreso e Informes (formas que ofrece el editor; Progreso conserva además sus formatos históricos: lb, «%», RPE, RIR, número solo…).
+// kg con implementos → carga externa TOTAL («2 × 20 kg» = 40 kg); % PC → 50 (unidad «% PC», sin convertir a kg); «PC» y goma son cualitativas: no tienen valor numérico y no son un error (cual:true). Lo demás no se interpreta.
+function pscCargaValor(s) {
+  const raw = String(s == null ? '' : s).trim(), p = pscCargaP(raw), dec = /^\d+(?:[.,]\d{1,2})?$/;
+  if (p.t == 'kg' && /×/.test(raw.replace(/ /g, ' ')) && dec.test(p.v)) return { ok: true, v: pscCargaTotal(p), u: 'kg', raw };
+  if (p.t == 'pcp' && dec.test(p.v)) return { ok: true, v: pscN(p.v), u: '% PC', raw };
+  if (p.t == 'pc' || p.t == 'goma') return { ok: false, raw, cual: true };
+  return { ok: false, raw };
+}
 // Lo que se escribe en un cuadro de texto de carga (valores generales del bloque, edición conjunta): se normaliza lo reconocible («2x20kg» → «2 × 20 kg»; «20kg» → «20 kg») y el resto queda tal cual
 function pscCargaCanon(s) {
   const raw = String(s == null ? '' : s).trim(); if (!raw) return '';
@@ -120,9 +139,12 @@ function pscDetDosis(it, L) {
 
 // ---- Series personalizadas (operaciones sobre un ejercicio; `c` = contenedor, solo para la herencia del bloque) ----
 // Referencia: los campos del ejercicio copian los de la 1.ª serie y `sets` es el nº de series (así lo que no entiende series sigue mostrando algo razonable)
+// Los campos del ejercicio reflejan EXACTAMENTE la 1.ª serie vigente: si la serie no tiene valor en un campo, el ejercicio tampoco (no queda nada de una serie eliminada ni de una anterior).
+// Solo se tocan los campos de la modalidad activa, la carga, el descanso, RPE y RIR; la dosis de las otras modalidades se queda como está en cada serie (se recupera al volver a ellas). RIR 0 es un valor válido.
 function pscSync(it) {
   const s0 = (it.ser && it.ser[0]) || {}; it.sets = String(it.ser.length);
-  BL_SER.forEach(f => { if (f in s0) it[f] = s0[f]; else if (f == 'rpe' || f == 'rir') delete it[f]; });
+  [pscCf(it), 'load', 'rest'].forEach(f => { if (pscVacio(s0[f])) { if (f == 'dist') delete it.dist; else it[f] = ''; } else it[f] = s0[f]; });
+  ['rpe', 'rir'].forEach(f => { if (pscVacio(s0[f])) delete it[f]; else it[f] = s0[f]; });
 }
 function pscNormalizaSer(it) {   // al cargar / sincronizar: lista válida y sets == nº de series (no se descarta ninguna serie con datos)
   if (!('ser' in it)) return false;
@@ -167,8 +189,14 @@ function pscCambiaMod(c, it, mod) {
   const antes = pscCf(it); if (mod == pscModDef(it)) delete it.mod; else it.mod = mod;
   const nuevo = pscCf(it); if (nuevo === antes) return false;
   const bk = blDe(c, it);
+  if (Array.isArray(it.ser) && it.ser.length) {   // con series personalizadas: cada serie conserva SU valor de cada modalidad y se recupera al volver; solo se rellena la que nunca tuvo valor en la nueva
+    const ini = !pscVacio(it[nuevo]) ? it[nuevo] : blDefine(bk, nuevo) ? bk.def[nuevo] : '';
+    it.ser.forEach(s => { if (!(nuevo in s) && !pscVacio(ini)) s[nuevo] = ini; });
+    pscSync(it);
+    if (blDefine(bk, nuevo)) blPon(it, nuevo, !it.ser.every(x => blIgual(x[nuevo], bk.def[nuevo])));
+    return true;
+  }
   if (pscVacio(it[nuevo])) { if (blDefine(bk, nuevo)) { blEscribe(it, nuevo, bk.def[nuevo]); blPon(it, nuevo, false); } }
   else if (blDefine(bk, nuevo)) blPon(it, nuevo, !blIgual(it[nuevo], bk.def[nuevo]));
-  if (Array.isArray(it.ser)) it.ser.forEach(s => { if (!pscVacio(it[nuevo])) s[nuevo] = it[nuevo]; else delete s[nuevo]; });
   return true;
 }
