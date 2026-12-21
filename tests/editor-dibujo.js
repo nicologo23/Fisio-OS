@@ -198,11 +198,11 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('en una rutina vacía sigue habiendo un camino a la Biblioteca', (() => { w.eval("(()=>{const r=cur();r.items.length=0;save();render()})()"); return [...d.querySelectorAll('#app [data-a=bladd]')].length >= 1 && ra().length >= 1; })());
   const rid = ev('cur().id'), n1 = ev('cur().items.length');
   ra()[0].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  T('«Añadir ejercicio» abre la Biblioteca', ev('tab') == 'lib' && !!d.querySelector('#list'));
-  T('la Biblioteca recuerda a qué rutina se añade (también si está vacía)', /Rutina|rutina/.test(d.getElementById('curw').textContent) && !!d.querySelector('#curbar'));
-  clk(`#list [data-a=toR]`); T('«+ Rutina» añade el ejercicio a la rutina de la que se vino', ev(`cur().id`) == rid && ev('cur().items.length') == n1 + 1);
-  clk('#curbar [data-a=tab][data-k=rut]'); T('«Ver rutina» vuelve a la rutina con el ejercicio añadido', ev('tab') == 'rut' && ev('cur().items.length') == n1 + 1);
-
+  T('«Añadir ejercicio» abre el selector integrado (sin salir de la rutina)', ev('tab') == 'rut' && !!d.querySelector('#sxlist'));
+  T('el selector recuerda a qué rutina se añade (también si está vacía)', /Rutina|rutina/.test(d.querySelector('.sxdest').textContent));
+  d.querySelector('#sxlist .sxr').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  d.querySelector('[data-a=sxadd]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  T('al confirmar, el ejercicio se añade a la rutina de la que se vino', ev(`cur().id`) == rid && ev('cur().items.length') == n1 + 1 && !d.querySelector('#sxlist'));
 
   // ---- 14. Pelvis y posición en la escena ----
   const pe = (p, v) => ev(`(()=>{const q=dzEsc('${v || 'l'}',${JSON.stringify(p)});return q})()`);

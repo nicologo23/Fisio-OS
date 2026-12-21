@@ -34,12 +34,12 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   T('mover un ejercicio: el primero pasa a segundo', d.querySelector('.aed [data-ef=load][data-i="1"]').value == '45 kg' && d.querySelector('.aed [data-ef=load][data-i="0"]').value == '12,5 kg');
   clk('.aed [data-a=aerm][data-i="2"]');
   T('quitar un ejercicio', d.querySelectorAll('.aed .bli').length == 2);
-  clk('.aed [data-a=aeadd]'); T('«Añadir ejercicio» abre el buscador de la biblioteca', !!d.getElementById('aeq'));
-  set('#aeq', nom[3].slice(0, 5));
-  const res = [...d.querySelectorAll('#aeres .aepi')];
-  T('el buscador encuentra ejercicios de la biblioteca', res.length > 0 && res.some(b => b.dataset.id == ids[3]));
-  clk(`#aeres .aepi[data-id="${ids[3]}"]`);
-  T('añadir ejercicio de la biblioteca: queda al final con valores por defecto, y se cierra el buscador', d.querySelectorAll('.aed .bli').length == 3 && !d.getElementById('aeq') && d.querySelector('.aed [data-ef=sets][data-i="2"]').value == '3');
+  clk('.aed [data-a=aeadd]'); T('«Añadir ejercicio» abre el selector integrado de la biblioteca', !!d.getElementById('sxq') && !!d.querySelector('.sxov'));
+  set('#sxq', nom[3].slice(0, 5));
+  const res = [...d.querySelectorAll('#sxlist .sxr')];
+  T('el selector encuentra ejercicios de la biblioteca', res.length > 0 && res.some(b => b.dataset.id == ids[3]));
+  clk(`#sxlist .sxr[data-id="${ids[3]}"]`); clk('#sxadd');
+  T('añadir ejercicio de la biblioteca: queda al final con valores por defecto, y se cierra el selector', d.querySelectorAll('.aed .bli').length == 3 && !d.getElementById('sxq') && d.querySelector('.aed [data-ef=sets][data-i="2"]').value == '3');
   clk('.aed [data-a=aesub][data-i="0"]'); set('#aeq', nom[4].slice(0, 5)); clk(`#aeres .aepi[data-id="${ids[4]}"]`);
   T('sustituir un ejercicio: cambia el ejercicio y se conservan sus series, carga y notas', /1/.test(d.querySelector('.aed .bli .bli-t b').textContent) && d.querySelector('.aed .bli .bli-t b').textContent.includes(nom[4]) && d.querySelector('.aed [data-ef=load][data-i="0"]').value == '12,5 kg');
   T('hasta ahora el plan guardado sigue intacto (borrador)', J(P().plans[0]) == J(mk().plans[0]) && J(S().routines) == RT0);
@@ -79,7 +79,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   set('.aed [data-ef=load][data-i="0"]', '32,5 kg'); set('#aedn', 'Fuerza A');
   clk('.aedays [data-d="1"]');
   T('martes es descanso: sin ejercicios y con aviso', /Día de descanso/.test(d.querySelector('.aed').textContent) && d.getElementById('aedn').value == '');
-  clk('.aed [data-a=aeadd]'); set('#aeq', nom[3].slice(0, 5)); clk(`#aeres .aepi[data-id="${ids[3]}"]`);
+  clk('.aed [data-a=aeadd]'); set('#sxq', nom[3].slice(0, 5)); clk(`#sxlist .sxr[data-id="${ids[3]}"]`); clk('#sxadd');
   T('añadir un ejercicio a un día de descanso lo convierte en día de entrenamiento («Sesión»)', d.getElementById('aedn').value == 'Sesión' && d.querySelectorAll('.aed .bli').length == 1);
   clk('.aedays [data-d="2"]'); clk('[data-a=aerest]');
   T('«Marcar como descanso» vacía ese día (miércoles)', d.getElementById('aedn').value == '' && d.querySelectorAll('.aed .bli').length == 0);

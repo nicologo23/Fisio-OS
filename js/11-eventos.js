@@ -1,7 +1,7 @@
 // Pestañas, render() y manejo de eventos (click / input / change)
 const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m',fns:'s'};   // campos del formulario «Nueva lesión» → borrador
 const V={hoy,lib,rut,sem,cli,grp:infPantalla,dat};
-function render(){nav();$('#app').innerHTML=V[tab]();ftlRest();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
+function render(){sxValida();nav();$('#app').innerHTML=V[tab]();ftlRest();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
 if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';tstOn=null;pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
 if(a=='mas'){masOn=!masOn;nav();return}
@@ -12,6 +12,7 @@ else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}
 else if(a.slice(0,2)=='mq'&&mqAccion(a,b)){}
 else if(a.slice(0,2)=='bl'&&blAccion(a,b)){}
+else if(a.slice(0,2)=='sx'&&sxAccion(a,b)){}
 else if(a.slice(0,3)=='inf'&&infAccion(a,b)){}
 else if((a.slice(0,3)=='ppg'||a=='bdcon'||a=='bddes')&&ppgAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);
@@ -106,7 +107,9 @@ else if(a=='delc'){const c=cc();if(delArm!=c.id){delArm=c.id;flash('Pulsa otra v
 else if(a=='pdel'){cc().plans.splice(i,1);save();render()}
 else if(a=='pcopy'){const p=cc().plans[i],x=Object.assign({id:uid('r'),name:p.name+' (copia)'},blCopia(p));st.routines.push(x);st.active=x.id;save();flash('Copiada a Rutinas')}
 else if(a=='bulk'){const L=$('#bulk').value.split('\n').map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]);const m=(v,A,d)=>A.find(x=>x.toLowerCase()==(v||'').toLowerCase())||d;L.forEach((p,k)=>st.custom.push({id:uid('c'),n:p[0],g:m(p[1],G,'Otro'),f:m(p[2],FN,''),e:p[3]||'',a:(p[4]||'').split(',').map(t=>AM.findIndex((_,k)=>actName(k).toLowerCase()==t.trim().toLowerCase())).filter(i=>i>=0)}));save();render();flash(L.length+' ejercicios importados')}
-else if(a=='delex'){st.custom=st.custom.filter(e=>e.id!=b.dataset.id);save();list()}
+else if(a=='delex'){st.custom=st.custom.filter(e=>e.id!=b.dataset.id);favQuita(b.dataset.id);save();list()}   // también se quita de favoritos (no queda huérfano)
+else if(a=='fav'){favAccion(a,b)}
+else if(a=='favf'){ffav=!ffav;lim=60;render()}
 else if(a=='newr'){const x={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(x);st.active=x.id;save();render()}
 else if(a=='delr'){st.routines=st.routines.filter(x=>x.id!=r.id);st.active=null;save();render()}
 else if(a=='rm'){r.items.splice(i,1);save();render()}
@@ -115,7 +118,7 @@ else if(a=='dn'){if(blPaso(r,i,1)){save();render()}}
 else if(a=='exp'){if(!confirm(CONF_EXP))return;bkTouch();$('#bk').value=JSON.stringify(st);$('#bk').select();flash('Copia generada')}
 else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();save();flash('Importado')}catch(e){flash('JSON no válido')}}
 else if(a=='theme'){const h=document.documentElement;const dark=h.dataset.theme?h.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'}});
-document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(blInput(t,'input'))return;if(aeInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
+document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(sxInput(t))return;if(blInput(t,'input'))return;if(aeInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
 if(t.id=='ws'){wsStart=t.value;return}
 if(t.id=='q'){fq=t.value;lim=60;list()}
 else if(t.id=='psq'){psq=t.value;paPintar()}
@@ -137,7 +140,7 @@ else if(t.dataset.wn!==undefined){cw(cc())[+t.dataset.wn].note=t.value;save()}
 else if(t.dataset.pn!==undefined){cc().plans[+t.dataset.pn].note=t.value;save()}
 else if(t.id=='rn'){cur().name=t.value;save()}
 else if(t.dataset.f){blCampoIn(false,t)}});
-document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(blInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}
+document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(sxInput(t))return;if(blInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}
 if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;
