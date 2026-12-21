@@ -363,17 +363,18 @@ function pdfcIndApartados(R, det) {
 
   sec('ejercicio', s => {
     const B = [], cols = hay => hay ? [{ t: 'Ejercicio', w: 3.4 }, { t: 'Dosis', w: 3.2 }, { t: 'Nota', w: 2.4 }] : [{ t: 'Ejercicio', w: 3.8 }, { t: 'Dosis', w: 5.2 }];
-    const fila = (i, hay) => hay ? [i.ejercicio, i.dosis, i.nota] : [i.ejercicio, i.dosis];
+    const nom = i => (i.num ? i.num + '. ' : '') + i.ejercicio, fila = (i, hay) => hay ? [nom(i), i.dosis, i.nota] : [nom(i), i.dosis];
+    const filasDe = (L, hay) => L.flatMap(i => (i.cab ? [{ tit: i.cab }] : []).concat([fila(i, hay)]));   // con bloques, la cabecera de cada bloque va como fila de título
     s.rutinas.forEach(r => {
       B.push({ t: 'tit', titulo: r.nombre + (r.date ? '  ·  asignada el ' + pdfcF(r.date) : '') });
       if (r.nota) B.push({ t: 'texto', txt: r.nota, sz: 9.2, col: PDFI.col.pizarra });
-      const hay = r.items.some(i => i.nota); if (r.items.length) B.push({ t: 'tabla', cols: cols(hay), filas: r.items.map(i => fila(i, hay)) });
+      const hay = r.items.some(i => i.nota); if (r.items.length) B.push({ t: 'tabla', cols: cols(hay), filas: filasDe(r.items, hay) });
     });
     s.planes.forEach(w => {
       B.push({ t: 'tit', titulo: w.nombre + '  ·  semana del ' + pdfcF(w.inicio) + (w.inicioDeducido ? ' (deducida)' : '') });
       if (w.nota) B.push({ t: 'texto', txt: w.nota, sz: 9.2, col: PDFI.col.pizarra });
       const hay = w.dias.some(d => d.items.some(i => i.nota));
-      B.push({ t: 'tabla', cols: cols(hay), filas: w.dias.flatMap(d => [{ tit: d.dia + (d.nombre ? '  ·  ' + d.nombre : '') }].concat(d.items.map(i => fila(i, hay)))) });
+      B.push({ t: 'tabla', cols: cols(hay), filas: w.dias.flatMap(d => [{ tit: d.dia + (d.nombre ? '  ·  ' + d.nombre : '') }].concat(filasDe(d.items, hay))) });
     });
     const a = pdfcAp('ejercicio', 'Ejercicio terapéutico', 'Rutinas y planes prescritos', B, { clase: 'principal' });
     if (a) a.notas.push(pdfcNota('prescrito', '', 'Ejercicio prescrito (asignado). Fisio OS no registra lo realizado: no se supone cumplimiento.'));

@@ -142,6 +142,12 @@ function infiDosis(it) {
   return P.join(' · ');
 }
 const infiItem = it => { const e = byId(it.e); return { ejercicio: e ? e.n : 'Ejercicio no disponible', dosis: infiDosis(it), nota: String(it.note || '') }; };
+// Ejercicios de una rutina, plan o día. Con bloques (PR 1 de «Ejercicio»): cada ejercicio lleva su número (A1, A2…) y el primero de cada bloque, la cabecera del bloque (nombre, modo, rondas, valores generales, indicaciones); sin bloques es exactamente lo de siempre
+const infiItems = c => {
+  const its = (c && c.items) || [], con = blLista(c).length; if (!con) return its.map(infiItem);
+  const nums = blNums(c), cab = {}; blSecciones(c).forEach(s => { if (s.bk && s.items.length) cab[s.items[0].i] = blTitulo(s) + (s.resumen ? ' · ' + s.resumen : '') + (s.nota ? ' · ' + s.nota : ''); });
+  return its.map((it, i) => { const o = infiItem(it); o.num = nums[i]; if (cab[i]) o.cab = cab[i]; return o; });
+};
 
 // ---- Apartados ----
 const infiFmtV = (z, v) => prVal(z, v);
@@ -232,9 +238,9 @@ function infiSecEjercicio(x) {
   return {
     // PRESCRITO = lo que se asignó. Fisio-OS no registra el entrenamiento realizado: no se puede afirmar que se cumpliera.
     prescrito: true, realizado: null,
-    rutinas: P.map(p => ({ id: p.id, nombre: p.name || 'Rutina', date: p.date || '', nota: String(p.note || ''), items: (p.items || []).map(infiItem) })),
+    rutinas: P.map(p => ({ id: p.id, nombre: p.name || 'Rutina', date: p.date || '', nota: String(p.note || ''), items: infiItems(p) })),
     planes: W.map(w => ({ id: w.id, nombre: w.name || 'Plan semanal', date: w.date || '', inicio: wkInicio(w).iso, inicioDeducido: wkInicio(w).ded, nota: String(w.note || ''),
-      dias: (w.days || []).map((d, i) => ({ dia: (d && d.day) || D[i] || '', nombre: (d && d.name) || '', items: ((d && d.items) || []).map(infiItem) })).filter(d => d.items.length) }))
+      dias: (w.days || []).map((d, i) => ({ dia: (d && d.day) || D[i] || '', nombre: (d && d.name) || '', items: infiItems(d || {}) })).filter(d => d.items.length) }))
   };
 }
 

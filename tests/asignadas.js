@@ -25,7 +25,7 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
 
   // ---- Rutina asignada: editar ----
   clk(`#pp-pa1 ${ed('p')}`);
-  T('se abre el editor con nombre, fecha, notas, ejercicios y los botones Guardar y Cancelar', !!card('pp-pa1').classList.contains('aed') && d.getElementById('aen').value == 'Fase II' && d.getElementById('aef').value == '2026-11-10' && d.getElementById('aeo').value == 'nota' && d.querySelectorAll('.aed .card.item').length == 3 && !!d.querySelector('[data-a=aesave]') && !!d.querySelector('[data-a=aecancel]'));
+  T('se abre el editor con nombre, fecha, notas, ejercicios y los botones Guardar y Cancelar', !!card('pp-pa1').classList.contains('aed') && d.getElementById('aen').value == 'Fase II' && d.getElementById('aef').value == '2026-11-10' && d.getElementById('aeo').value == 'nota' && d.querySelectorAll('.aed .bli').length == 3 && !!d.querySelector('[data-a=aesave]') && !!d.querySelector('[data-a=aecancel]'));
   T('reutiliza el editor de ejercicio de las rutinas (series, reps, descanso, carga, notas)', ['sets', 'reps', 'rest', 'load', 'note'].every(f => d.querySelector(`.aed [data-ef=${f}][data-i="0"]`)));
   set('#aen', 'Fase II (ajustada)'); set('#aef', '2026-11-11'); set('#aeo', 'Hizo menos');
   set('.aed [data-ef=sets][data-i="0"]', '4'); set('.aed [data-ef=reps][data-i="0"]', '6'); set('.aed [data-ef=rest][data-i="0"]', '120'); set('.aed [data-ef=load][data-i="0"]', '45 kg'); set('.aed [data-ef=note][data-i="0"]', 'sin lastre');
@@ -33,15 +33,15 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   clk('.aed [data-a=aedn][data-i="0"]');
   T('mover un ejercicio: el primero pasa a segundo', d.querySelector('.aed [data-ef=load][data-i="1"]').value == '45 kg' && d.querySelector('.aed [data-ef=load][data-i="0"]').value == '12,5 kg');
   clk('.aed [data-a=aerm][data-i="2"]');
-  T('quitar un ejercicio', d.querySelectorAll('.aed .card.item').length == 2);
+  T('quitar un ejercicio', d.querySelectorAll('.aed .bli').length == 2);
   clk('.aed [data-a=aeadd]'); T('«Añadir ejercicio» abre el buscador de la biblioteca', !!d.getElementById('aeq'));
   set('#aeq', nom[3].slice(0, 5));
   const res = [...d.querySelectorAll('#aeres .aepi')];
   T('el buscador encuentra ejercicios de la biblioteca', res.length > 0 && res.some(b => b.dataset.id == ids[3]));
   clk(`#aeres .aepi[data-id="${ids[3]}"]`);
-  T('añadir ejercicio de la biblioteca: queda al final con valores por defecto, y se cierra el buscador', d.querySelectorAll('.aed .card.item').length == 3 && !d.getElementById('aeq') && d.querySelector('.aed [data-ef=sets][data-i="2"]').value == '3');
+  T('añadir ejercicio de la biblioteca: queda al final con valores por defecto, y se cierra el buscador', d.querySelectorAll('.aed .bli').length == 3 && !d.getElementById('aeq') && d.querySelector('.aed [data-ef=sets][data-i="2"]').value == '3');
   clk('.aed [data-a=aesub][data-i="0"]'); set('#aeq', nom[4].slice(0, 5)); clk(`#aeres .aepi[data-id="${ids[4]}"]`);
-  T('sustituir un ejercicio: cambia el ejercicio y se conservan sus series, carga y notas', /1\./.test(d.querySelector('.aed .card.item b').textContent) && d.querySelector('.aed .card.item b').textContent.includes(nom[4]) && d.querySelector('.aed [data-ef=load][data-i="0"]').value == '12,5 kg');
+  T('sustituir un ejercicio: cambia el ejercicio y se conservan sus series, carga y notas', /1/.test(d.querySelector('.aed .bli .bli-t b').textContent) && d.querySelector('.aed .bli .bli-t b').textContent.includes(nom[4]) && d.querySelector('.aed [data-ef=load][data-i="0"]').value == '12,5 kg');
   T('hasta ahora el plan guardado sigue intacto (borrador)', J(P().plans[0]) == J(mk().plans[0]) && J(S().routines) == RT0);
 
   // Cancelar con cambios: pide confirmación y no cambia nada
@@ -80,9 +80,9 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S, flush, ready, idb }) => {
   clk('.aedays [data-d="1"]');
   T('martes es descanso: sin ejercicios y con aviso', /Día de descanso/.test(d.querySelector('.aed').textContent) && d.getElementById('aedn').value == '');
   clk('.aed [data-a=aeadd]'); set('#aeq', nom[3].slice(0, 5)); clk(`#aeres .aepi[data-id="${ids[3]}"]`);
-  T('añadir un ejercicio a un día de descanso lo convierte en día de entrenamiento («Sesión»)', d.getElementById('aedn').value == 'Sesión' && d.querySelectorAll('.aed .card.item').length == 1);
+  T('añadir un ejercicio a un día de descanso lo convierte en día de entrenamiento («Sesión»)', d.getElementById('aedn').value == 'Sesión' && d.querySelectorAll('.aed .bli').length == 1);
   clk('.aedays [data-d="2"]'); clk('[data-a=aerest]');
-  T('«Marcar como descanso» vacía ese día (miércoles)', d.getElementById('aedn').value == '' && d.querySelectorAll('.aed .card.item').length == 0);
+  T('«Marcar como descanso» vacía ese día (miércoles)', d.getElementById('aedn').value == '' && d.querySelectorAll('.aed .bli').length == 0);
   clk('.aedays [data-d="4"]'); set('.aed [data-ef=load][data-i="0"]', '42 kg');
   set('#aef', '2026-11-09');
   T('cambiar la fecha de inicio actualiza las fechas de los días mostrados (viernes 13 nov)', /Viernes · 13 nov/.test(d.querySelector('.aed').textContent));

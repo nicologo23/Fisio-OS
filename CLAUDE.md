@@ -86,7 +86,9 @@ Orden de carga (scripts clásicos, sin módulos; comparten el ámbito global, as
 | `03-biblioteca.js` | Filtros, editor de ejercicio, `lib()`, `list()`, tarjeta `card` |
 | `03b-dibujo.js` | **Editor de dibujo propio** (lateral y frontal): `dz`, `dzAbre`, `dzJ`/`dzJF`, `pzIK`, objetos `pzo`. Ver `docs/biblioteca-y-dibujo.md` |
 | `04-planificacion.js` | Pacientes (`cli`), rutinas (`rut`, arrastrando el bloque o el asa para reordenar ejercicios), semana (`sem`), `addToR` |
-| `04b-edicion.js` | **Edición de rutinas y planes ya asignados**: `aed` (borrador), `aeHTML`, `aeAccion`, `aeInput`. Reutiliza `itemEd` (04) |
+| `04b-edicion.js` | **Edición de rutinas y planes ya asignados**: `aed` (borrador), `aeHTML`, `aeAccion`, `aeInput`. Reutiliza el editor de bloques (04d) |
+| `04c-bloques.js` | **Bloques de ejercicios** (lógica pura, sin HTML): `BL_CAMPOS`, `blEfectivo`, `blNums`, `blSecciones`, `blAnade/blMueve/blPaso`, `blFijaGeneral`, `blEdita`, `blCopia/blAsigna/blFirma` (TODA copia o asignación de ejercicios pasa por `blCopia`), `blNormaliza/blNormalizaTodo`. Ver `docs/ejercicio-diseno.md` |
+| `04d-bloques-editor.js` | **Editor compacto de bloques y ejercicios** (rutinas y lo asignado): `blEditorHTML`, `blLectura`, `blAccion` (acciones `bl…`), `blInput` (campos `data-bl`), destino de la Biblioteca (`blDest`) |
 | `05-fisioterapia.js` | Gestión de **una lesión** (`fdet(f,c)`), formulario «Nueva lesión», mapa corporal (`ZN`, `bodyChart`), severidad (`sev`), anotaciones, fijadas y cronología. Ver `docs/lesiones.md` |
 | `05b-progreso.js` | Pestaña **Progreso** (solo lee datos): `prCarga`, `prVars`, `prPuntos`, `prSVG`, `prTabla`. Ver `docs/progreso-y-asignadas.md` |
 | `05c-salto.js` | Test **Salto** (vídeo fotograma a fotograma): `paSalto`, `sj`, `sjRes`, `sjSesiones`, `sjAccion`. Ver `docs/tests-clinicos.md` |

@@ -193,9 +193,9 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   // ---- 13. Rutina: «Añadir ejercicio» lleva a la Biblioteca ----
   w.eval("(()=>{if(!st.routines.length)st.routines.push({id:uid('r'),name:'Rutina de prueba',items:[]});st.active=st.routines[0].id;save();render()})()");
   tab('rut');
-  const ra = () => [...d.querySelectorAll('#app [data-a=tab][data-k=lib]')].filter(b => /Añadir ejercicio/.test(b.textContent));
+  const ra = () => [...d.querySelectorAll('#app [data-a=bladd]')].filter(b => /Añadir ejercicio/.test(b.textContent));
   T('en una rutina con ejercicios hay «Añadir ejercicio» arriba y al final de la lista', (() => { w.eval("(()=>{const r=cur();if(!r.items.length)r.items.push({e:all()[0].id,sets:3,reps:10});save();render()})()"); return ra().length == 2; })());
-  T('en una rutina vacía sigue habiendo un camino a la Biblioteca', (() => { w.eval("(()=>{const r=cur();r.items.length=0;save();render()})()"); return [...d.querySelectorAll('#app [data-a=tab][data-k=lib]')].length >= 1 && ra().length >= 1; })());
+  T('en una rutina vacía sigue habiendo un camino a la Biblioteca', (() => { w.eval("(()=>{const r=cur();r.items.length=0;save();render()})()"); return [...d.querySelectorAll('#app [data-a=bladd]')].length >= 1 && ra().length >= 1; })());
   const rid = ev('cur().id'), n1 = ev('cur().items.length');
   ra()[0].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   T('«Añadir ejercicio» abre la Biblioteca', ev('tab') == 'lib' && !!d.querySelector('#list'));
