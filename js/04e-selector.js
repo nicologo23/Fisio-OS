@@ -91,9 +91,14 @@ function sxPintaLista() {
 function sxPintaSel() {
   if (!SX) return;
   document.querySelectorAll('.sxov .sxr').forEach(f => { const k = SX.sel.indexOf(f.dataset.id), on = k >= 0; f.classList.toggle('on', on); f.setAttribute('aria-checked', on); const ck = f.querySelector('.sxck'); if (ck) ck.textContent = on ? k + 1 : ''; });
-  const c = sxCont(), d = c ? sxDestino(c) : null, n = SX.sel.length, bt = document.getElementById('sxadd'), ct = document.getElementById('sxcnt');
-  if (bt) { bt.disabled = !n; bt.textContent = n ? `Añadir ${n} ejercicio${n == 1 ? '' : 's'}${d && d.corto ? ' · ' + d.corto : ''}` : 'Selecciona ejercicios'; }
-  if (ct) ct.textContent = n ? `${n} seleccionado${n == 1 ? '' : 's'}` : '';
+  const p = sxPie(), bt = document.getElementById('sxadd'), ct = document.getElementById('sxcnt');
+  if (bt) { bt.disabled = p.off; bt.textContent = p.bt; }
+  if (ct) ct.textContent = p.ct;
+}
+// Texto y estado del pie (contador y botón) a partir de SX.sel y del destino: un único sitio, usado al pintar la hoja y al actualizarla
+function sxPie() {
+  const c = sxCont(), d = c ? sxDestino(c) : null, n = SX.sel.length;
+  return { off: !n, bt: n ? `Añadir ${n} ejercicio${n == 1 ? '' : 's'}${d && d.corto ? ' · ' + d.corto : ''}` : 'Selecciona ejercicios', ct: n ? `${n} seleccionado${n == 1 ? '' : 's'}` : '' };
 }
 function sxChipsVista() {
   const nf = favLista().length;
@@ -112,14 +117,14 @@ function sxRefrescaFav() { if (!SX) return; const v = document.getElementById('s
 function sxPanel(m) {
   if (!SX || SX.m != (m ? 1 : 0)) return '';
   const c = sxCont(); if (!c) { SX = null; return ''; }   // el destino cambió (otra rutina, paciente, día o bloque): el selector se cierra solo y no añade nada
-  const d = sxDestino(c), r = sxListaHTML(), nf = sxNFiltros();
+  const d = sxDestino(c), r = sxListaHTML(), nf = sxNFiltros(), pie = sxPie();
   return `<div class="sxov" data-noswipe role="dialog" aria-modal="true" aria-label="Añadir ejercicios"><div class="sxp"><div class="sxtop">
 <div class="sxhd"><button type="button" class="sxcan" data-a="sxcancel">Cancelar</button><div class="sxdest"><small class="mut">Añadir a</small><b>${esc(d.t)}</b>${d.b ? `<span>${esc(d.b)}</span>` : ''}</div></div>
 <div class="sxsb"><div class="sf">${ic('search', 18)}<input id="sxq" type="search" placeholder="Buscar ejercicio" autocomplete="off" value="${esc(SX.q)}" aria-label="Buscar ejercicio"></div><button type="button" id="sxfb" class="fbtn${nf ? ' on' : ''}" data-a="sxpan" aria-expanded="${SX.pan}">${ic('sliders', 20)}<span>Filtros${nf ? ' (' + nf + ')' : ''}</span></button></div>
 <div id="sxvistas" class="sxv" role="tablist">${sxChipsVista()}</div>
 <div id="sxpan" class="card sxfp${SX.pan ? ' open' : ''}"><div class="row"><select id="sxg" aria-label="Grupo muscular"><option value="">Todos los grupos</option>${opts(G, SX.g)}</select><select id="sxf" aria-label="Función"><option value="">Todas las funciones</option>${opts(FN, SX.f)}</select></div><div id="sxchips">${sxChipsFiltro()}</div></div></div>
 <div class="sxbody"><div id="sxlist" class="sxlist">${r.h}</div><div id="sxmore" class="row sxmore">${r.mas}</div></div>
-<div class="sxfoot"><span id="sxcnt" class="mut"></span><button type="button" id="sxadd" class="pri" data-a="sxadd" disabled>Selecciona ejercicios</button></div></div></div>`;
+<div class="sxfoot"><span id="sxcnt" class="mut">${pie.ct}</span><button type="button" id="sxadd" class="pri" data-a="sxadd"${pie.off ? ' disabled' : ''}>${esc(pie.bt)}</button></div></div></div>`;
 }
 
 // ---- Campos (buscador y desplegables) ----

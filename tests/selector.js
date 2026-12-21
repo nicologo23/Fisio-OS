@@ -65,6 +65,14 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   set('#sxq', 'a'); set('#sxq', ''); clk('[data-a=sxv][data-v=fav]'); clk('[data-a=sxv][data-v=todos]'); set('#sxg', g0); set('#sxg', '');
   T('la selección se mantiene al cambiar de búsqueda, de filtro y de vista', J(Ls()) == J([ids[7], ids[8], ids[5]]) && /3 seleccionados/.test(d.getElementById('sxcnt').textContent));
 
+  // ---- Render completo con ejercicios seleccionados (ajuste PR 2) ----
+  const sel0 = J(Ls());
+  ev('render()');
+  T('tras un render completo del editor, la selección se conserva en SX.sel y en las filas marcadas', J(Ls()) == sel0 && !!d.querySelector('.sxov') && sel0 && d.querySelectorAll('#sxlist .sxr.on').length == 3);
+  T('tras un render completo, el contador sigue diciendo «3 seleccionados»', /3 seleccionados/.test(d.getElementById('sxcnt').textContent));
+  T('tras un render completo, el botón sigue habilitado, con el número y el destino', !d.getElementById('sxadd').disabled && /Añadir 3 ejercicios · Bloque A/.test(d.getElementById('sxadd').textContent));
+  T('tras un render completo, se puede seguir pulsando el botón de añadir (no se reinicia a «Selecciona ejercicios»)', !/Selecciona ejercicios/.test(d.getElementById('sxadd').textContent) && d.getElementById('sxadd').getAttribute('disabled') === null);
+
   // ---- Cancelar ----
   clk('[data-a=sxcancel]');
   T('cancelar cierra el selector y NO añade ni cambia nada', !d.querySelector('.sxov') && J(rut('rs1')) == rutina0 && ev('SX') === null);
