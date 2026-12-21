@@ -156,3 +156,7 @@ Estas decisiones condicionan el diseño técnico desde el PR 1 (que **no** imple
 - Arrastrar bloques y ejercicios de bloque: **sí**, en un PR aparte y consultando antes los gestos (`docs/gestos.md`). Mientras tanto, ↑ ↓ y «Mover a…».
 - Compatibilidad con versiones antiguas: sin importancia práctica (no hay bloques ni ejercicios antiguos en uso); se mantiene lo documentado en §5.
 - PDF de entrenamiento: en el PR 1 solo lleva cabeceras de bloque y numeración A1, A2. Su rediseño se hará más adelante, después de los PDF de Informes (PR 6).
+
+## 12. Correcciones del PR #69 (21/12/2026)
+- **Personalizado persistente:** si el valor general de un bloque pasa a coincidir con el de un ejercicio personalizado, el ejercicio **sigue personalizado** (`p`); solo vuelve a heredar con «restablecer» (↺) o «Aplicar los valores generales a todos». Ejemplo: bloque 3 series, ejercicio a 4, bloque a 4 y luego a 5 → el ejercicio conserva 4. (Escribir a mano en el ejercicio un valor igual al del bloque sí lo devuelve a heredar: es una acción explícita sobre ese ejercicio.)
+- **Rondas ≠ series por defecto:** en un circuito el valor general de «Series» se muestra como «N series por defecto»; las rondas son siempre las calculadas (`blRondas` = mayor nº de series de los ejercicios) y así salen en título, subtítulo, textos, lectura, PDF e Informes.

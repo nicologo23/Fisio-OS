@@ -55,7 +55,7 @@ function blPlanRondas(c, bk) {
 // Resumen de los parámetros generales (solo lo definido): «3 series · 10 reps · 30 s · 20 kg · descanso 60 s»
 function blResumenDef(bk) {
   const d = (bk && bk.def) || {}, P = [];
-  if (blDefine(bk, 'sets') && String(d.sets) !== '') P.push(d.sets + (bk.modo == 'cir' ? ' rondas' : ' series'));
+  if (blDefine(bk, 'sets') && String(d.sets) !== '') P.push(d.sets + (bk.modo == 'cir' ? ' series por defecto' : ' series'));   // en circuito NO es el nº de rondas: las rondas reales son el mayor nº de series de los ejercicios (blRondas) y se muestran aparte
   if (blDefine(bk, 'reps') && String(d.reps) !== '') P.push(d.reps + ' reps');
   if (blDefine(bk, 'hold') && String(d.hold) !== '') P.push(d.hold + ' s');
   if (blDefine(bk, 'load') && String(d.load).trim() !== '') P.push(String(d.load).trim());
@@ -169,7 +169,7 @@ function blFijaGeneral(c, bk, f, valor, aplicar) {
   }
   const antes = blDefine(bk, f); if (!bk.def) bk.def = {}; bk.def[f] = valor; let conserva = 0;
   miembros.forEach(it => {
-    if (blIgual(it[f], valor)) { blPon(it, f, false); return; }
+    if (blIgual(it[f], valor)) return;   // coincide: si estaba personalizado SIGUE personalizado (solo vuelve a heredar con «restablecer» o «aplicar a todos»); si heredaba, sigue heredando
     if (antes) { if (!blEsP(it, f)) it[f] = valor; else conserva++; }
     else if (aplicar) { it[f] = valor; blPon(it, f, false); }
     else { blPon(it, f, true); conserva++; }

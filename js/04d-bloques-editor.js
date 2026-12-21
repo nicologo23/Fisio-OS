@@ -8,7 +8,7 @@ const blCont = M => M ? (aed ? (aed.k == 'p' ? aed.draft : aed.draft.days[aed.d]
 const blResIt = it => rx(it) + (it.rest !== '' && it.rest != null ? ' · desc. ' + it.rest + ' s' : '');   // «3×6 · 80 kg · desc. 60 s»
 const blDestino = r => (blDest && r && blDest.r === r.id && blDest.b ? blPorId(r, blDest.b) : null);   // bloque elegido como destino de la Biblioteca (null = fuera de bloques)
 const blDestTxt = r => { const bk = blDestino(r); return bk ? ' · ' + (blLetraDe(r, bk)) + (bk.name ? ' · ' + bk.name : '') : ''; };
-const blSubTxt = (s, plegado) => [BL_MODOS[s.modo], s.modo == 'cir' && !/rondas/.test(s.resumen) ? s.rondas + (s.rondas == 1 ? ' ronda' : ' rondas') : '', s.resumen, plegado || !s.items.length ? s.items.length + (s.items.length == 1 ? ' ejercicio' : ' ejercicios') : ''].filter(Boolean).join(' · ');
+const blSubTxt = (s, plegado) => [BL_MODOS[s.modo], s.modo == 'cir' ? s.rondas + (s.rondas == 1 ? ' ronda' : ' rondas') : '', s.resumen, plegado || !s.items.length ? s.items.length + (s.items.length == 1 ? ' ejercicio' : ' ejercicios') : ''].filter(Boolean).join(' · ');
 const blRondasTxt = (c, bk) => blPlanRondas(c, bk).map((r, k) => 'Ronda ' + (k + 1) + ': ' + r.join(' · ')).join('  |  ');
 
 // ---- Ejercicio (tarjeta compacta; se despliega al pulsar) ----
@@ -38,7 +38,7 @@ function blAjustesHTML(c, bk, M) {
     + `<div class="lb">Modo de trabajo</div><div class="segc"><button type="button" class="${cir ? '' : 'on'}" data-a="blmodo" data-v="sec" data-b="${esc(bk.id)}" data-m="${m}">Secuencial</button><button type="button" class="${cir ? 'on' : ''}" data-a="blmodo" data-v="cir" data-b="${esc(bk.id)}" data-m="${m}">Circuito</button></div>`
     + `<p class="mut blay">${cir ? 'Una serie de cada ejercicio y se repite por rondas (las rondas son el mayor número de series de sus ejercicios).' : 'Se hacen todas las series de un ejercicio antes de pasar al siguiente.'}</p>`
     + `<div class="lb">Valores generales <span class="mut">(opcionales; los ejercicios los heredan y cada uno puede cambiar los suyos)</span></div>`
-    + `<div class="fld"><label>${cir ? 'Rondas / series' : 'Series'}<input type="number" min="1" ${at('sets')} value="${v('sets')}"></label><label>Reps<input ${at('reps')} value="${v('reps')}"></label><label>Segundos<input type="number" min="1" ${at('hold')} value="${v('hold')}"></label><label>Descanso (s)<input type="number" min="0" ${at('rest')} value="${v('rest')}"></label><label>Carga<input ${at('load')} value="${v('load')}" placeholder="kg, RPE…"></label>`
+    + `<div class="fld"><label>${cir ? 'Series por defecto' : 'Series'}<input type="number" min="1" ${at('sets')} value="${v('sets')}"></label><label>Reps<input ${at('reps')} value="${v('reps')}"></label><label>Segundos<input type="number" min="1" ${at('hold')} value="${v('hold')}"></label><label>Descanso (s)<input type="number" min="0" ${at('rest')} value="${v('rest')}"></label><label>Carga<input ${at('load')} value="${v('load')}" placeholder="kg, RPE…"></label>`
     + `<label class="blrr"${cir ? '' : ' hidden'}>Descanso entre rondas (s)<input type="number" min="0" data-bl="restR" data-b="${esc(bk.id)}" data-m="${m}" placeholder="—" value="${bk.restR != null ? esc(bk.restR) : ''}"></label></div>`
     + `<label class="lb">Indicaciones del bloque<input data-bl="nota" data-b="${esc(bk.id)}" data-m="${m}" maxlength="300" placeholder="Opcional" value="${esc(bk.nota || '')}"></label><div class="row"><button type="button" class="pri" data-a="bledit" data-b="${esc(bk.id)}" data-m="${m}">Listo</button></div></div>`;
 }

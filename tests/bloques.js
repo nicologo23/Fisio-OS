@@ -66,6 +66,23 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   run2b(`blFijaGeneral(r,r.blocks[0],'sets','',false);blFijaGeneral(r,r.blocks[0],'sets','4',true)`);
   T('primera definición «aplicar a todos»: todos pasan al valor general y lo heredan', run2b('return r.items.every(i=>i.sets=="4"&&!i.p)'));
 
+  // Regresión PR #69: un ejercicio personalizado que coincide con el valor general NO vuelve a heredar solo
+  const R2c = nueva(), r2c = R2c.id, run2c = c => ev(`(()=>{const r=st.routines.find(x=>x.id=='${r2c}');${c}})()`);
+  run2c(`const b=blNuevoBloque(r);blAnade(r,${J(ids[0])},b.id);blAnade(r,${J(ids[1])},b.id);blFijaGeneral(r,b,'sets','3',false);blEdita(r,r.items[0],'sets','4');blFijaGeneral(r,b,'sets','4',false)`);
+  T('bloque a 3, ejercicio personalizado a 4, bloque a 4: el ejercicio sigue personalizado', run2c('return r.items[0].p.includes("sets")&&r.items[0].sets=="4"&&r.items[1].sets=="4"&&!r.items[1].p'));
+  run2c(`blFijaGeneral(r,r.blocks[0],'sets','5',false)`);
+  T('…y al pasar el bloque a 5 conserva sus 4 series (y el que heredaba pasa a 5)', run2c('return r.items[0].sets=="4"&&r.items[0].p.includes("sets")&&r.items[1].sets=="5"'));
+  run2c(`blRestablece(r,r.items[0],'sets')`);
+  T('solo «restablecer» devuelve el ejercicio a la herencia', run2c('return r.items[0].sets=="5"&&!r.items[0].p'));
+  run2c(`blEdita(r,r.items[0],'sets','2');blFijaGeneral(r,r.blocks[0],'sets','2',false);blAplicaTodos(r,r.blocks[0])`);
+  T('«aplicar a todos» también devuelve los personalizados a la herencia', run2c('return r.items.every(i=>i.sets=="2"&&!i.p)'));
+  // Regresión PR #69: el resumen de un circuito distingue «series por defecto» de las rondas reales
+  run2c(`const b=r.blocks[0];b.modo='cir';b.def.sets='9';r.items[0].sets=3;r.items[1].sets=2;r.items[0].p=['sets'];r.items[1].p=['sets']`);
+  const sub = ev(`(()=>{const r=st.routines.find(x=>x.id=='${r2c}');const s=blSecciones(r).find(x=>x.bk);return {rondas:s.rondas,resumen:s.resumen,sub:blSubTxt(s,false),tit:blTitulo(s),lin:exLines(r),lec:blLectura(r)}})()`);
+  T('circuito con 9 series por defecto y ejercicios de 3 y 2 series: rondas reales = 3 (no 9) en título, subtítulo, texto y lectura', sub.rondas == 3 && /3 rondas/.test(sub.tit) && /3 rondas/.test(sub.sub) && !/9 rondas/.test(sub.tit + sub.sub + sub.lin + sub.lec) && /9 series por defecto/.test(sub.resumen) && /3 rondas/.test(sub.lin));
+  tab('rut'); ev(`st.active='${r2c}'`); tab('rut');
+  T('pantalla de Rutinas: el subtítulo del circuito muestra 3 rondas y no 9', /3 rondas/.test(d.querySelector('#app .blk-x small').textContent) && !/9 rondas/.test(d.querySelector('#app').textContent));
+
   // ---- 4) Mover entre bloques / fuera: la prescripción efectiva no cambia ----
   const R3 = nueva(), r3 = R3.id, run3 = c => ev(`(()=>{const r=st.routines.find(x=>x.id=='${r3}');${c}})()`);
   run3(`const a=blNuevoBloque(r),b=blNuevoBloque(r);blFijaGeneral(r,a,'sets','4',false);blFijaGeneral(r,b,'sets','2',false);blAnade(r,${J(ids[0])},a.id);blAnade(r,${J(ids[1])},a.id);r.items[1].reps='7'`);
