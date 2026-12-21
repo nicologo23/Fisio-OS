@@ -230,4 +230,47 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   ev(`st.routines.push({id:'rinc',name:'Incompleta',items:[{e:${J(ids[0])},b:'noexiste',p:['sets']},{e:${J(ids[1])}}],blocks:null});save();render()`);
   let ok13 = true; try { tab('rut'); ev(`st.active='rinc'`); tab('rut'); ev(`exLines(st.routines.find(x=>x.id=='rinc'))`); } catch (e) { ok13 = false; }
   T('bloque inexistente / blocks nulo: se muestra y se trata como «sin bloque» sin romper nada ni perder ejercicios', ok13 && ev(`st.routines.find(x=>x.id=='rinc').items.length`) == 2);
+
+  // ---- 14) Arrastrar dentro de un bloque (blReordena, 04c): solo cambia el orden DENTRO del grupo; los demás grupos y todos los valores quedan igual ----
+  // blReordena(c, i, a): i = posición del ejercicio en c.items; a = puesto de destino DENTRO de su grupo (0 = el primero).
+  const RD1 = nueva(), rd1 = RD1.id, runD1 = c => ev(`(()=>{const r=st.routines.find(x=>x.id=='${rd1}');${c}})()`);
+  runD1(`const E=${J(ids)},a=blNuevoBloque(r),b=blNuevoBloque(r);a.modo='cir';
+    const P=(e,bk,n,o)=>Object.assign(blAnade(r,e,bk),{note:n},o||{});
+    P(E[0],'','L0');P(E[1],'','L1',{load:'20 kg'});P(E[2],'','L2');
+    P(E[3],a.id,'A0',{sets:2});P(E[4],a.id,'A1',{sets:3,reps:'7'});P(E[5],a.id,'A2',{sets:3});
+    P(E[0],b.id,'B0');P(E[1],b.id,'B1',{rest:45})`);
+  const ORIG = 'L0,L1,L2,A0,A1,A2,B0,B1';
+  const ordD1 = () => runD1('return r.items.map(i=>i.note).join()'), fotoD1 = () => runD1('return JSON.stringify(r.items.map(i=>JSON.stringify(i)).sort())');
+  const fD1 = fotoD1();
+  T('arrastre: punto de partida (ejercicios sin bloque, bloque A en circuito y bloque B)', ordD1() == ORIG && runD1('return blOrdenOk(r)'));
+  T('arrastre: llevar el primero de un bloque al último puesto de ESE bloque (los demás grupos no se mueven)', runD1('return blReordena(r,3,2)') === true && ordD1() == 'L0,L1,L2,A1,A2,A0,B0,B1');
+  T('arrastre: y devolverlo al primer puesto de su bloque', runD1('return blReordena(r,5,0)') === true && ordD1() == ORIG);
+  T('arrastre: mover uno sin bloque solo reordena los ejercicios sin bloque', runD1('return blReordena(r,0,2)') === true && ordD1() == 'L1,L2,L0,A0,A1,A2,B0,B1');
+  T('arrastre: el segundo bloque, igual (B1 al primer puesto)', runD1('return blReordena(r,7,0)') === true && ordD1() == 'L1,L2,L0,A0,A1,A2,B1,B0');
+  T('arrastre: un puesto intermedio (A2 al puesto central de su bloque)', runD1('return blReordena(r,5,1)') === true && ordD1() == 'L1,L2,L0,A0,A2,A1,B1,B0');
+  T('arrastre: el orden canónico se conserva siempre (sin bloque primero, cada bloque seguido y en su orden)', runD1('return blOrdenOk(r)'));
+  T('arrastre: solo se recolocan los MISMOS objetos: ningún valor, bloque ni personalización cambia (ni se pierde ni se duplica nada)', fotoD1() == fD1 && runD1('return r.items.length') == 8);
+  T('arrastre: el ejercicio movido es el mismo objeto (no una copia)', runD1('const m=r.items[4];blReordena(r,4,0);return r.items[3]===m&&r.items.filter(i=>i===m).length===1') && ordD1() == 'L1,L2,L0,A2,A0,A1,B1,B0');
+  runD1('blReordena(r,2,0);blReordena(r,3,2);blReordena(r,6,1)');
+  T('arrastre: con una cadena de movimientos se vuelve al orden original sin tocar nada más', ordD1() == ORIG && fotoD1() == fD1 && runD1('return blOrdenOk(r)'));
+  // Movimientos que NO deben hacer nada: devuelven false y el orden queda como estaba
+  const nada = (i, a) => runD1(`return blReordena(r,${J(i)},${J(a)})`) === false && ordD1() == ORIG;
+  T('arrastre: dejarlo en su sitio no hace nada', nada(4, 1) && nada(0, 0) && nada(7, 1));
+  T('arrastre: no se puede salir del grupo (un puesto que no existe en ese bloque no mueve nada)', nada(3, 3) && nada(3, -1) && nada(6, 2) && nada(0, 3));
+  T('arrastre: valores inválidos o un ejercicio que no existe no hacen nada', nada(99, 0) && nada(-1, 0) && nada(3, 1.5) && nada(3, NaN) && nada(3, '1') && nada(3, null) && runD1('return blReordena(r,3)') === false);
+  const RD3 = nueva(), rd3 = RD3.id, runD3 = c => ev(`(()=>{const r=st.routines.find(x=>x.id=='${rd3}');${c}})()`);
+  runD3(`const a=blNuevoBloque(r);blAnade(r,${J(ids[0])},a.id)`);
+  T('arrastre: un bloque con un solo ejercicio no tiene nada que reordenar', runD3('return blReordena(r,0,0)') === false && runD3('return r.items.length') == 1);
+  // Circuito: la numeración sigue la POSICIÓN y las rondas siguen el nuevo orden (cambia dónde se ve cada ejercicio, no lo que se prescribe)
+  const rondas = () => JSON.stringify(runD1('return blPlanRondas(r,r.blocks[0]).map(x=>x.join("·"))'));
+  T('arrastre en circuito: antes de mover, la última ronda la hacen A2 y A3 (A1 solo tiene 2 series)', rondas() == JSON.stringify(['A1·A2·A3', 'A1·A2·A3', 'A2·A3']));
+  runD1('blReordena(r,3,2)');
+  T('arrastre en circuito: con el de 2 series al final, la numeración sigue la posición y la última ronda pasa a A1 y A2 (siguen siendo 3 rondas)', runD1('return blNums(r).slice(3,6).join()') == 'A1,A2,A3' && rondas() == JSON.stringify(['A1·A2·A3', 'A1·A2·A3', 'A1·A2']) && runD1('return blRondas(r,r.blocks[0])') == 3);
+  runD1('blReordena(r,5,0)');
+  T('arrastre en circuito: devolverlo restablece las rondas', rondas() == JSON.stringify(['A1·A2·A3', 'A1·A2·A3', 'A2·A3']) && ordD1() == ORIG);
+  // Rutina sin bloques: igual que siempre
+  const RD2 = nueva(), rd2 = RD2.id, runD2 = c => ev(`(()=>{const r=st.routines.find(x=>x.id=='${rd2}');${c}})()`);
+  runD2(`[0,1,2,3].forEach(k=>Object.assign(blAnade(r,${J(ids)}[k],''),{note:'n'+k}))`);
+  T('arrastre sin bloques: reordena como siempre (el 4.º al primer puesto)', runD2('return blReordena(r,3,0)') === true && runD2('return r.items.map(i=>i.note).join()') == 'n3,n0,n1,n2');
+  T('arrastre sin bloques: no aparecen claves nuevas (sin bloques, sin b ni p)', !runD2('return "blocks" in r') && runD2('return r.items.every(i=>!("b" in i)&&!("p" in i))'));
 });

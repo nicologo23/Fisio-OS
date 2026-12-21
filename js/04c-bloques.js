@@ -148,6 +148,14 @@ function blPaso(c, i, d) {
   const k = g.idx.indexOf(i), j = g.idx[k + d]; if (j == null) return false;
   [c.items[i], c.items[j]] = [c.items[j], c.items[i]]; return true;
 }
+// Arrastrar: lleva el ejercicio de la posición i al puesto `a` (0 = el primero) DE SU PROPIO GRUPO (el bloque o los ejercicios sin bloque). Los demás grupos no se mueven y ningún valor cambia:
+// solo se recolocan los mismos objetos en los mismos huecos, así que el orden canónico (sin bloque primero, luego cada bloque seguido) se conserva sin normalizar.
+function blReordena(c, i, a) {
+  const g = blGrupos(c).find(x => x.idx.includes(i)); if (!g) return false;
+  const k = g.idx.indexOf(i); if (!Number.isInteger(a) || a < 0 || a >= g.idx.length || a === k) return false;
+  const L = g.idx.map(j => c.items[j]), [m] = L.splice(k, 1); L.splice(a, 0, m);
+  g.idx.forEach((j, n) => { c.items[j] = L[n]; }); return true;
+}
 function blNuevoBloque(c) {
   if (!Array.isArray(c.blocks)) c.blocks = [];
   const bk = { id: uid('b'), name: '', modo: 'sec', def: {} }; c.blocks.push(bk); return bk;

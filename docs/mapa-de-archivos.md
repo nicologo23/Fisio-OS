@@ -23,7 +23,7 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `04k-prescripcion-editor.js` | Editor de la prescripción (PR 4): dosis y carga con unidad, series, «Más opciones»; acciones `psc…` (`pscAccion`, `pscInput`, `pscCuerpoHTML`) |
 | `04i-resumen.js` | Resumen informativo (PR 3): `rsmCalcula`, `rsmHTML`, `rsmRefresca` |
 | `04e-selector.js` | Selector integrado (PR 2): `SX`, `sxAbre`, `sxPanel`, `sxAccion`, `sxInput`, `sxValida`, `exUsos(cid)` (recientes calculados) |
-| `04c-bloques.js` | Lógica de bloques (PR 1 de «Ejercicio»): ver `docs/ejercicio-diseno.md` §4. Funciones `bl…` puras; `blCopia` es el único camino para copiar ejercicios entre rutina / plan / día |
+| `04c-bloques.js` | Lógica de bloques (PR 1 de «Ejercicio»): ver `docs/ejercicio-diseno.md` §4. Funciones `bl…` puras; `blCopia` es el único camino para copiar ejercicios entre rutina / plan / día; `blReordena` (v-80) es el único camino para reordenar arrastrando dentro de un grupo |
 | `04d-bloques-editor.js` | Editor compacto de ejercicios y bloques: `blEditorHTML(c,M)` (M=0 rutinas, M=1 borrador de lo asignado), `blPieHTML`, `blLectura`, `blAccion`, `blInput`, `blCampoIn`, `blRefresca` |
 | `04b-edicion.js` | **Edición de rutinas y planes semanales ya asignados** (pestaña Ejercicio de la ficha): `aed` (borrador en memoria), `aeHTML` (editor), `aeAccion` (acciones `data-a="ae…"`), `aeInput`. Reutiliza `itemEd` (04) |
 | `05-fisioterapia.js` | Gestión de **una lesión** (`fdet(f,c)`, barra compacta «Volver a Clínica» + paciente · lesión; ya no hay pantalla ni lista propias, ver «Fisioterapia dentro de la ficha»), estado de navegación de la lesión (`ples, plv, pnlOn, fnlD, fdMap, fdId, pmedQ`, `pcolEf`, `fAbre`, `fdAbrir`), formulario «Nueva lesión» (`fnlHTML`), mapa corporal (`ZN`, `bodyChart`), severidad (`sev`), recaídas, resumen |
@@ -52,7 +52,7 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `08-aspecto.js` | `ui`, `applyUI`, iconos, **navegación** (`TABS`, `NAV_MAIN/NAV_TOOLS/NAV_MAS`, `nav()`, `estadoPintar()`, panel «Más» con `masOn`), ajustes de aspecto |
 | `09-hoy.js` | Pantalla Hoy |
 | `10-copias.js` | Copias de seguridad, aviso de 14 días, pantalla Datos |
-| `11-eventos.js` | `V`, `render()`, listeners `click/input/change` (acciones `data-a`) |
+| `11-eventos.js` | `V`, `render()`, listeners `click/input/change` (acciones `data-a`) y el arrastre de ejercicios (asa y mantener pulsado; filas hermanas del mismo grupo, con o sin bloque; la lógica de datos es `blReordena`) |
 | `11b-gestos.js` | **Gestos de deslizar con el dedo** (iPhone/iPad): `gsEsArrastre`, `gsOrigenOk`, `gsPuede`, `gsAccion`, `gsPrepara`/`gsVecinoDOM` (pantalla vecina), `gsSoltar`; solo pulsa los botones de siempre (no cambia datos). Ver «Gestos» más abajo |
 | `12-sync.js` | **Motor de sincronización** (`Sync`, no depende de Google): ciclo bajar → mezclar → subir, estado, tarjeta de la pestaña Datos, acciones `data-a="sy…"` |
 | `13-drive.js` | **Proveedor Google Drive** (`Drive`): inicio de sesión (Google Identity Services) y archivos en `appDataFolder`. Para cambiar de proveedor solo hay que escribir otro con la misma interfaz (ver `docs/sincronizacion.md`) |
