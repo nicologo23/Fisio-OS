@@ -11,6 +11,7 @@ else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}
 else if(a.slice(0,2)=='mq'&&mqAccion(a,b)){}
+else if(a.slice(0,2)=='bl'&&blAccion(a,b)){}
 else if(a.slice(0,3)=='inf'&&infAccion(a,b)){}
 else if((a.slice(0,3)=='ppg'||a=='bdcon'||a=='bddes')&&ppgAccion(a,b)){}
 else if(a=='toR')addToR(b.dataset.id);
@@ -98,23 +99,23 @@ else if(a.slice(0,2)=='sy'){Sync.accion(a,b)}
 else if(a=='newweek'){const has=Object.values(st.week).some(Boolean);if(has&&delArm!='week'){delArm='week';render();return}st.week={};delArm=null;save();render();flash('Semana nueva')}
 else if(a=='aw'||a=='awc'){const c=a=='aw'?st.clients.find(x=>x.id==$('#wc').value):cc();if(!c){flash('Elige un paciente');return}const sn=weekSnap();if(!sn.some(d=>d.name)){flash('La semana está vacía');return}const nm=a=='aw'?$('#wn').value.trim():'';cw(c).unshift({id:uid('w'),date:today(),name:nm||'Semana del '+today(),note:'',start:wsVal(),days:sn});st.week={};wsStart='';delArm=null;save();flash('Semana asignada a '+c.name+' y semana vaciada');render()}
 else if(a=='wdel'){cw(cc()).splice(i,1);showTxt='';save();render()}
-else if(a=='wcopy'){const w=cw(cc())[i];w.days.forEach((d,k)=>{if(!d.name){delete st.week[k];return}const j=JSON.stringify(d.items);let r=st.routines.find(x=>x.name==d.name&&JSON.stringify(x.items)==j);if(!r){r={id:uid('r'),name:d.name,items:JSON.parse(j)};st.routines.push(r)}st.week[k]=r.id});save();flash('Copiada a Semana')}
+else if(a=='wcopy'){const w=cw(cc())[i];w.days.forEach((d,k)=>{if(!d.name){delete st.week[k];return}const j=blFirma(d);let r=st.routines.find(x=>x.name==d.name&&blFirma(x)==j);if(!r){r=Object.assign({id:uid('r'),name:d.name},blCopia(d));st.routines.push(r)}st.week[k]=r.id});save();flash('Copiada a Semana')}
 else if(a=='wtxt'||a=='ptxt'){const key=(a=='wtxt'?'w':'p')+i;showTxt=showTxt==key?'':key;render();setTimeout(()=>{const t=$('#txtbox');if(t){t.focus();t.select()}},0)}
 else if(a=='newc'){const n=$('#cn').value.trim();if(!n)return;const c={id:uid('k'),name:n,notes:'',plans:[]};st.clients.push(c);st.cc=c.id;pdet=true;ptab='res';pedit=true;pnewOn=false;psq='';save();render();window.scrollTo(0,0)}
 else if(a=='delc'){const c=cc();if(delArm!=c.id){delArm=c.id;flash('Pulsa otra vez para borrar a '+c.name);return}st.clients=st.clients.filter(x=>x.id!=c.id);(st.groups||[]).forEach(g=>g.members=g.members.filter(id=>id!=c.id));st.cc=null;pedit=false;ptab='res';delArm=null;save();render()}
 else if(a=='pdel'){cc().plans.splice(i,1);save();render()}
-else if(a=='pcopy'){const p=cc().plans[i],x={id:uid('r'),name:p.name+' (copia)',items:JSON.parse(JSON.stringify(p.items))};st.routines.push(x);st.active=x.id;save();flash('Copiada a Rutinas')}
+else if(a=='pcopy'){const p=cc().plans[i],x=Object.assign({id:uid('r'),name:p.name+' (copia)'},blCopia(p));st.routines.push(x);st.active=x.id;save();flash('Copiada a Rutinas')}
 else if(a=='bulk'){const L=$('#bulk').value.split('\n').map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]);const m=(v,A,d)=>A.find(x=>x.toLowerCase()==(v||'').toLowerCase())||d;L.forEach((p,k)=>st.custom.push({id:uid('c'),n:p[0],g:m(p[1],G,'Otro'),f:m(p[2],FN,''),e:p[3]||'',a:(p[4]||'').split(',').map(t=>AM.findIndex((_,k)=>actName(k).toLowerCase()==t.trim().toLowerCase())).filter(i=>i>=0)}));save();render();flash(L.length+' ejercicios importados')}
 else if(a=='delex'){st.custom=st.custom.filter(e=>e.id!=b.dataset.id);save();list()}
 else if(a=='newr'){const x={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(x);st.active=x.id;save();render()}
 else if(a=='delr'){st.routines=st.routines.filter(x=>x.id!=r.id);st.active=null;save();render()}
 else if(a=='rm'){r.items.splice(i,1);save();render()}
-else if(a=='up'&&i>0){[r.items[i-1],r.items[i]]=[r.items[i],r.items[i-1]];save();render()}
-else if(a=='dn'&&i<r.items.length-1){[r.items[i+1],r.items[i]]=[r.items[i],r.items[i+1]];save();render()}
+else if(a=='up'){if(blPaso(r,i,-1)){save();render()}}   // dentro de su grupo (bloque o sin bloque), sin cruzar de bloque
+else if(a=='dn'){if(blPaso(r,i,1)){save();render()}}
 else if(a=='exp'){if(!confirm(CONF_EXP))return;bkTouch();$('#bk').value=JSON.stringify(st);$('#bk').select();flash('Copia generada')}
 else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();save();flash('Importado')}catch(e){flash('JSON no válido')}}
 else if(a=='theme'){const h=document.documentElement;const dark=h.dataset.theme?h.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'}});
-document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(aeInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
+document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(blInput(t,'input'))return;if(aeInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
 if(t.id=='ws'){wsStart=t.value;return}
 if(t.id=='q'){fq=t.value;lim=60;list()}
 else if(t.id=='psq'){psq=t.value;paPintar()}
@@ -135,8 +136,8 @@ else if(t.id=='fcd'){fcase().dx=t.value;save()}
 else if(t.dataset.wn!==undefined){cw(cc())[+t.dataset.wn].note=t.value;save()}
 else if(t.dataset.pn!==undefined){cc().plans[+t.dataset.pn].note=t.value;save()}
 else if(t.id=='rn'){cur().name=t.value;save()}
-else if(t.dataset.f){cur().items[+t.dataset.i][t.dataset.f]=t.value;save()}});
-document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(aeInput(t)){if(t.id=='aef')render();return}
+else if(t.dataset.f){blCampoIn(false,t)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(blInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}
 if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;
@@ -173,7 +174,7 @@ else if(t.id=='fcs'){const f=fcase();if(!f)return;const er=lesCambia(f,t.value,t
 else if(t.id=='fcl'){const f=fcase();if(f&&!lesAbierta(f)){const er=t.value?fFechasMal(f.opened,t.value):'';if(er){flash(er);render();return}if(t.value){const e2=lesFecha(f,{closed:t.value});if(e2){flash(e2);render();return}}save();render()}}
 else if(t.id=='fkpisel'){const f=fcase(),k=+t.dataset.s==1?'kpi1':'kpi';if(f){t.value?f[k]=t.value:delete f[k];fkpiOn=0;save();render()}}
 else if(t.id=='fcn'||t.id=='gnm'){render()}
-else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift({id:uid('p'),date:today(),name:r.name,note:'',items:JSON.parse(JSON.stringify(r.items))});save();flash('Asignada a '+c.name)}render()}
+else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift(Object.assign({id:uid('p'),date:today(),name:r.name,note:''},blCopia(r)));save();flash('Asignada a '+c.name)}render()}
 else if(t.id=='rs'){st.active=t.value;save();render()}
 else if(t.dataset.a=='wk'){st.week[t.dataset.d]=t.value;delArm=null;save();render()}});
 

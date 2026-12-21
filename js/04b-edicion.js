@@ -4,7 +4,8 @@
 // Estado solo en memoria: aed = {k 'p' rutina | 'w' plan semanal, id, draft copia editable, orig texto de la copia al abrir, d día abierto (planes semanales), ded fecha de inicio deducida, pick buscador de ejercicios}
 let aed=null;
 const aeObj=()=>{const c=cc();return c&&aed?(aed.k=='p'?(c.plans||[]).find(x=>x.id==aed.id):cw(c).find(x=>x.id==aed.id)):null};
-const aeItems=()=>aed.k=='p'?aed.draft.items:aed.draft.days[aed.d].items;
+const aeCont=()=>aed.k=='p'?aed.draft:aed.draft.days[aed.d];   // contenedor que se edita: la rutina (borrador) o el día abierto del plan semanal
+const aeItems=()=>aeCont().items;
 const aeSucio=()=>!!aed&&JSON.stringify(aed.draft)!==aed.orig;
 const aeFechaOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(pd(v));
 function aeRes(){const q=paNorm(aed.pick.q).trim();if(q.length<2)return'<p class="mut aehint">Escribe al menos 2 letras del nombre del ejercicio.</p>';
@@ -15,9 +16,9 @@ function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d
  const aviso=w?(aed.ded?'<p class="mut aenote">La fecha de inicio de este plan se había deducido de la fecha de asignación; al guardar quedará la que pongas aquí.</p>':'')+(aeFechaOk(d.start)&&new Date(pd(d.start)).getUTCDay()!=1?'<p class="mut aenote">La fecha de inicio no es lunes: el «Lunes» del plan se fechará ese día y los demás días contarán a partir de ahí.</p>':''):'';
  const dias=w?`<div class="segc aedays" role="tablist" aria-label="Días del plan semanal">${D.map((n,i)=>`<button role="tab" aria-selected="${aed.d==i}" data-a="aeday" data-d="${i}" class="${aed.d==i?'on':''}${d.days[i].name||d.days[i].items.length?' has':''}" title="${esc(n+(d.days[i].name?': '+d.days[i].name:': descanso'))}">${n.slice(0,3)}</button>`).join('')}</div>
 <div class="aeday"><div class="aedh"><b>${D[aed.d]}${fd?' · '+esc(fmtC(fd)):''}</b><button type="button" data-a="aerest">Marcar como descanso</button></div><label class="lb">Rutina de este día<input id="aedn" value="${esc(dy.name)}" placeholder="Descanso (sin nombre)"></label></div>`:'';
- const lista=its.map((it,i)=>itemEd(it,i,1)).join('')||`<p class="mut aenote">${w&&!dy.name?'Día de descanso. Añade un ejercicio para convertirlo en día de entrenamiento.':'Sin ejercicios.'}</p>`;
+ const lista=(its.length||blLista(aeCont()).length?blEditorHTML(aeCont(),1):'')||`<p class="mut aenote">${w&&!dy.name?'Día de descanso. Añade un ejercicio para convertirlo en día de entrenamiento.':'Sin ejercicios.'}</p>`;
  const pk=aed.pick?`<div class="card aepick"><b>${aed.pick.mode=='sub'?'Sustituir «'+esc((byId(its[aed.pick.i].e)||{n:'ejercicio'}).n)+'» por…':'Añadir ejercicio de la biblioteca'}</b><input id="aeq" type="search" placeholder="Buscar ejercicio…" autocomplete="off" value="${esc(aed.pick.q)}"><div id="aeres" class="aeres">${aeRes()}</div><div class="row"><button type="button" data-a="aepx">Cerrar buscador</button></div></div>`:'';
- return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${pk}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
+ return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
 // Acciones (todas empiezan por «ae»). Devuelve true si la acción era de este archivo.
 function aeAccion(a,b){const i=+b.dataset.i;
  if(a=='aeedit'){const c=cc(),o=b.dataset.k=='p'?(c.plans||[])[i]:cw(c)[i];if(!o)return true;
@@ -26,25 +27,25 @@ function aeAccion(a,b){const i=+b.dataset.i;
   aed={k:b.dataset.k,id:o.id,draft:dr,orig:JSON.stringify(dr),d:b.dataset.k=='w'?Math.max(0,dr.days.findIndex(x=>x.name||x.items.length)):0,ded,pick:null};render();return true}
  if(!aed)return false;
  if(a=='aeday'){aed.d=+b.dataset.d;aed.pick=null;render()}
- else if(a=='aeup'&&i>0){const L=aeItems();[L[i-1],L[i]]=[L[i],L[i-1]];aed.pick=null;render()}
- else if(a=='aedn'&&i<aeItems().length-1){const L=aeItems();[L[i+1],L[i]]=[L[i],L[i+1]];aed.pick=null;render()}
+ else if(a=='aeup'){if(blPaso(aeCont(),i,-1)){aed.pick=null;render()}}
+ else if(a=='aedn'){if(blPaso(aeCont(),i,1)){aed.pick=null;render()}}
  else if(a=='aerm'){aeItems().splice(i,1);aed.pick=null;render()}
- else if(a=='aeadd'){aed.pick={mode:'add',i:0,q:''};render();const q=$('#aeq');if(q)q.focus()}
+ else if(a=='aeadd'){aed.pick={mode:'add',i:0,q:'',b:''};render();const q=$('#aeq');if(q)q.focus()}
  else if(a=='aesub'){aed.pick={mode:'sub',i,q:''};render();const q=$('#aeq');if(q)q.focus()}
  else if(a=='aepx'){aed.pick=null;render()}
  else if(a=='aepick'){const L=aeItems(),id=b.dataset.id;
   if(aed.pick.mode=='sub'&&L[aed.pick.i])L[aed.pick.i].e=id;
-  else{L.push({e:id,sets:3,reps:'10',hold:30,rest:90,load:'',note:''});if(aed.k=='w'&&!aed.draft.days[aed.d].name)aed.draft.days[aed.d].name='Sesión'}
+  else{blAnade(aeCont(),id,aed.pick.b||'');if(aed.k=='w'&&!aed.draft.days[aed.d].name)aed.draft.days[aed.d].name='Sesión'}
   aed.pick=null;render()}
- else if(a=='aerest'){const dy=aed.draft.days[aed.d];dy.name='';dy.items=[];aed.pick=null;render()}
+ else if(a=='aerest'){const dy=aed.draft.days[aed.d];dy.name='';dy.items=[];delete dy.blocks;aed.pick=null;render()}
  else if(a=='aecancel'){if(aeSucio()&&!confirm('Se perderán los cambios sin guardar. ¿Cancelar la edición?'))return true;aed=null;render()}
  else if(a=='aesave'){const o=aeObj();if(!o){aed=null;flash('Este elemento ya no existe');render();return true}
   const d=aed.draft,nm=String(d.name||'').trim(),f=aed.k=='w'?d.start:d.date;
   if(!nm){flash('Pon un nombre');return true}
   if(!aeFechaOk(f)){flash(aed.k=='w'?'La fecha de inicio no es válida':'La fecha no es válida');return true}
   o.name=nm;o.note=d.note||'';
-  if(aed.k=='p'){o.date=f;o.items=d.items}
-  else{o.start=f;o.days=d.days.map((x,k)=>({day:x.day||D[k],name:x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),items:String(x.name||'').trim()||x.items.length?x.items:[]}))}
+  if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o)}
+  else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});blNormaliza(y);return y})}
   aed=null;save();flash('Cambios guardados');render()}
  else return false;
  return true}
@@ -55,6 +56,6 @@ function aeInput(t){if(!aed||!t.closest||!t.closest('.aed'))return false;const d
  else if(t.id=='aeo')d.note=t.value;
  else if(t.id=='aedn')d.days[aed.d].name=t.value;
  else if(t.id=='aeq'){aed.pick.q=t.value;const r=$('#aeres');if(r)r.innerHTML=aeRes()}
- else if(t.dataset.ef){const it=aeItems()[+t.dataset.i];if(it)it[t.dataset.ef]=t.value}
+ else if(t.dataset.ef){blCampoIn(true,t)}
  else return false;
  return true}

@@ -52,7 +52,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   // Arrastrar desde el bloque entero (no desde botones, cuadros, desplegables ni etiquetas)
   const evp = (tipo, y, el, pt, x) => { const e = new w.MouseEvent(tipo, { bubbles: true, clientY: y, clientX: x || 20 }); Object.defineProperty(e, 'pointerType', { value: pt }); (el || d).dispatchEvent(e); };
   const esp = ms => new Promise(r => setTimeout(r, ms)); w.scrollBy = () => {};
-  const zona = i => filas()[i].querySelector('.ih b');
+  const zona = i => filas()[i].querySelector('.bli-t b');
   tab('rut'); maquetar(); evp('pointerdown', 45, zona(0), 'mouse'); evp('pointermove', 47, null, 'mouse');
   T('ratón: un movimiento de menos de 5 px no agarra el bloque', !d.body.classList.contains('arrastrando-ya'));
   evp('pointermove', 250, null, 'mouse');
