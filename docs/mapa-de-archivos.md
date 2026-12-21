@@ -16,6 +16,8 @@ Tabla completa de `js/*.js`: qué contiene cada archivo y sus funciones principa
 | `04f-bloques-guardados.js` | Bloques guardados (PR 3): `st.bq`, `bgDeBloque/bgGuarda/bgAnade` (copia profunda con id nuevo), hoja `BG` (`bgPanel/bgAccion/bgValida`) |
 | `04g-edicion-rapida.js` | Edición rápida (PR 3): `erDupItem/erDupBloque/erDupRutina`, edición conjunta (`ER`, `erVals/erError/erPlan/erAplica`), pantalla (`erCabHTML/erBarHTML/erHojaHTML`), `erAccion/erInput/erValida` |
 | `04h-deshacer.js` | Deshacer (PR 3): `UD`, `udQuitaItem/udQuitaBloque/udDeshace/udValida`, aviso `#udbar` |
+| `04j-prescripcion.js` | Prescripción avanzada (PR 4): modalidades, carga con unidad e implementos, series personalizadas y el formateador único de texto (`pscPartes`, `pscLinea`, `pscTexto`) |
+| `04k-prescripcion-editor.js` | Editor de la prescripción (PR 4): dosis y carga con unidad, series, «Más opciones»; acciones `psc…` (`pscAccion`, `pscInput`, `pscCuerpoHTML`) |
 | `04i-resumen.js` | Resumen informativo (PR 3): `rsmCalcula`, `rsmHTML`, `rsmRefresca` |
 | `04e-selector.js` | Selector integrado (PR 2): `SX`, `sxAbre`, `sxPanel`, `sxAccion`, `sxInput`, `sxValida`, `exUsos(cid)` (recientes calculados) |
 | `04c-bloques.js` | Lógica de bloques (PR 1 de «Ejercicio»): ver `docs/ejercicio-diseno.md` §4. Funciones `bl…` puras; `blCopia` es el único camino para copiar ejercicios entre rutina / plan / día |

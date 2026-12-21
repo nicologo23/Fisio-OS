@@ -4,6 +4,8 @@
 
 Pestaña **Informes** (antes «Grupos»; el id interno sigue siendo `grp`). Bloque 1 (v-55, 16/12/2026): infraestructura, navegación y selección de pacientes. **Bloque 2 (v-56, 16/12/2026): motor de estadísticas clínicas** (`js/07d-informes-motor.js`, sin interfaz) y gravedad por días de baja; **Bloque 3 (v-57, 16/12/2026): panel interactivo de Colectivos** (Resumen · Lesiones · Duración · Tests; ver «Panel de Colectivos»). **Aún no hay comparativas, informes individuales ni PDFs nuevos** (siguientes bloques).
 
+**Nota PR 4 (v-75): `infiDosis` lee series personalizadas, modalidades y cargas con unidad (formateador único `pscPartes`); no hay estadísticas nuevas. Ver `docs/ejercicio-diseno.md` §15.**
+
 ## Qué hay ya (bloque 1)
 - **Navegación:** barra inferior Hoy · Pacientes · Informes · Más; menú lateral igual. Icono `informe` (hoja con barras). `TABS` conserva el id `grp` para no tocar `GS_TABS`, `gsSnap` ni el código de gestos.
 - **Portada** (`infRoot`): 4 tarjetas en 2×2 (4 en una fila en pantallas anchas): Individuales, Colectivos, Comparativas, Gestionar grupos. Sin más botones ni cifras.

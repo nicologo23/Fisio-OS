@@ -133,13 +133,9 @@ function infiEjercicio(c, S) {
 }
 
 // ---- Texto de una prescripción (solo lo escrito en la rutina; no se calcula ni se interpreta nada) ----
-function infiDosis(it) {
-  const P = [];
-  if (it.sets || it.reps) P.push(`${it.sets || '—'} series × ${it.reps || '—'} repeticiones`);
-  if (it.hold) P.push(`mantener ${it.hold} s`);
-  if (it.rest) P.push(`descanso ${it.rest} s`);
-  if (String(it.load == null ? '' : it.load).trim()) P.push(`carga ${String(it.load).trim()}`);
-  return P.join(' · ');
+function infiDosis(it) {   // PR 4: el mismo formateador que el editor y el PDF (modalidad, carga con unidad, series personalizadas, RPE/RIR y tempo; nada de campos vacíos)
+  const P = pscPartes(it, { largo: true });
+  return [P.main].concat(P.series.length ? [P.series.join('; ')] : [], P.extra ? [P.extra] : []).filter(Boolean).join(' · ');
 }
 const infiItem = it => { const e = byId(it.e); return { ejercicio: e ? e.n : 'Ejercicio no disponible', dosis: infiDosis(it), nota: String(it.note || '') }; };
 // Ejercicios de una rutina, plan o día. Con bloques (PR 1 de «Ejercicio»): cada ejercicio lleva su número (A1, A2…) y el primero de cada bloque, la cabecera del bloque (nombre, modo, rondas, valores generales, indicaciones); sin bloques es exactamente lo de siempre

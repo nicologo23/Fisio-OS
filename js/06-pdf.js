@@ -11,8 +11,8 @@ doc.setDrawColor(...AC);doc.setLineWidth(.6);doc.line(M,y,W-M,y);y+=5;
 if(sp.week){txt('Resumen semanal',M,y+4,11,'bold');y+=8;sp.week.forEach(d=>{txt(d.day+':',M,y,10,'bold');txt(d.name?`${d.name}  (${d.n} ejercicios, ${d.sets} series)`:'Descanso',M+28,y,10,'normal',d.name?[30,30,30]:[130,130,130]);y+=6})}
 else{const its=sp.sections[0].items;txt(`${its.length} ejercicios · ${sets(its)} series en total`,M,y+1,9.5,'normal',[90,90,90]);y+=7}
 const block=async(it,n)=>{const e=byId(it.e),fr=e?(pic(e,120).match(/<svg[\s\S]*?<\/svg>/g)||[]):[],imgs=await Promise.all(fr.map(x=>PDFX.png(x,300)));
-const iso=e&&isoOf(e),vol=iso?`${it.sets} series x ${it.hold||30} s de mantenimiento`:`${it.sets} series x ${it.reps} repeticiones`,tr=!iso&&/^\d+$/.test(String(it.reps))&&+it.sets?` (${it.sets*it.reps} repeticiones en total)`:'';
-const info=[vol+tr];if(it.load)info.push('Carga: '+it.load);if(it.rest!==''&&it.rest!=null)info.push('Descanso: '+it.rest+' s');if(it.note)info.push('Notas: '+it.note);
+const P=pscPartes(it,{largo:true}),tr=!P.varia&&P.mod=='rep'&&/^\d+$/.test(String(it.reps))&&+it.sets?` (${it.sets*it.reps} repeticiones en total)`:'';   // PR 4: mismo formateador que el editor (solo lo que tiene datos)
+const info=[];if(P.head)info.push(P.head+tr);if(P.carga)info.push('Carga: '+P.carga);if(P.desc)info.push('Descanso: '+P.desc);P.series.forEach(x=>info.push('Serie '+x));if(P.extra)info.push(P.extra);if(it.note)info.push('Notas: '+it.note);
 const ix=M+imgs.length*31+3,iw=W-M-ix,ins=e&&e.i?wrap(e.i,CW,8.5):[],nm=wrap(n+'. '+(e?e.n:'(ejercicio no disponible)'),iw,12,'bold'),il=[];info.forEach(x=>wrap(x,iw,9.5).forEach(l=>il.push(l)));
 const top=Math.max(30,nm.length*5+il.length*4.6+4),h=top+(ins.length?ins.length*3.7+9:0)+6;need(h);
 imgs.forEach((im,i)=>{doc.addImage(im,'PNG',M+i*31,y,30,30);doc.setDrawColor(215);doc.setLineWidth(.2);doc.rect(M+i*31,y,30,30)});

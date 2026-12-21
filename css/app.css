@@ -654,3 +654,31 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 .udbar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.udbar button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:var(--ac);color:var(--act);font-weight:600}
 @media (min-width:820px){.udbar{bottom:24px}}
 .rsm{margin-top:8px;padding:8px 0 2px;border-top:1px solid var(--bd);color:var(--mut);font-size:13px}
+
+/* PR 4: prescripción avanzada (dosis con unidad, carga con implementos, series personalizadas, más opciones). Solo clases psc-… */
+.psc-fld{grid-template-columns:repeat(2,minmax(0,1fr))}
+.psc-iw{display:flex;align-items:center;gap:4px;min-width:0}.psc-iw input{flex:1 1 auto;min-width:0;width:100%}
+.psc-u,.psc-n{flex:none;min-height:34px;padding:0 8px;font-size:13px;border-radius:8px;background:var(--fill);color:var(--tx);white-space:nowrap}
+.psc-u i{font-style:normal;font-size:10px;opacity:.7;margin-left:3px}.psc-uc{padding:0 6px}
+.psc-n.on{background:var(--ac);color:#fff}
+.psc-um{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.psc-um[hidden]{display:none}
+.psc-um button{min-height:34px;padding:0 12px;font-size:13px;border-radius:999px;background:var(--fill);color:var(--tx)}.psc-um button.on{background:var(--ac);color:#fff}
+.psc-pc{font-size:13px;color:var(--mut)}
+.psc-ac{display:flex;gap:8px;margin:6px 0 4px}
+.psc-b{flex:1 1 0;min-width:0;min-height:38px;padding:6px 10px;font-size:13.5px;background:var(--fill);color:var(--tx);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+.psc-b>span:first-child{display:flex;flex-direction:column;min-width:0}.psc-b small{display:block;font-size:11.5px;font-weight:400;color:var(--mut);white-space:normal;line-height:1.25}.psc-b.on{box-shadow:inset 0 0 0 1px var(--ac);color:var(--ac)}
+.psc-b[aria-expanded=true] .bli-c{transform:rotate(90deg)}
+.psc-mo{margin-top:6px}.psc-mo[hidden]{display:none}
+.psc-rr{margin:6px 0}.psc-rr input{width:100%}
+.psc-t{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}.psc-t input{width:100%}
+.psc-tp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.psc-tp .chip{min-height:32px;font-size:12.5px;padding:0 10px}
+.psc-sers{margin:8px 0 4px}
+.psc-sh,.psc-sr{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1.6fr) 50px 28px;gap:6px;align-items:center}
+.psc-sh{font-size:12px;color:var(--mut);margin-bottom:6px}.psc-sh .psc-u{max-width:100%}.psc-hc{display:flex;gap:4px;align-items:center;min-width:0}
+.psc-sr{margin-bottom:6px}.psc-sr input{width:100%;min-width:0}.psc-sn{text-align:center;color:var(--mut);font-size:13px}.psc-cl{min-width:0;display:flex;align-items:center;gap:3px}.psc-cl input{flex:1 1 auto;min-width:0}.psc-ns{min-height:34px;min-width:34px;padding:0 5px;font-size:12.5px;flex:none}
+.psc-mm{min-height:34px;width:30px;padding:0;background:transparent;color:var(--mut);font-size:18px;line-height:1}
+.psc-sx{display:flex;gap:6px;margin:0 0 8px 28px;flex-wrap:wrap}.psc-sx[hidden]{display:none}.psc-sx button{min-height:32px;padding:0 10px;font-size:13px;border-radius:8px;background:var(--fill);color:var(--tx)}
+.psc-ra{display:flex;align-items:center;gap:12px;margin:-2px 0 8px 28px;font-size:12px;color:var(--mut)}.psc-ra label{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0}.psc-ra input{width:60px;min-height:34px;padding:0 8px}
+.psc-add{width:100%;margin-top:2px;min-height:36px;font-size:13.5px}
+.psc-sl{font-size:12px;margin-top:1px;line-height:1.35}
+.psc-hd{white-space:nowrap}
