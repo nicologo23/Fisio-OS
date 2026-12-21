@@ -3,15 +3,27 @@
 // Los datos salen de entSesiones / entNota (04l-entrenamiento.js). Editar una sesión usa el editor de asignadas de siempre (04b-edicion.js: borrador, «Guardar» / «Cancelar»); no hay un segundo editor.
 // «Añadir sesión» abre el editor general de Rutinas con el paciente y la fecha ya puestos (modo SES): no hay paso intermedio.
 // Estado solo en memoria (no se guarda ni se sincroniza; lo que sí se guarda son las sesiones y las anotaciones). Todos los nombres de este archivo empiezan por «ent» o «ses» (comprobar con grep antes de añadir otro). Acciones: data-a="ent…" / "ses…" (entAccion, entInput).
+// Anotación SIN GUARDAR (v-81, ajustes finales del PR #74): el borrador (ENT.nota) no se pierde nunca sin avisar. Se conserva al ir al editor de Rutinas y volver, al guardar o cancelar una sesión, al editar una sesión,
+// al cambiar de pestaña, de paciente o salir de la ficha, y cuando la sincronización reconstruye los datos. Solo se pregunta (entAntes) cuando una acción de verdad lo descartaría: cambiar de fecha o «ver calendario» del Resumen con texto cambiado.
+// El calendario sigue pegado arriba también al escribir; solo se suelta al editar una sesión (lock). Docs: docs/ejercicio-diseno.md §17.
 const entNuevo = () => ({ sel: '', mes: false, mv: '', abre: {}, arm: '', mn: '', dmn: false, todo: false, nota: null });
 let ENT = entNuevo();   // paciente al que pertenece: fecha elegida ('' = hoy), vista mensual abierta y mes que se ve, sesiones abiertas/cerradas A MANO (true/false), borrado armado, menú ⋯ abierto, menú del día, lista de planes asignados, anotación en edición {f, text, arm}
 let SES = null;         // nueva sesión en el editor general de Rutinas: {cid, fecha, draft (rutina transitoria, NO está en st.routines), plt (guardar también como plantilla)}
 let entLegado = false;  // true mientras se pintan las listas antiguas con el editor de asignadas ya a la vista en otro sitio (la tarjeta que se está editando no se repite: ni el editor ni su id)
 const entId = id => 'ent-' + String(id).replace(/[^\w-]/g, '-');
-// Estado de la vista por paciente en un WeakMap (no es una variable global que cambie al pintar la vista previa de otra pantalla: ver tests/gestos-fugas.js). ENT apunta al del paciente que se pinta.
-const ENTS = new WeakMap();
-function entEntra(c) { if (c) ENTS.delete(c); }   // al abrir la ficha de un paciente se empieza en hoy
-function entEstado(c) { let e = ENTS.get(c); if (!e) { e = entNuevo(); ENTS.set(c, e); } ENT = e; return e; }
+// Estado de la vista por paciente, POR ID (no por objeto): al sincronizar con otro dispositivo los datos se reconstruyen entero (Datos.fusionar) y los objetos de los pacientes son nuevos; guardado por objeto se perdía todo, también la anotación a medias.
+// (No es una variable global que cambie al pintar la vista previa de otra pantalla: ver tests/gestos-fugas.js.) ENT apunta al del paciente que se pinta.
+const ENTS = new Map();
+// Texto de una anotación tal y como se guardaría (entNotaPon) y ¿tiene el borrador cambios respecto a lo guardado? (sin cambios no hay nada que perder: no se pregunta ni se conserva)
+const entNotaTexto = t => String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim().slice(0, ENT_NOTA_MAX);
+const entNotaSucia = (c, ed) => !!ed && entNotaTexto(ed.text) != entNotaTexto((entNota(c, ed.f) || { text: '' }).text);
+// Al abrir la ficha de un paciente se empieza en hoy… salvo que tenga una anotación con cambios sin guardar: entonces se abre en SU fecha y con el cuadro y el texto a la vista
+function entEntra(c) {
+  if (!c) return; const n = (ENTS.get(c.id) || {}).nota; ENTS.delete(c.id);
+  const e = entEstado(c);   // estado nuevo (y ENT al día)
+  if (n && entNotaSucia(c, n)) { e.nota = n; e.sel = n.f == today() ? '' : n.f; }
+}
+function entEstado(c) { let e = ENTS.get(c.id); if (!e) { e = entNuevo(); ENTS.set(c.id, e); } ENT = e; return e; }
 const entUsoEstado = () => { const c = cc(); return c ? entEstado(c) : ENT; };
 const entSel = () => (entFechaOk(ENT.sel) ? ENT.sel : today());   // fecha vista ('' = hoy: así pintar no cambia el estado y «hoy» sigue al reloj)
 const entNSerie = s => rsmCalcula(s.cont).series;
@@ -32,26 +44,28 @@ calUso('ent', {
   pon: p => { const e = entUsoEstado(); if ('sel' in p && p.sel === today()) p.sel = ''; Object.assign(e, p); },
   datos: (d, h) => { const c = cc(); return c ? entCuentas(c, d, h) : { n: {}, nt: {} }; },
   alElegir: (f, o) => entAlElegir(f, o),
-  bloqueado: () => !!aed,                                        // mientras se edita una sesión no se cambia de fecha (se perdería el borrador)
-  suelta: () => !!entUsoEstado().nota,                           // y con una anotación abierta no se queda pegado arriba (teclado)
-  antes: () => entAntes()
+  bloqueado: () => !!aed,                                        // mientras se edita una sesión no se cambia de fecha (se perdería el borrador) y el calendario no se queda pegado arriba: es lo ÚNICO que lo suelta (al escribir una anotación sigue fijo)
+  antes: f => entAntes(f)
 });
-// Antes de cambiar de fecha: si hay una anotación a medias, se pregunta; si no, se cierra sin más
-function entAntes() {
-  const c = cc(), e = c && entEstado(c), ed = e && e.nota; if (!ed) return true;
-  const cur = (entNota(c, ed.f) || { text: '' }).text;
-  if (String(ed.text || '').trim() != cur && !confirm('Tienes una anotación sin guardar. ¿Descartarla?')) return false;
-  return true;
+// Antes de ir a la fecha `f`: si hay una anotación con texto cambiado en OTRA fecha, se pregunta (true = adelante, se descartará); sin cambios, o en la misma fecha, no se pregunta nada
+function entAntes(f) {
+  const c = cc(), e = c && entEstado(c), ed = e && e.nota; if (!ed || (f && f == ed.f) || !entNotaSucia(c, ed)) return true;
+  return confirm('Tienes una anotación sin guardar. ¿Descartarla?');
 }
 // Se ha elegido otra fecha: el calendario ya se movió solo; aquí se cambia lo de debajo (sin repintar toda la pantalla)
 function entAlElegir(f, o) {
   const c = cc(); if (!c) return;
-  const e = entEstado(c); e.arm = ''; e.mn = ''; e.nota = null; e.dmn = false; e.todo = false;   // un día nuevo se abre «limpio»: sin menús ni listas de otro día
+  const e = entEstado(c); e.arm = ''; e.mn = ''; e.dmn = false; e.todo = false;   // un día nuevo se abre «limpio»: sin menús ni listas de otro día
+  if (e.nota && e.nota.f != f) e.nota = null;   // el cuadro de OTRA fecha se cierra (si tenía texto cambiado ya se preguntó en entAntes); si se vuelve a elegir la misma fecha, se queda tal cual
   const el = o && o.root ? document.getElementById('ent-dia') : null;
   if (!el) { render(); return; }
-  el.innerHTML = entDiaHTML(c); calClases('ent'); calAlinea('ent', el);
+  entDiaRepinta(c); calAlinea('ent', el);
 }
-function entDiaRepinta(c) { const el = document.getElementById('ent-dia'); if (!el) { render(); return null; } el.innerHTML = entDiaHTML(c); return el; }
+// Repinta lo de la fecha elegida (el calendario no se toca) y marca si se está escribiendo (CSS .ent.escribe: reserva de espacio para el teclado)
+function entDiaRepinta(c) {
+  const el = document.getElementById('ent-dia'); if (!el) { render(); return null; }
+  el.innerHTML = entDiaHTML(c); if (el.parentElement) el.parentElement.classList.toggle('escribe', !!entEstado(c).nota); return el;
+}
 
 // ---- Dibujo ----
 function entSesHTML(c, s, n, tot, ctx) {
@@ -85,8 +99,8 @@ function entDiaHTML(c) {
   return `${tit}${menu}${leg}${fuera}${entNotaHTML(c, f)}${ses}<button type="button" class="ent-add" data-a="entnueva">${ic('plus', 16)} Añadir sesión</button>`;
 }
 function entHTML(c) {
-  entEstado(c);
-  return `<div class="ent">${calHTML('ent')}<div id="ent-dia" class="ent-dia">${entDiaHTML(c)}</div></div>`;
+  const e = entEstado(c);
+  return `<div class="ent${e.nota ? ' escribe' : ''}">${calHTML('ent')}<div id="ent-dia" class="ent-dia">${entDiaHTML(c)}</div></div>`;
 }
 
 // PDF de la semana (lunes a domingo) que contiene la fecha elegida: incluye las programadas y varias sesiones por día
@@ -96,16 +110,25 @@ function entSpecSemana(c, lunes) {
   return { athlete: c.name, title: 'Semana ' + e.txt + ' ' + e.anio, sub: 'Planificación de entrenamiento · generado el ' + fmtD(today()), note: '', week: L.map(x => ({ day: x.et, name: x.s.nombre, n: (x.s.cont.items || []).length, sets: entNSerie(x.s) })), sections: L.map(x => ({ heading: x.et + ' - ' + x.s.nombre, items: x.s.cont.items || [], c: x.s.cont })) };
 }
 
-// ---- Volver a la ficha del paciente, en la misma fecha, desde el editor general de Rutinas ----
+// ---- Mover la ficha a una fecha por una acción del usuario sobre una sesión (guardar, cancelar, editar) ----
+// Una anotación con texto sin guardar en OTRA fecha manda: el calendario no se mueve (se perdería de vista) y el texto no se toca. Un cuadro abierto SIN cambios se cierra, como en cualquier cambio de fecha.
+function entIrA(c, f) {
+  if (!entFechaOk(f)) return false; const e = entEstado(c), n = e.nota;
+  if (n && n.f != f) { if (entNotaSucia(c, n)) return false; e.nota = null; }
+  e.sel = f == today() ? '' : f; return true;
+}
+// ---- Volver a la ficha del paciente, en la misma fecha, desde el editor general de Rutinas (la anotación sin guardar se conserva: sigue abierta con su texto) ----
 function entVuelve(cid, fecha, abrir) {
   SES = null; tab = 'cli'; masOn = false; st.cc = cid; pdet = true; ptab = 'ej'; const c = st.clients.find(x => x.id == cid);
-  if (c) { const e = entEstado(c); if (entFechaOk(fecha)) e.sel = fecha == today() ? '' : fecha; e.mes = false; e.mv = ''; e.nota = null; e.mn = ''; e.dmn = false; e.todo = false; if (abrir) e.abre[abrir] = true; }
+  if (c) { const e = entEstado(c); entIrA(c, fecha); e.mes = false; e.mv = ''; e.mn = ''; e.dmn = false; e.todo = false; if (abrir) e.abre[abrir] = true; }
   render();
 }
 // Tras guardar la edición de una sesión (04b-edicion.js): el calendario se queda en la fecha en la que ha quedado, con la sesión abierta
+// (salvo que haya una anotación sin guardar en otra fecha: entonces el calendario se queda donde está, la anotación sigue a la vista y se avisa de dónde ha quedado la sesión)
 function entTrasEditar(c, id, f) {
   if (!c || !entFechaOk(f)) return; const e = entEstado(c);
-  e.sel = f == today() ? '' : f; e.mes = false; e.mv = ''; e.nota = null; e.abre[id] = true;
+  e.mes = false; e.mv = ''; e.abre[id] = true;
+  if (!entIrA(c, f)) flash('Cambios guardados. La sesión ha pasado al ' + D[entDow(f)].toLowerCase() + ' ' + fmtC(f), 3200);
 }
 
 // ---- Modo «nueva sesión» del editor general de Rutinas ----
@@ -147,27 +170,29 @@ function entAccion(a, b) {
   }
   else if (a == 'entmv') { if (entMueve(c, id, +b.dataset.d)) { e.arm = ''; save(); entDiaRepinta(c); } }
   else if (a == 'entnota') {
-    const f = entSel(); e.nota = { f, text: (entNota(c, f) || { text: '' }).text, arm: false }; entDiaRepinta(c); calClases('ent');
+    const f = entSel(); e.nota = { f, text: (entNota(c, f) || { text: '' }).text, arm: false }; entDiaRepinta(c);
     const t = $('#entnt'); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (er) { } }
   }
   else if (a == 'entnotaok') {
     const ed = e.nota; if (!ed) return true;
     const cambio = entNotaPon(c, ed.f, ed.text); e.nota = null; if (cambio) { save(); flash(entNota(c, ed.f) ? 'Anotación guardada' : 'Anotación eliminada'); }
-    entDiaRepinta(c); calRefresca('ent'); calClases('ent');
+    entDiaRepinta(c); calRefresca('ent');
   }
   else if (a == 'entnotano') {
     const ed = e.nota; if (!ed) return true;
-    if (String(ed.text || '').trim() != (entNota(c, ed.f) || { text: '' }).text && !confirm('¿Descartar los cambios de la anotación?')) return true;
-    e.nota = null; entDiaRepinta(c); calClases('ent');
+    if (entNotaSucia(c, ed) && !confirm('¿Descartar los cambios de la anotación?')) return true;
+    e.nota = null; entDiaRepinta(c);
   }
   else if (a == 'entnotadel') {
     const ed = e.nota; if (!ed) return true;
     if (!ed.arm) { ed.arm = true; entDiaRepinta(c); return true; }
     if (entNotaQuita(c, ed.f)) { save(); flash('Anotación eliminada'); }
-    e.nota = null; entDiaRepinta(c); calRefresca('ent'); calClases('ent');
+    e.nota = null; entDiaRepinta(c); calRefresca('ent');
   }
-  else if (a == 'entver') {   // desde el Resumen: ir a la fecha pedida (y abrir la sesión pedida)
-    ptab = 'ej'; if (entFechaOk(b.dataset.f)) e.sel = b.dataset.f == today() ? '' : b.dataset.f; e.mes = false; e.mv = ''; e.nota = null; if (id) e.abre[id] = true; render();
+  else if (a == 'entver') {   // desde el Resumen: ir a la fecha pedida (y abrir la sesión pedida). Es un cambio de fecha: con texto sin guardar en otra fecha se pregunta (y si se dice que no, no se mueve nada)
+    const f = entFechaOk(b.dataset.f) ? b.dataset.f : '';
+    if (f && !entAntes(f)) return true;
+    ptab = 'ej'; if (f) { if (e.nota && e.nota.f != f) e.nota = null; e.sel = f == today() ? '' : f; } e.mes = false; e.mv = ''; if (id) e.abre[id] = true; render();
   }
   else if (a == 'entpdf') {
     const L = entLunes(entSel()), S = entSemana(c, L); e.dmn = false; e.todo = false; entDiaRepinta(c);   // el menú se cierra al elegir una acción
@@ -182,3 +207,35 @@ function entInput(t) {
   if (t.id == 'entnt') { const c = cc(), e = c && entEstado(c); if (e && e.nota) e.nota.text = t.value; return true; }
   return false;
 }
+
+// ---- Escribir una anotación con el calendario fijo: que el teclado no tape el cuadro ni sus botones (v-81) ----
+// El calendario se queda pegado arriba también al escribir; el cuadro tiene que verse ENTRE el calendario y el teclado. En iOS el teclado no reduce la página: la tapa. Por eso (1) mientras se escribe se reserva espacio al final
+// (CSS .ent.escribe: así la página puede subir el cuadro en vez de mover toda la pantalla, que sacaría el calendario fijo de la vista), (2) el campo pide quedar por debajo del calendario (scroll-margin-top) y (3) cuando el teclado
+// ya está desplegado se comprueba dónde ha quedado el cuadro y, solo si hace falta, se corrige lo justo (entNotaVisible). En iPhone en horizontal no cabe todo y el calendario se suelta solo entonces (CSS, max-height:480px).
+// Píxeles que hay que desplazar la página para que el cuadro `r` ({top,bottom}) quede entre `arriba` (justo bajo el calendario fijo) y `abajo` (justo sobre el teclado). Positivo = la página baja (el contenido sube); negativo = sube.
+// Manda el principio del cuadro (el campo): nunca se deja bajo el calendario; si no cabe todo, los botones quedan al alcance del desplazamiento. Cero = ya se ve bien: no se toca nada (así no hay saltos).
+function entNotaDy(r, arriba, abajo, m) {
+  m = m == null ? 8 : m;
+  const falta = r.top - (arriba + m);             // < 0: el principio está tapado por el calendario fijo
+  if (falta < -1) return falta;
+  const sobra = r.bottom - (abajo - m);           // > 0: los botones quedan bajo el teclado
+  return sobra > 1 ? Math.max(0, Math.min(sobra, falta)) : 0;
+}
+// Comprueba, con el cuadro enfocado, que se ve entero entre el calendario fijo y el teclado, y corrige lo justo
+function entNotaVisible() {
+  try {
+    const ta = document.getElementById('entnt'); if (!ta || document.activeElement !== ta) return;   // solo mientras se escribe
+    const tarj = ta.closest('.ent-ne'), root = calRoot('ent'); if (!tarj) return;
+    const vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, vb = vv ? vv.offsetTop + vv.height : window.innerHeight;   // zona visible (sin el teclado), en las mismas coordenadas que getBoundingClientRect
+    const cs = root ? getComputedStyle(root) : null, fija = !!cs && cs.position == 'sticky';
+    // Límite de arriba = donde quedará la franja ya pegada (su sitio fijo + su alto), no donde está ahora: si aún no ha llegado arriba, al desplazar la página sube junto con el cuadro y no lo tapa
+    const tope = fija ? (parseFloat(cs.top) || 0) + root.getBoundingClientRect().height : vt;
+    const dy = entNotaDy(tarj.getBoundingClientRect(), Math.max(vt, tope), vb);
+    if (dy && window.scrollBy) window.scrollBy(0, dy);
+  } catch (er) { }
+}
+let ENT_TM1 = 0, ENT_TM2 = 0;
+const entNotaPronto = (ms, n) => { if (n == 2) { clearTimeout(ENT_TM2); ENT_TM2 = setTimeout(entNotaVisible, ms); } else { clearTimeout(ENT_TM1); ENT_TM1 = setTimeout(entNotaVisible, ms); } };
+// Al enfocar el cuadro (el teclado tarda unos 300 ms en desplegarse: se mira al empezar y cuando ya está) y cada vez que cambia la zona visible (teclado que sube o baja, giro de la pantalla)
+document.addEventListener('focusin', ev => { if (ev.target && ev.target.id == 'entnt') { entNotaPronto(90, 1); entNotaPronto(450, 2); } });
+if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', () => entNotaPronto(90, 1));
