@@ -35,8 +35,8 @@ function entSub(s) {
 // Una sesión sola en el día se ve abierta; con varias, cerradas. Lo que el usuario abre o cierra a mano manda (ENT.abre guarda true/false).
 const entAbierta = (s, tot) => (ENT.abre[s.id] !== undefined ? !!ENT.abre[s.id] : tot == 1);
 // ¿El editor de asignadas (aed) está abierto sobre esta sesión?
-const entEditando = s => !!aed && (s.k == 'p' ? aed.k == 'p' && aed.id == s.obj.id : aed.k == 'w' && aed.id == s.obj.id && aed.d == s.di);
-const entDelPaciente = c => !!aed && ((aed.k == 'p' && (c.plans || []).some(p => p.id == aed.id)) || (aed.k == 'w' && cw(c).some(w => w.id == aed.id)));
+const entEditando = s => !!aed && !aed.tpl && (s.k == 'p' ? aed.k == 'p' && aed.id == s.obj.id : aed.k == 'w' && aed.id == s.obj.id && aed.d == s.di);
+const entDelPaciente = c => !!aed && !aed.tpl && ((aed.k == 'p' && (c.plans || []).some(p => p.id == aed.id)) || (aed.k == 'w' && cw(c).some(w => w.id == aed.id)));
 
 // ---- El calendario de esta pantalla (el componente es 04m-calendario.js; aquí solo se le dice de dónde salen los datos) ----
 calUso('ent', {
@@ -44,7 +44,7 @@ calUso('ent', {
   pon: p => { const e = entUsoEstado(); if ('sel' in p && p.sel === today()) p.sel = ''; Object.assign(e, p); },
   datos: (d, h) => { const c = cc(); return c ? entCuentas(c, d, h) : { n: {}, nt: {} }; },
   alElegir: (f, o) => entAlElegir(f, o),
-  bloqueado: () => !!aed,                                        // mientras se edita una sesión no se cambia de fecha (se perdería el borrador) y el calendario no se queda pegado arriba: es lo ÚNICO que lo suelta (al escribir una anotación sigue fijo)
+  bloqueado: () => !!aed && !aed.tpl,                            // mientras se edita una sesión no se cambia de fecha (se perdería el borrador) y el calendario no se queda pegado arriba: es lo ÚNICO que lo suelta (al escribir una anotación sigue fijo)
   antes: f => entAntes(f)
 });
 // Antes de ir a la fecha `f`: si hay una anotación con texto cambiado en OTRA fecha, se pregunta (true = adelante, se descartará); sin cambios, o en la misma fecha, no se pregunta nada
@@ -119,6 +119,7 @@ function entIrA(c, f) {
 }
 // ---- Volver a la ficha del paciente, en la misma fecha, desde el editor general de Rutinas (la anotación sin guardar se conserva: sigue abierta con su texto) ----
 function entVuelve(cid, fecha, abrir) {
+  if (SES && SES.origen == 'gen') { cgVuelve(cid, fecha, abrir); return; }   // PR 5B: la sesión se empezó en el calendario general: se vuelve allí (misma fecha, filtros y sesiones abiertas)
   SES = null; tab = 'cli'; masOn = false; st.cc = cid; pdet = true; ptab = 'ej'; const c = st.clients.find(x => x.id == cid);
   if (c) { const e = entEstado(c); entIrA(c, fecha); e.mes = false; e.mv = ''; e.mn = ''; e.dmn = false; e.todo = false; if (abrir) e.abre[abrir] = true; }
   render();
@@ -128,7 +129,9 @@ function entVuelve(cid, fecha, abrir) {
 function entTrasEditar(c, id, f) {
   if (!c || !entFechaOk(f)) return; const e = entEstado(c);
   e.mes = false; e.mv = ''; e.abre[id] = true;
-  if (!entIrA(c, f)) flash('Cambios guardados. La sesión ha pasado al ' + D[entDow(f)].toLowerCase() + ' ' + fmtC(f), 3200);
+  const ok = entIrA(c, f);
+  if (tab == 'cal') { cgTrasEditar(c, id, f); return; }   // PR 5B: editada desde el calendario general: allí manda su propia fecha y su propio aviso
+  if (!ok) flash('Cambios guardados. La sesión ha pasado al ' + D[entDow(f)].toLowerCase() + ' ' + fmtC(f), 3200);
 }
 
 // ---- Modo «nueva sesión» del editor general de Rutinas ----
@@ -224,8 +227,8 @@ function entNotaDy(r, arriba, abajo, m) {
 // Comprueba, con el cuadro enfocado, que se ve entero entre el calendario fijo y el teclado, y corrige lo justo
 function entNotaVisible() {
   try {
-    const ta = document.getElementById('entnt'); if (!ta || document.activeElement !== ta) return;   // solo mientras se escribe
-    const tarj = ta.closest('.ent-ne'), root = calRoot('ent'); if (!tarj) return;
+    const ta = document.activeElement; if (!ta || !(ta.id == 'entnt' || ta.id == 'cgnt' || ta.id == 'cgnl')) return;   // solo mientras se escribe (anotación de la ficha o del calendario general)
+    const tarj = ta.closest('.ent-ne'), ent = ta.closest('.ent'), root = ent && ent.querySelector('.cal'); if (!tarj) return;
     const vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, vb = vv ? vv.offsetTop + vv.height : window.innerHeight;   // zona visible (sin el teclado), en las mismas coordenadas que getBoundingClientRect
     const cs = root ? getComputedStyle(root) : null, fija = !!cs && cs.position == 'sticky';
     // Límite de arriba = donde quedará la franja ya pegada (su sitio fijo + su alto), no donde está ahora: si aún no ha llegado arriba, al desplazar la página sube junto con el cuadro y no lo tapa
@@ -237,5 +240,5 @@ function entNotaVisible() {
 let ENT_TM1 = 0, ENT_TM2 = 0;
 const entNotaPronto = (ms, n) => { if (n == 2) { clearTimeout(ENT_TM2); ENT_TM2 = setTimeout(entNotaVisible, ms); } else { clearTimeout(ENT_TM1); ENT_TM1 = setTimeout(entNotaVisible, ms); } };
 // Al enfocar el cuadro (el teclado tarda unos 300 ms en desplegarse: se mira al empezar y cuando ya está) y cada vez que cambia la zona visible (teclado que sube o baja, giro de la pantalla)
-document.addEventListener('focusin', ev => { if (ev.target && ev.target.id == 'entnt') { entNotaPronto(90, 1); entNotaPronto(450, 2); } });
+document.addEventListener('focusin', ev => { if (ev.target && (ev.target.id == 'entnt' || ev.target.id == 'cgnt' || ev.target.id == 'cgnl')) { entNotaPronto(90, 1); entNotaPronto(450, 2); } });
 if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener('resize', () => entNotaPronto(90, 1));

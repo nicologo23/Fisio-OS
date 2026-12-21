@@ -31,8 +31,8 @@ const SX_GRUPO = { usado: 'Usados anteriormente', plan: 'Planificados (fechas fu
 function sxCont() {
   if (!SX) return null;
   let c = null;
-  if (!SX.m) { const r = cur(); if (r && r.id === SX.rid && tab == 'rut') c = r; }
-  else if (typeof aed != 'undefined' && aed && aed.id === SX.aid && aed.k === SX.ak && (aed.k != 'w' || aed.d === SX.ad) && tab == 'cli' && st.cc === SX.cid) c = aeCont();
+  if (!SX.m) { const r = cur(); if (r && r.id === SX.rid && rutMis()) c = r; }
+  else if (typeof aed != 'undefined' && aed && aed.id === SX.aid && aed.k === SX.ak && (aed.k != 'w' || aed.d === SX.ad) && aeEnTab() && (aed.tpl || st.cc === SX.cid)) c = aeCont();   // ficha, calendario general o (sesión de plantilla) Rutinas
   if (!c) return null;
   if (SX.b && !blPorId(c, SX.b)) return null;
   return c;
@@ -41,6 +41,7 @@ function sxDestino(c) {
   const bk = SX.b ? blPorId(c, SX.b) : null, blq = bk ? 'Bloque ' + blLetraDe(c, bk) + (bk.name ? ' · ' + bk.name : '') : (blLista(c).length ? 'Fuera de los bloques' : '');
   let t;
   if (!SX.m) t = 'Rutina «' + (c.name || '') + '»';
+  else if (aed && aed.tpl) { const q = plsPorId(aed.tpl); t = 'Sesión «' + (aed.draft.name || '') + '» · plantilla «' + ((q && q.name) || '') + '»'; }
   else { const p = st.clients.find(x => x.id === SX.cid), n = p ? p.name : ''; t = SX.ak == 'p' ? 'Rutina asignada «' + (aed.draft.name || '') + '»' : 'Plan semanal «' + (aed.draft.name || '') + '» · ' + (c.day || ''); if (n) t += ' · ' + n; }
   return { t, b: blq, corto: bk ? 'Bloque ' + blLetraDe(c, bk) : (blLista(c).length ? 'fuera de bloques' : '') };
 }

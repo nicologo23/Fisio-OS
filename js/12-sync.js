@@ -63,6 +63,7 @@ const Sync=(()=>{
         if(doc.esquema>Datos.esquema)throw Object.assign(new Error('esquema'),{mensaje:'Otro dispositivo usa una versión más nueva de la app. Actualiza esta app para seguir sincronizando.'});
         const r=Datos.fusionar(st,doc.registros);
         fixCases();   // un dispositivo con la versión anterior aún puede mandar anotaciones de tipo «Progreso»
+        semanaMigra();   // y la semana de trabajo antigua (st.week) que aún no se haya recuperado como plantilla (PR 5B): idempotente
         for(const k in r)tot[k]+=r[k];tot.archivos++;
         vistos[f.id]=f.version;await Datos.meta.set('sync_vistos',vistos)}
       await Datos.vaciar();
@@ -108,7 +109,7 @@ const Sync=(()=>{
     else if(a=='sycuse'){const r=Datos.usarConflicto(st,b.dataset.id);if(r.ok){save();render();flash('Versión restaurada. La que había antes queda guardada aquí por si quieres volver a ella.')}else flash(r.msg)}
     else if(a=='sycdel'){const id=b.dataset.id;if(delArm!='x'+id){delArm='x'+id;render();return}Datos.descartarConflicto(st,id);delArm=null;save();render();flash('Conflicto descartado')}}
 
-  const TIPOS={client:'Paciente',plan:'Plan',week:'Semana',case:'Lesión',entry:'Anotación',salto:'Salto',dinamo:'Dinamometría',notadia:'Anotación del calendario',routine:'Rutina',group:'Grupo',exercise:'Ejercicio propio',favorito:'Favorito',bloqueguardado:'Bloque guardado',override:'Ajuste de ejercicio',ajuste:'Ajustes'};
+  const TIPOS={client:'Paciente',plan:'Plan',week:'Semana',case:'Lesión',entry:'Anotación',salto:'Salto',dinamo:'Dinamometría',notadia:'Anotación del calendario',routine:'Rutina',group:'Grupo',exercise:'Ejercicio propio',favorito:'Favorito',bloqueguardado:'Bloque guardado',plantillasem:'Plantilla semanal',notagen:'Anotación general del calendario',override:'Ajuste de ejercicio',ajuste:'Ajustes'};
   function nombreDe(c){const d=c.data||{};return d.name||d.text||d.dx||(c.kind=='favorito'&&typeof byId=='function'&&byId(d.e)?byId(d.e).n:'')||(c.kind=='salto'?(d.tipo||'')+' '+(d.date||''):c.kind=='dinamo'?(d.gesto||'')+' '+(d.date||''):'')||(c.kind=='ajuste'&&c.rid=='semana'?'Tablero semanal':'')||''}
   function tarjeta(){
     const ok=prov&&prov.configurado(),on=activo(),con=on&&prov.conectado();

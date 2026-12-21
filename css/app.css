@@ -784,3 +784,59 @@ table.inutab td:first-child,table.inutab th:first-child{position:sticky;left:0;b
 /* modo «nueva sesión» del editor general de Rutinas */
 .ses-ban{display:flex;flex-direction:column;gap:2px;border-left:4px solid var(--ac)}.ses-ban small{font-size:12.5px}
 .ses-ban .row{margin:8px 0 0}.ses-ban .ses-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;margin-top:2px}.ses-ban .ses-chk input{min-height:0;width:20px;height:20px}
+/* ===== PR 5B (21/12/2026): Calendario general y Rutinas › Plantillas semanales =====
+   El calendario general reutiliza TODO lo de .cal / .ent-* (calendario de cinco días, tarjetas de sesión, anotaciones, «Añadir sesión»): aquí solo lo que es propio de verlo por pacientes, los filtros y las plantillas. */
+.ent-ti small{display:block;margin-top:1px;font-size:13px;font-weight:400;color:var(--mut)}
+@media (min-width:900px){.ent.cg{max-width:760px}}
+.cg-p{display:flex;flex-direction:column;gap:8px}
+.cg-ph{display:flex;align-items:center;gap:4px;margin-top:8px}
+.cg-pn{flex:1;min-width:0;justify-content:flex-start;gap:5px;min-height:40px;padding:0 4px;background:transparent;color:var(--tx);font-size:17px;text-align:left}
+.cg-pn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.cg-pn svg{flex:none;color:var(--mut)}
+.cg-an{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cg-lb{padding:0 4px;font-size:13px;font-weight:600;color:var(--mut)}
+.cg-fp,.cg-pk{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.cg-fl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.cg-fl input,.cg-fl select,.cg-pk input{width:100%;font-size:16px;color:var(--tx)}
+.cg-pl{display:flex;flex-direction:column;gap:4px}
+.cg-op{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;min-height:44px;padding:6px 12px;border-radius:10px;background:var(--fill);color:var(--tx);font-weight:500;text-align:left}
+.cg-op small{font-size:12.5px;font-weight:400;color:var(--mut)}
+.cg-op.on{background:var(--cal-bg);color:var(--cal-tx)}
+.cg-hint{margin:2px 4px;font-size:13px}
+.cg-chs{display:flex;flex-wrap:wrap;gap:6px}
+.cg-ch{min-height:32px;padding:0 8px 0 12px;gap:6px;border-radius:99px;font-size:14px;font-weight:500;background:var(--cal-bg);color:var(--cal-tx)}
+.cg-ch svg{flex:none;width:13px;height:13px}
+.cg-fuera{display:flex;flex-direction:column;margin-bottom:4px}
+.cg-ep{margin:0 4px 6px;font-size:13.5px}
+/* al llegar a la ficha desde el calendario se enseña «‹ Calendario» y se esconde «‹ Pacientes» (SIN quitarlo del DOM: los gestos de deslizar ensayan la pantalla vecina pulsando una copia de ese botón) */
+.dh .cg-oc{display:none!important}
+/* Rutinas: selector «Mis rutinas | Plantillas semanales» y plantillas */
+.rsec{margin:4px 0 12px;max-width:520px}
+.plsw{display:flex;flex-direction:column}   /* (la clase .pls ya existe: es la línea de estado de la lista de Pacientes) */
+.pls-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.pls-h h3{margin:6px 4px 6px;min-width:0}.pls-h .pri{flex:none;white-space:nowrap}
+.pls-l{display:flex;flex-direction:column;gap:8px}
+.pls-f{display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;background:var(--card);border-radius:var(--r);box-shadow:0 0 0 .5px var(--bd)}
+.pls-r{flex:1;min-width:0;justify-content:space-between;gap:8px;min-height:62px;padding:8px 0;background:transparent;color:var(--tx);text-align:left}
+.pls-r svg{flex:none;color:var(--mut)}
+.pls-t{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.pls-t b{font-size:16px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere}   /* el nombre de la plantilla puede ocupar dos líneas antes de cortarse */
+.pls-t small{font-size:13.5px;font-weight:400;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pls-ban,.pls-ok{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--cal-bg);font-size:14.5px}
+.pls-ban span,.pls-ok span{flex:1;min-width:180px}
+.pls-ban button,.pls-ok button:not(.ent-ib){min-height:36px;padding:0 12px;font-size:14px}
+.pls-e .dh{margin:2px 0 8px}
+.pls-cab .row{margin:10px 0 0}
+.pls-d{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pls-dh{display:flex;align-items:baseline;gap:8px;padding:0 4px}.pls-dh b{font-size:16px}.pls-dh small{font-size:13px}
+.pls-add{align-self:flex-start;margin-left:-4px}
+.pls-pasa{justify-content:flex-start;align-items:center}.pls-pasa span{font-size:13.5px}
+.pls-as{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.pls-as input,.pls-as select{width:100%;font-size:16px;color:var(--tx)}
+.pls-as button[disabled]{opacity:.45}
+.pls-pt{margin:2px 4px;font-size:15px}
+.pls-nt{margin:2px 4px;font-size:13.5px}
+.pls-pv{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.pls-pv li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:6px 10px;border-radius:10px;background:var(--fill);font-size:14.5px}
+.pls-pv li b{min-width:92px}
+.pls-pv li em{flex-basis:100%;font-style:normal;font-size:12.5px;color:var(--mut)}
+.pls-pv li.dup em{color:var(--warn)}

@@ -81,14 +81,14 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('al volver a la original sus bloques conservan su estado (A plegado, B no) y no se tocaron por plegar en la copia', d.querySelector('#app .blk[data-blk="bea"]').classList.contains('plegado') && !d.querySelector('#app .blk[data-blk="beb"]').classList.contains('plegado'));
   ev(`(()=>{const c=st.routines[st.routines.length-1];blPorId(c,'${idsC[0]}').name='Solo copia';blQuitaBloque(c,'${idsC[1]}',true)})()`);
   T('editar o quitar un bloque de la copia (por su id) no toca la original', J(rut()) == orig0);
-  // blFirma (la usa «Copiar a Semana» para reconocer una rutina por su contenido)
+  // blFirma (la usan las plantillas semanales para reconocer una sesión idéntica por su contenido al asignar)
   seed(); tab('rut'); ev(`st.active='re1';render()`); clk('#app [data-a=erduprut]');
   const fir = cp(ev(`(()=>{const o=st.routines.find(x=>x.id=='re1'),c=st.routines.find(x=>x.id==st.active);c.name=o.name;
     const fo=blFirma(o),fc=blFirma(c),dO=Object.assign({name:o.name},blCopia(o)),dC=Object.assign({name:c.name},blCopia(c));
     const busca=dia=>{const j=blFirma(dia);const r=st.routines.find(x=>x.name==dia.name&&blFirma(x)==j);return r&&r.id};
     return {distinta:fo!=fc,dO:busca(dO),dC:busca(dC),idO:o.id,idC:c.id,igualSinIds:fo.replace(/"id":"[^"]*"/g,'')==fc.replace(/"id":"[^"]*"/g,'').replace(/"b":"[^"]*"/g,m=>m)}})()`));
   T('blFirma incluye los ids de bloque: la copia tiene firma distinta de la original, aunque se llamen igual', fir.distinta);
-  T('«Copiar a Semana» (búsqueda por nombre + firma) reconoce cada rutina por separado: un día de la original da la original y uno de la copia da la copia', fir.dO == fir.idO && fir.dC == fir.idC && fir.idO != fir.idC);
+  T('reconocer una rutina por su contenido (búsqueda por nombre + firma) distingue cada rutina por separado: un día de la original da la original y uno de la copia da la copia', fir.dO == fir.idO && fir.dC == fir.idC && fir.idO != fir.idC);
   clk('#app [data-a=erduprut]');
   T('duplicar otra vez (la copia de la copia) vuelve a generar ids nuevos, distintos de todas las rutinas anteriores', ev(`(()=>{const L=st.routines.filter(x=>x.blocks).map(x=>x.blocks.map(b=>b.id)).flat();return L.length==6&&new Set(L).size==6})()`));
   ev(`st.active='re2';render()`); clk('#app [data-a=erduprut]');

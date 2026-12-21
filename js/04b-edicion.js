@@ -1,24 +1,27 @@
 // Edición de rutinas y planes semanales YA asignados a un paciente (pestaña Ejercicio de su ficha)
 // Se trabaja sobre un BORRADOR (copia): solo «Guardar» cambia los datos del plan; «Cancelar» no toca nada.
 // Guardar modifica ese mismo registro (conserva su id) y no toca la rutina original de «Rutinas», ni otros días, planes, semanas o pacientes.
-// Estado solo en memoria: aed = {k 'p' rutina | 'w' plan semanal, id, draft copia editable, orig texto de la copia al abrir, d día abierto (planes semanales), ded fecha de inicio deducida, pick buscador de ejercicios}
+// Estado solo en memoria: aed = {k 'p' rutina | 'w' plan semanal, id, draft copia editable, orig texto de la copia al abrir, d día abierto (planes semanales), ded fecha de inicio deducida, pick buscador de ejercicios,
+//   tpl (PR 5B) id de la PLANTILLA SEMANAL cuando lo que se edita es una sesión de una plantilla (Rutinas › Plantillas semanales): k es 'p', id es el de la sesión y se guarda en la plantilla, no en un paciente}
 let aed=null;
 const aeObj=()=>{const c=cc();return c&&aed?(aed.k=='p'?(c.plans||[]).find(x=>x.id==aed.id):cw(c).find(x=>x.id==aed.id)):null};
 const aeCont=()=>aed.k=='p'?aed.draft:aed.draft.days[aed.d];   // contenedor que se edita: la rutina (borrador) o el día abierto del plan semanal
 const aeItems=()=>aeCont().items;
 const aeSucio=()=>!!aed&&JSON.stringify(aed.draft)!==aed.orig;
+// ¿Es esta pestaña un sitio donde se pinta el editor (y, con él, sus paneles: selector, bloques guardados, edición conjunta)? La ficha y el calendario general, para sesiones de un paciente; Rutinas, para una sesión de plantilla
+const aeEnTab=()=>!!aed&&(aed.tpl?tab=='rut':(tab=='cli'||tab=='cal'));
 const aeFechaOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!isNaN(pd(v));
 function aeRes(){const q=paNorm(aed.pick.q).trim();if(q.length<2)return'<p class="mut aehint">Escribe al menos 2 letras del nombre del ejercicio.</p>';
  const r=all().filter(e=>exHay(e).includes(q)).slice(0,30);
  return r.length?r.map(e=>`<button type="button" class="aepi" data-a="aepick" data-id="${esc(e.id)}">${esc(e.n)}</button>`).join(''):'<p class="mut aehint">No hay ejercicios con ese nombre en la biblioteca.</p>'}
 function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d]:null,fd=w&&aeFechaOk(d.start)?new Date(pd(d.start)+aed.d*864e5).toISOString().slice(0,10):'';
- const cab=`<label class="lb">${w?'Nombre del plan semanal':'Nombre de la rutina'}<input id="aen" value="${esc(d.name)}"></label><label class="lb">${w?'Fecha de inicio de la semana':'Fecha de la rutina'}<input type="date" id="aef" value="${esc((w?d.start:d.date)||'')}"></label>`;
+ const cab=`<label class="lb">${w?'Nombre del plan semanal':aed.tpl?'Nombre de la sesión':'Nombre de la rutina'}<input id="aen" value="${esc(d.name)}"></label>${aed.tpl?'':`<label class="lb">${w?'Fecha de inicio de la semana':'Fecha de la rutina'}<input type="date" id="aef" value="${esc((w?d.start:d.date)||'')}"></label>`}`;
  const aviso=w?(aed.ded?'<p class="mut aenote">La fecha de inicio de este plan se había deducido de la fecha de asignación; al guardar quedará la que pongas aquí.</p>':'')+(aeFechaOk(d.start)&&new Date(pd(d.start)).getUTCDay()!=1?'<p class="mut aenote">La fecha de inicio no es lunes: el «Lunes» del plan se fechará ese día y los demás días contarán a partir de ahí.</p>':''):'';
  const dias=w?`<div class="segc aedays" role="tablist" aria-label="Días del plan semanal">${D.map((n,i)=>`<button role="tab" aria-selected="${aed.d==i}" data-a="aeday" data-d="${i}" class="${aed.d==i?'on':''}${d.days[i].name||d.days[i].items.length?' has':''}" title="${esc(n+(d.days[i].name?': '+d.days[i].name:': descanso'))}">${n.slice(0,3)}</button>`).join('')}</div>
 <div class="aeday"><div class="aedh"><b>${D[aed.d]}${fd?' · '+esc(fmtC(fd)):''}</b><button type="button" data-a="aerest">Marcar como descanso</button></div><label class="lb">Rutina de este día<input id="aedn" value="${esc(dy.name)}" placeholder="Descanso (sin nombre)"></label></div>`:'';
  const lista=(its.length||blLista(aeCont()).length?blEditorHTML(aeCont(),1):'')||`<p class="mut aenote">${w&&!dy.name?'Día de descanso. Añade un ejercicio para convertirlo en día de entrenamiento.':'Sin ejercicios.'}</p>`;
  const pk=aed.pick?`<div class="card aepick"><b>Sustituir «${esc((byId(its[aed.pick.i].e)||{n:'ejercicio'}).n)}» por…</b><input id="aeq" type="search" placeholder="Buscar ejercicio…" autocomplete="off" value="${esc(aed.pick.q)}"><div id="aeres" class="aeres">${aeRes()}</div><div class="row"><button type="button" data-a="aepx">Cerrar buscador</button></div></div>`:'';
- return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${rsmHTML(aeCont(),1)}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}${erBarHTML(1)}${erHojaHTML(1)}${bgPanel(1)}${sxPanel(1)}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
+ return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':aed.tpl?'Editar sesión de la plantilla':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${rsmHTML(aeCont(),1)}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}${erBarHTML(1)}${erHojaHTML(1)}${bgPanel(1)}${sxPanel(1)}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
 // Acciones (todas empiezan por «ae»). Devuelve true si la acción era de este archivo.
 function aeAccion(a,b){const i=+b.dataset.i;
  if(a=='aeedit'){const c=cc(),o=b.dataset.k=='p'?(c.plans||[])[i]:cw(c)[i];if(!o)return true;
@@ -39,6 +42,10 @@ function aeAccion(a,b){const i=+b.dataset.i;
   aed.pick=null;render()}
  else if(a=='aerest'){const dy=aed.draft.days[aed.d];dy.name='';dy.items=[];delete dy.blocks;aed.pick=null;render()}
  else if(a=='aecancel'){if(aeSucio()&&!confirm('Se perderán los cambios sin guardar. ¿Cancelar la edición?'))return true;aed=null;render()}
+ else if(a=='aesave'&&aed.tpl){const p=plsPorId(aed.tpl),bs=p&&plsBusca(p,aed.id);
+  if(!bs){aed=null;flash('Esta sesión ya no existe');render();return true}
+  const d=aed.draft,nm=String(d.name||'').trim();if(!nm){flash('Pon un nombre');return true}
+  bs.s.name=nm;bs.s.note=d.note||'';blAsigna(bs.s,d);blNormaliza(bs.s);aed=null;save();flash('Cambios guardados');render()}
  else if(a=='aesave'){const o=aeObj();if(!o){aed=null;flash('Este elemento ya no existe');render();return true}
   const d=aed.draft,nm=String(d.name||'').trim(),f=aed.k=='w'?d.start:d.date;
   if(!nm){flash('Pon un nombre');return true}

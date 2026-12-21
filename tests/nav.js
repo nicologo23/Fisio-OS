@@ -11,12 +11,12 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
   T('barra inferior: Hoy · Pacientes · Informes · Más (sin Fisioterapia)', JSON.stringify(barra()) == JSON.stringify(['Hoy', 'Pacientes', 'Informes', 'Más']));
   T('menú lateral: apartados principales en orden', JSON.stringify(lado()) == JSON.stringify(['Hoy', 'Pacientes', 'Informes']));
   T('menú lateral: separador con encabezado «Herramientas»', !!d.querySelector('#nav .nv-sep') && /Herramientas/.test(d.querySelector('#nav .nv-sep').textContent));
-  T('menú lateral: Biblioteca, Rutinas, Semana', JSON.stringify(txt('#nav .nv-tools button')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Semana']));
+  T('menú lateral: Biblioteca, Rutinas, Calendario', JSON.stringify(txt('#nav .nv-tools button')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Calendario']));
   T('menú lateral: Ajustes abajo del todo', txt('#nav .nv-foot button')[0] == 'Ajustes');
-  T('sin selectores internos (Rutinas|Semana, Lesiones|Grupos)', d.querySelector('#seg').innerHTML == '' && !d.querySelector('.segc'));
+  T('sin selectores internos en la cabecera (el selector «Mis rutinas | Plantillas semanales» vive dentro de Rutinas)', d.querySelector('#seg').innerHTML == '' && !d.querySelector('#hdr .segc, header .segc'));
 
   // Selección y título de cada pantalla
-  const titulos = { hoy: 'Hoy', cli: 'Pacientes', grp: 'Informes', lib: 'Biblioteca', rut: 'Rutinas', sem: 'Semana', dat: 'Ajustes' };
+  const titulos = { hoy: 'Hoy', cli: 'Pacientes', grp: 'Informes', lib: 'Biblioteca', rut: 'Rutinas', cal: 'Calendario', dat: 'Ajustes' };
   for (const k of Object.keys(titulos)) {
     tab(k);
     const principal = ['hoy', 'cli', 'grp'].includes(k);
@@ -33,7 +33,7 @@ H.run(async ({ w, d, clk, tab, app, T, errs, S }) => {
   clk('#tabbar [data-a=mas]');
   const m = d.getElementById('mas');
   T('«Más» abre el panel', !m.hidden && d.querySelector('#tabbar [data-a=mas]').getAttribute('aria-expanded') == 'true');
-  T('«Más»: Biblioteca, Rutinas, Semana y Ajustes', JSON.stringify(txt('#mas .mas-hoja > button:not(.mas-est)')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Semana', 'Ajustes']));
+  T('«Más»: Biblioteca, Rutinas, Calendario y Ajustes', JSON.stringify(txt('#mas .mas-hoja > button:not(.mas-est)')) == JSON.stringify(['Biblioteca', 'Rutinas', 'Calendario', 'Ajustes']));
   T('«Más» abierto aparece marcado', on('#tabbar').includes('mas'));
   clk('#mas [data-a=tab][data-k=rut]');
   T('elegir Rutinas: va a Rutinas y cierra el panel', w.eval('tab') == 'rut' && d.getElementById('mas').hidden);

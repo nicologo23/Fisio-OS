@@ -120,8 +120,8 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('independencia: cambiar el original NO cambia el plan ya asignado', ev(`st.clients.find(x=>x.id=='kc').plans[0].blocks[0].name`) != 'CAMBIADO' && ev(`st.clients.find(x=>x.id=='kc').plans[0].items[0].load`) != '99 kg');
   ev(`st.clients.find(x=>x.id=='kc').plans[0].items[1].load='1 kg'`);
   T('independencia: cambiar el plan asignado NO cambia la rutina', run5('return r.items[1].load')!='1 kg');
-  const ws = ev(`(()=>{const r=st.routines.find(x=>x.id=='${r5}');st.week={0:r.id};const s=weekSnap();return JSON.parse(JSON.stringify(s))})()`);
-  T('plan semanal (weekSnap): el día lleva bloques copiados en profundidad', ws.length == 7 && !!ws[0].blocks && ws[0].items.length == 3 && !ws[1].blocks && ws[1].items.length == 0 && ws[0].blocks !== undefined);
+  const ws = ev(`(()=>{const r=st.routines.find(x=>x.id=='${r5}');st.week={0:r.id};const s=D.map((d,i)=>{const r=st.routines.find(x=>x.id===st.week[i]);return Object.assign({day:d,name:r?r.name:''},blCopia(r||{items:[]}))});return JSON.parse(JSON.stringify(s))})()`);
+  T('plan semanal (copia de la semana): el día lleva bloques copiados en profundidad', ws.length == 7 && !!ws[0].blocks && ws[0].items.length == 3 && !ws[1].blocks && ws[1].items.length == 0 && ws[0].blocks !== undefined);
   T('copiar un plan a Rutinas: con bloques y sin compartir objetos', ev(`(()=>{const p=st.clients.find(x=>x.id=='kc').plans[0];const x=Object.assign({id:'rx',name:'c'},blCopia(p));return x.blocks!==p.blocks&&x.items[0]!==p.items[0]&&x.blocks.length==p.blocks.length})()`));
   T('comparación por contenido incluye la estructura de bloques', ev(`(()=>{const a={items:[{e:'1'}],blocks:[{id:'b1'}]},b={items:[{e:'1'}]};return blFirma(a)!=blFirma(b)&&blFirma(b)==blFirma({items:[{e:'1'}]})})()`));
 
@@ -194,10 +194,10 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush }) => {
   T('importar una copia con bloques conserva la estructura', J(S().routines.find(r => r.id == rid)) == dump);
 
   // ---- 12b) Editar lo ya asignado con bloques (borrador → «Guardar cambios») y plan semanal con bloques ----
-  ev(`(()=>{const r=st.routines.find(x=>x.id=='${r5}'),c=st.clients.find(x=>x.id=='kc');st.week={0:r.id,2:r.id};const sn=weekSnap();c.weeks.unshift(Object.assign({id:'wbk',date:today(),start:'2026-12-14',name:'Semana con bloques',note:'',days:sn},{}));save();render()})()`);
+  ev(`(()=>{const r=st.routines.find(x=>x.id=='${r5}'),c=st.clients.find(x=>x.id=='kc');st.week={0:r.id,2:r.id};const sn=D.map((d,i)=>{const r=st.routines.find(x=>x.id===st.week[i]);return Object.assign({day:d,name:r?r.name:''},blCopia(r||{items:[]}))});c.weeks.unshift(Object.assign({id:'wbk',date:today(),start:'2026-12-14',name:'Semana con bloques',note:'',days:sn},{}));save();render()})()`);
   await flush();
   const wk0 = J(S().clients.find(c => c.id == 'kc').weeks[0]);
-  T('plan semanal asignado desde Semana: los días con rutina de bloques llevan sus bloques y los de descanso no', S().clients.find(c => c.id == 'kc').weeks[0].days.filter(x => x.blocks).length == 2);
+  T('plan semanal asignado (antiguo): los días con rutina de bloques llevan sus bloques y los de descanso no', S().clients.find(c => c.id == 'kc').weeks[0].days.filter(x => x.blocks).length == 2);
   tab('cli'); clk('#plist [data-a=selc][data-id=kc]'); clk('[data-a=ptab][data-v=ej]'); ev('ENT.todo=true;render()');
   const planKC = () => S().clients.find(c => c.id == 'kc').plans.find(p => p.id == 'ppdf');
   const antesP = J(planKC());

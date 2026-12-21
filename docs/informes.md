@@ -151,3 +151,10 @@ Decisión del usuario (18/12/2026): cuando se añada o cambie algo en la app, ha
 
 ## Bloques de ejercicio en Informes (v-68)
 En el apartado «Ejercicio terapéutico» (vista previa y PDF individual) las rutinas y planes con bloques muestran la cabecera de cada bloque (letra, nombre, modo, rondas, valores generales, indicaciones) y los ejercicios numerados A1, A2, B1… (`infiItems` en `07g`). Sin bloques sale exactamente igual que antes. No hay estadísticas nuevas: sigue siendo lo prescrito.
+
+## Revisión del PR 5B: calendario general y plantillas semanales (v-82, 21/12/2026)
+Revisado como pide «Mantenimiento: cada novedad, a Informes»: **no entra nada nuevo** (ni en el motor `07d`, ni en Individuales, Colectivos o Comparativas, ni en sus PDF). Por qué:
+- **Plantillas semanales** (`st.plsem`) y **anotaciones generales** del calendario (`st.notasgen`): no son datos de un paciente; no cuentan en ninguna estadística, vista previa ni PDF (igual que las anotaciones de la ficha, §17.5 de `docs/ejercicio-diseno.md`).
+- **Sesiones creadas al asignar una plantilla:** son rutinas asignadas normales (`client.plans`) leídas con `entSesiones`, así que entran en Informes (apartado «Ejercicio terapéutico») y en Progreso **con su fecha real** y **sin las posteriores a hoy**, como las del calendario individual. No llevan marca de procedencia (la plantilla no se enlaza con lo asignado).
+- **Calendario general y filtros:** son solo de vista (no se guardan ni se sincronizan).
+- Cobertura: `tests/plantillas.js` (sesiones asignadas en Progreso, Informes y PDF; pasadas sí, futuras no; las notas generales y las plantillas no aparecen) y `tests/calendario-general.js` (las anotaciones no entran en Progreso, Informes ni PDF).

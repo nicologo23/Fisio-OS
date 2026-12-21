@@ -3,7 +3,7 @@ const { open } = require('./lib.js');
 const H = open();
 H.run(({ w, d, clk, tab, app, S, T, K, errs, html }) => {
   T('sin errores al cargar', errs.length == 0);
-  for (const t of ['hoy', 'lib', 'rut', 'sem', 'cli', 'grp', 'dat']) {
+  for (const t of ['hoy', 'lib', 'rut', 'cal', 'cli', 'grp', 'dat']) {
     T('pestaña ' + t + ' existe', tab(t));
     const a = app();
     T('pestaña ' + t + ' sin NaN/undefined', !/NaN|undefined|\[object/.test(a));
