@@ -43,7 +43,8 @@ const bgSec = g => blSecciones(bgComoCont(g))[0];
 // ---- Pantalla ----
 const bgDestino = c => {
   if (!BG.m) return 'Rutina «' + (c.name || '') + '»';
-  const p = (typeof cc == 'function' && cc()), n = p ? p.name : '', w = aed && aed.k == 'w';
+  const p = (aed && aeCli()) || (typeof cc == 'function' && cc()), n = p ? p.name : '', w = aed && aed.k == 'w';
+  if (aed && aed.tpl) { const q = plsPorId(aed.tpl); return 'Sesión «' + (aed.draft.name || '') + '» · plantilla «' + ((q && q.name) || '') + '»'; }
   return (w ? 'Plan semanal «' + (aed.draft.name || '') + '» · ' + (c.day || '') : 'Rutina asignada «' + (aed ? aed.draft.name || '' : '') + '»') + (n ? ' · ' + n : '');
 };
 function bgFilaHTML(g) {
@@ -64,7 +65,7 @@ function bgPanel(m) {
   return `<div class="sxov bgov" data-noswipe role="dialog" aria-modal="true" aria-label="Añadir bloque guardado"><div class="sxp"><div class="sxtop"><div class="sxhd"><button type="button" class="sxcan" data-a="bgcerrar">Cerrar</button><div class="sxdest"><small class="mut">Añadir bloque guardado a</small><b>${esc(bgDestino(c))}</b></div></div></div><div class="sxbody"><div id="bglist">${bgListaHTML()}</div></div></div></div>`;
 }
 // Si el destino ya no es el mismo (otra pestaña, rutina, paciente, plan o día) la hoja se cierra sola: nunca añade a un sitio equivocado. Lo llama render().
-function bgValida() { if (BG && (blCont(BG.m) !== BG.c || (BG.m ? tab != 'cli' : tab != 'rut'))) BG = null; }
+function bgValida() { if (BG && (blCont(BG.m) !== BG.c || (BG.m ? !aeEnTab() : !rutMis()))) BG = null; }
 function bgAbre(m) { const M = m ? 1 : 0, c = blCont(M); if (!c) return; BG = { m: M, c, ab: null }; if (M && aed) aed.pick = null; render(); }
 
 // ---- Acciones (data-a «bg…») ----

@@ -3,13 +3,17 @@ const { open } = require('./lib.js');
 const H = open({ jspdf: true, wait: 900 });
 H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const abreNueva = () => { if (!d.querySelector('#fx')) clk('[data-a=fsec][data-k=nueva]'); };   // «Nueva anotación» es un panel que se abre con el botón
-  // Semana completa -> deportista
-  tab('sem'); set('#wc', 'k2'); set('#wn', 'Fase test'); clk('[data-a=aw]');
-  let s = S(); const k2 = s.clients.find(c => c.id == 'k2');
-  T('semana asignada a k2', (k2.weeks || []).length == 1 && k2.weeks[0].name == 'Fase test');
-  T('la semana del planificador se vacía', Object.values(s.week).filter(Boolean).length == 0);
-  tab('sem'); T('Nueva semana no falla', clk('[data-a=newweek]'));
-  tab('rut'); T('rutinas con contenido', app().length > 50);
+  // Plantilla semanal -> deportista (PR 5B: sustituye a «Asignar semana completa»; la asignación crea sesiones sueltas con fecha)
+  tab('rut'); clk('[data-a=plsec][data-v=pl]'); T('Rutinas › Plantillas semanales enseña la semana antigua recuperada', /Mi semana \(recuperada\)/.test(app()));
+  clk('[data-a=plsnueva]'); set('#plsn', 'Fase test');
+  clk('[data-a=plsadd][data-d="0"]'); clk('[data-a=plspick][data-r=r1]');
+  let s = S(); const pl = s.plsem.find(p => p.name == 'Fase test'); const k2 = s.clients.find(c => c.id == 'k2');
+  T('la plantilla nueva lleva su sesión del lunes (copia de la rutina)', !!pl && pl.days[0].ses.length == 1 && pl.days[0].ses[0].items.length == 3);
+  clk('[data-a=plsasig]'); set('#plsac', 'k2'); set('#plsai', '2026-12-28'); clk('[data-a=plsasok]'); s = S();
+  T('plantilla asignada a k2: una sesión suelta con fecha (no un plan semanal)', s.clients.find(c => c.id == 'k2').plans.some(p => p.date == '2026-12-28') && (s.clients.find(c => c.id == 'k2').weeks || []).length == 0);
+  T('la semana antigua del planificador no se toca', JSON.stringify(s.week) == JSON.stringify({ 0: 'r1', 2: 'r2' }));
+  tab('cal'); T('el Calendario pinta', app().length > 50);
+  tab('rut'); clk('[data-a=plsec][data-v=mis]'); T('rutinas con contenido', app().length > 50);
   // Fisio: crear, anotar, resumen, alta, reabrir
   tab('cli'); clk('#plist [data-a=selc][data-id=k2]'); clk('[data-a=ptab][data-v=cli]'); clk('[data-a=pnl]'); set('#fn', 'Test rodilla'); clk('[data-a=fnew]'); s = S();
   T('al guardar se abre la ficha de la lesión nueva dentro del paciente', w.eval('tab') == 'cli' && w.eval('ples') === true && s.cc == 'k2' && /Test rodilla/.test(d.querySelector('.lestit').textContent));

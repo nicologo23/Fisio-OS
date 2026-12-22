@@ -1,14 +1,16 @@
 // Pestañas, render() y manejo de eventos (click / input / change)
 const FNL={fn:'n',fnd:'d',fnt:'t',fna:'a',fnk:'k',fnm:'m',fns:'s'};   // campos del formulario «Nueva lesión» → borrador
-const V={hoy,lib,rut,sem,cli,grp:infPantalla,dat};
+const V={hoy,lib,rut,cal:cgPantalla,cli,grp:infPantalla,dat};
 function render(){sxValida();bgValida();erValida();udValida();nav();$('#app').innerHTML=V[tab]();ftlRest();if(tab=='lib')list();document.body.dataset.tab=tab;Sync.pintar()}
 document.addEventListener('click',ev=>{if(!ev.target.closest('.cbx'))cbxCerrar();const b=ev.target.closest('[data-a]');if(!b||b.tagName=='SELECT')return;const a=b.dataset.a,i=+b.dataset.i,r=cur();
-if(a=='tab'){tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';tstOn=null;pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
+if(a=='tab'){cgOlvida();if(b.dataset.rs)RUTS=b.dataset.rs;tab=b.dataset.k;masOn=false;if(tab=='cli'){pdet=false;pcol=false;ptab='res';tstOn=null;pedit=false;ples=false;plv=false;pmedQ=null;pnlOn=null}hoyPick=false;showTxt='';fsum='';delArm=null;render();return}
 if(a=='mas'){masOn=!masOn;nav();return}
 if(a=='masx'){masOn=false;nav();return}
 if(a.slice(0,2)=='ae'&&aeAccion(a,b)){}
 else if((a.slice(0,3)=='ent'||a.slice(0,3)=='ses')&&entAccion(a,b)){}
 else if(a.slice(0,3)=='cal'&&calAccion(a,b)){}
+else if(a.slice(0,2)=='cg'&&cgAccion(a,b)){}
+else if(a.slice(0,3)=='pls'&&plsAccion(a,b)){}
 else if(a.slice(0,2)=='sj'&&sjAccion(a,b)){}
 else if(a.slice(0,2)=='dm'&&dmAccion(a,b)){}
 else if(a.slice(0,3)=='obj'&&objAccion(a,b)){}
@@ -68,17 +70,17 @@ else if(a=='gpdf'){const g=curG();if(!g||!g.members.length){flash('Añade pacien
 else if(a=='fpan'){fpan=!fpan;const p=$('#fpanel');if(p)p.classList.toggle('open',fpan)}
 else if(a=='ui'){const u=b.dataset.u,v=b.dataset.v;ui[u]=(u=='fs'||u=='dens')?+v:v;saveUI();applyUI();render()}
 else if(a=='uit'){ui[b.dataset.u]=b.checked?1:0;saveUI();render()}
-else if(a=='qa'){const k=b.dataset.k;if(k=='nl'){if(!st.clients.length){flash('Primero crea un paciente');return}if(st.clients.length==1){st.cc=st.clients[0].id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=st.cc;masOn=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60);return}hoyPick=true;render();return}if(k=='nr'){const r={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(r);st.active=r.id;save();tab='rut';render()}else{tab=k;if(k=='cli'){pdet=false;pnewOn=true}render();setTimeout(()=>{const i=$(k=='cli'?'#cn':'#fn');if(i)i.focus()},60)}}
+else if(a=='qa'){const k=b.dataset.k;if(k=='nl'){if(!st.clients.length){flash('Primero crea un paciente');return}if(st.clients.length==1){st.cc=st.clients[0].id;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=st.cc;masOn=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60);return}hoyPick=true;render();return}if(k=='nr'){const r={id:uid('r'),name:'Rutina '+(st.routines.length+1),items:[]};st.routines.push(r);st.active=r.id;save();RUTS='mis';tab='rut';render()}else{tab=k;if(k=='cli'){pdet=false;pnewOn=true}render();setTimeout(()=>{const i=$(k=='cli'?'#cn':'#fn');if(i)i.focus()},60)}}
 else if(a=='fichac'){st.cc=b.dataset.id;tstOn=null;pdet=true;ples=false;plv=false;st.fcase=null;pmedQ=null;save();tab='cli';render()}
 else if(a=='hpick'){const c=st.clients.find(x=>x.id==b.dataset.id);if(!c)return;st.cc=c.id;tstOn=null;tab='cli';pdet=true;pcol=false;ptab='cli';pedit=false;pnewOn=false;ples=false;plv=false;st.fcase=null;pnlOn=c.id;hoyPick=false;save();render();setTimeout(()=>{const i=$('#fn');if(i)i.focus()},60)}
 else if(a=='hpickx'){hoyPick=false;render()}
 else if(a=='fgo2'){const c=st.clients.find(x=>x.id==b.dataset.c);if(!c||!cs_(c).some(x=>x.id===b.dataset.id))return;st.cc=c.id;tab='cli';masOn=false;pcol=false;pnewOn=false;hoyPick=false;if(fAbre(b.dataset.id)){render();window.scrollTo(0,0)}}   // Hoy → Pacientes → paciente → Clínica → lesión
-else if(a=='selc'){st.cc=b.dataset.id;entEntra(st.clients.find(x=>x.id==b.dataset.id));tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
+else if(a=='selc'){cgOlvida();st.cc=b.dataset.id;entEntra(st.clients.find(x=>x.id==b.dataset.id));tstOn=null;pdet=true;ptab='res';pedit=false;ples=false;plv=false;st.fcase=null;pmedQ=null;pnlOn=null;save();render();window.scrollTo(0,0)}
 else if(a=='tstgo'){if(TSTS.some(x=>x[0]==b.dataset.v)){tstOn=b.dataset.v;render();window.scrollTo(0,0)}}
 else if(a=='tstback'){tstOn=null;render();window.scrollTo(0,0)}
 else if(a=='tstles'){const f=fcase();if(!f||!cc())return;tstLes=f.id;tstOn=null;fkpiOn=0;fmn=null;render();window.scrollTo(0,0)}   // «Realizar test» dentro de la lesión: abre la lista de tests con esta lesión fija
 else if(a=='tstlvol'){tstLes=null;tstOn=null;render();window.scrollTo(0,0)}   // «‹ Volver a la lesión»
-else if(a=='pback'){tstOn=null;pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
+else if(a=='pback'){cgOlvida();tstOn=null;pdet=false;ples=false;plv=false;pmedQ=null;pnlOn=null;render();window.scrollTo(0,0)}
 else if(a=='psx'){const c=cc();if(c){const v=b.dataset.v;if(v=='f'||v=='m')c.sex=v;else delete c.sex;save();render()}}
 else if(a=='spt'){const l=$('#csl');if(l&&!l.hidden)cbxCerrar();else cbxAbrir('')}
 else if(a=='spp'){const c=cc(),i=$('#csport');if(c&&i){c.sport=b.dataset.v;i.value=b.dataset.v;save();paFichaPintar();cbxCerrar()}}
@@ -103,10 +105,7 @@ else if(a=='pdfshare'){pdfGo()}
 else if(a=='pdfx'){pdfX()}
 else if(a=='updgo'){location.reload()}
 else if(a.slice(0,2)=='sy'){Sync.accion(a,b)}
-else if(a=='newweek'){const has=Object.values(st.week).some(Boolean);if(has&&delArm!='week'){delArm='week';render();return}st.week={};delArm=null;save();render();flash('Semana nueva')}
-else if(a=='aw'||a=='awc'){const c=a=='aw'?st.clients.find(x=>x.id==$('#wc').value):cc();if(!c){flash('Elige un paciente');return}const sn=weekSnap();if(!sn.some(d=>d.name)){flash('La semana está vacía');return}const nm=a=='aw'?$('#wn').value.trim():'';cw(c).unshift({id:uid('w'),date:today(),name:nm||'Semana del '+today(),note:'',start:wsVal(),days:sn});st.week={};wsStart='';delArm=null;save();flash('Semana asignada a '+c.name+' y semana vaciada');render()}
 else if(a=='wdel'){cw(cc()).splice(i,1);showTxt='';save();render()}
-else if(a=='wcopy'){const w=cw(cc())[i];w.days.forEach((d,k)=>{if(!d.name){delete st.week[k];return}const j=blFirma(d);let r=st.routines.find(x=>x.name==d.name&&blFirma(x)==j);if(!r){r=Object.assign({id:uid('r'),name:d.name},blCopia(d));st.routines.push(r)}st.week[k]=r.id});save();flash('Copiada a Semana')}
 else if(a=='wtxt'||a=='ptxt'){const key=(a=='wtxt'?'w':'p')+i;showTxt=showTxt==key?'':key;render();setTimeout(()=>{const t=$('#txtbox');if(t){t.focus();t.select()}},0)}
 else if(a=='newc'){const n=$('#cn').value.trim();if(!n)return;const c={id:uid('k'),name:n,notes:'',plans:[]};st.clients.push(c);st.cc=c.id;pdet=true;ptab='res';pedit=true;pnewOn=false;psq='';save();render();window.scrollTo(0,0)}
 else if(a=='delc'){const c=cc();if(delArm!=c.id){delArm=c.id;flash('Pulsa otra vez para borrar a '+c.name);return}st.clients=st.clients.filter(x=>x.id!=c.id);(st.groups||[]).forEach(g=>g.members=g.members.filter(id=>id!=c.id));st.cc=null;pedit=false;ptab='res';delArm=null;save();render()}
@@ -122,10 +121,9 @@ else if(a=='rm'){if(udQuitaItem(r,i,0)){save();render()}}
 else if(a=='up'){if(blPaso(r,i,-1)){save();render()}}   // dentro de su grupo (bloque o sin bloque), sin cruzar de bloque
 else if(a=='dn'){if(blPaso(r,i,1)){save();render()}}
 else if(a=='exp'){if(!confirm(CONF_EXP))return;bkTouch();$('#bk').value=JSON.stringify(st);$('#bk').select();flash('Copia generada')}
-else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();save();flash('Importado')}catch(e){flash('JSON no válido')}}
+else if(a=='imp'){try{const d=JSON.parse($('#bk').value);if(!d||!Array.isArray(d.routines))throw 0;if(!confirm(CONF_IMP)){flash('Importación cancelada: no se ha cambiado nada');return}st=Object.assign({custom:[],routines:[],week:{},active:null,clients:[],cc:null,ov:{},groups:[]},d);fixCases();semanaMigra();save();flash('Importado')}catch(e){flash('JSON no válido')}}
 else if(a=='theme'){const h=document.documentElement;const dark=h.dataset.theme?h.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark'}});
-document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'input'))return;if(pscInput(t,'input'))return;if(aeInput(t))return;if(entInput(t))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
-if(t.id=='ws'){wsStart=t.value;return}
+document.addEventListener('input',ev=>{const t=ev.target;if(tsInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'input'))return;if(pscInput(t,'input'))return;if(aeInput(t))return;if(entInput(t))return;if(cgInput(t,'input'))return;if(plsInput(t,'input'))return;if(fedInput(t))return;if(objInput(t))return;if(infInput(t))return;if(t.type!='file'&&sjInput(t))return;if(dmInput(t))return;
 if(t.id=='q'){fq=t.value;lim=60;list()}
 else if(t.id=='psq'){psq=t.value;paPintar()}
 else if(t.id=='cbirth'){const c=cc();if(c){const v=t.value,ok=/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>='1900-01-01'&&v<=today();if(ok)c.birth=v;else delete c.birth;save();paFichaPintar();const e=$('#cedad');if(e)e.textContent=paEdad(c)}}
@@ -146,11 +144,10 @@ else if(t.dataset.wn!==undefined){cw(cc())[+t.dataset.wn].note=t.value;save()}
 else if(t.dataset.pn!==undefined){cc().plans[+t.dataset.pn].note=t.value;save()}
 else if(t.id=='rn'){cur().name=t.value;save()}
 else if(t.dataset.f){blCampoIn(false,t)}});
-document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'change'))return;if(pscInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}if(entInput(t))return;
+document.addEventListener('change',ev=>{const t=ev.target;if(tsInput(t))return;if(infInput(t))return;if(sxInput(t))return;if(erInput(t))return;if(blInput(t,'change'))return;if(pscInput(t,'change'))return;if(aeInput(t)){if(t.id=='aef')render();return}if(entInput(t))return;if(cgInput(t,'change'))return;if(plsInput(t,'change'))return;
 if(fedInput(t))return;
 if(sjInput(t))return;
 if(dmInput(t))return;
-if(t.id=='ws'){wsStart=t.value;return}
 if(t.id=='prles'){prg.les=t.value;prg.ori='';prPintar();return}
 if(t.id=='prori'){prg.ori=t.value;prPintar();return}
 if(t.id=='pry'){prg.k=t.value;prg.d='';prPintar();return}
@@ -184,8 +181,7 @@ else if(t.id=='fcl'){const f=fcase();if(f&&!lesAbierta(f)){const er=t.value?fFec
 else if(t.id=='fkpisel'){const f=fcase(),k=+t.dataset.s==1?'kpi1':'kpi';if(f){t.value?f[k]=t.value:delete f[k];fkpiOn=0;save();render()}}
 else if(t.id=='fcn'||t.id=='gnm'){render()}
 else if(t.id=='ac'&&t.value){const c=st.clients.find(x=>x.id==t.value),r=cur();if(c&&r){c.plans.unshift(Object.assign({id:uid('p'),date:today(),name:r.name,note:''},blCopia(r)));save();flash('Asignada a '+c.name)}render()}
-else if(t.id=='rs'){st.active=t.value;save();render()}
-else if(t.dataset.a=='wk'){st.week[t.dataset.d]=t.value;delArm=null;save();render()}});
+else if(t.id=='rs'){st.active=t.value;save();render()}});
 
 // Reordenar los ejercicios de una rutina arrastrando la tarjeta entera o el asa (ratón o dedo; Pointer Events). Los botones ↑ ↓ siguen funcionando.
 // Desde la tarjeta: con ratón, al mover más de 5 px; con dedo, tras mantener pulsado 0,3 s (así se puede seguir desplazando la pantalla). Botones, cuadros, desplegables y etiquetas no arrastran.

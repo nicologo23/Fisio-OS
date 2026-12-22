@@ -24,7 +24,7 @@ function erDupBloque(c, bid) {
 // Rutina: copia completa e independiente (bloques, ejercicios, valores, notas y personalizaciones); se añade al final de la lista de rutinas
 // Los bloques de la copia llevan ids NUEVOS (mapa id antiguo → id nuevo) y los ejercicios apuntan a ellos con su `b`: así los estados visuales que se guardan por id de bloque
 // (plegado `blPleg`, menú `blMenu`, edición `blEdit`) no se comparten con la rutina original. Estructura, orden, prescripción y personalizaciones (`p`) quedan igual.
-// OJO con `blFirma` (la usa «Copiar a Semana» para reconocer una rutina por su contenido): incluye los ids de los bloques, así que la copia ya no tiene la misma firma que la original (es lo correcto: son rutinas distintas).
+// OJO con `blFirma` (la usan las plantillas semanales para reconocer una sesión idéntica por su contenido): incluye los ids de los bloques, así que la copia ya no tiene la misma firma que la original (es lo correcto: son rutinas distintas).
 function erDupRutina(r) {
   if (!r) return null;
   const n = blClon(r); n.id = uid('r'); n.name = String(r.name || '').trim() + ' (copia)';
@@ -62,7 +62,7 @@ const erAfectados = plan => { const s = new Set(); plan.forEach(p => p.ok.forEac
 function erInicia(M) { const c = blCont(M); if (!c || (c.items || []).length < 2) return; ER = { m: M ? 1 : 0, c, sel: [], hoja: false, v: {} }; if (M && aed) aed.pick = null; render(); }
 function erValida() {   // lo llama render(): si cambió el destino (otra pestaña, rutina, paciente, plan o día) la selección se descarta
   if (!ER) return;
-  if (blCont(ER.m) !== ER.c || (ER.m ? tab != 'cli' : tab != 'rut')) { ER = null; return; }
+  if (blCont(ER.m) !== ER.c || (ER.m ? !aeEnTab() : !rutMis())) { ER = null; return; }
   ER.sel = ER.sel.filter(it => ER.c.items.includes(it)); if (ER.hoja && !ER.sel.length) erCierraHoja();
 }
 // Cerrar la hoja de edición conjunta SIN aplicar (Cancelar, Escape o selección vacía): se descartan los valores escritos y se conserva la selección de ejercicios

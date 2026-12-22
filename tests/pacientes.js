@@ -81,14 +81,18 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   clk('#plist [data-a=selc][data-id=k2]');
   T('pulsar un paciente abre su ficha', d.querySelector('.split').classList.contains('hasdet') && /Luis M\./.test(d.querySelector('.pane-r .pcab-n').textContent) && w.eval('st.cc') == 'k2');
   T('ficha: abre en «Resumen» y con la edición cerrada', w.eval('ptab') == 'res' && !w.eval('pedit') && !d.getElementById('cnotes') && !!d.querySelector('.pcab'));
-  clk('[data-a=ptab][data-v=ej]'); T('ficha, pestaña Ejercicio: calendario de cinco días con la fecha elegida debajo; las listas de planes semanales, rutinas y asignar semana quedan en el menú «⋯»', d.querySelectorAll('.cal-c:not([aria-hidden])').length == 5 && !!d.querySelector('.cal .cal-c.sel.hoy') && !!d.querySelector('#ent-dia .ent-ti') && !!d.querySelector('#ent-dia .ent-add[data-a=entnueva]') && !/Ver todos los planes/.test(app()) && !/Planes semanales \(/.test(app())); clk('[data-a=entdmn]'); clk('[data-a=enttodo]'); T('«Planes y rutinas asignados» (menú ⋯) muestra las listas de siempre', /Planes semanales/.test(app()) && /Rutinas asignadas/.test(app()) && !!d.querySelector('[data-a=awc]')); clk('[data-a=enttodo]'); clk('[data-a=entdmn]');
+  clk('[data-a=ptab][data-v=ej]'); T('ficha, pestaña Ejercicio: calendario de cinco días con la fecha elegida debajo; las listas de planes semanales, rutinas y asignar semana quedan en el menú «⋯»', d.querySelectorAll('.cal-c:not([aria-hidden])').length == 5 && !!d.querySelector('.cal .cal-c.sel.hoy') && !!d.querySelector('#ent-dia .ent-ti') && !!d.querySelector('#ent-dia .ent-add[data-a=entnueva]') && !/Ver todos los planes/.test(app()) && !/Planes semanales \(/.test(app())); clk('[data-a=entdmn]'); clk('[data-a=enttodo]'); T('«Planes y rutinas asignados» (menú ⋯) muestra las listas de siempre', /Planes semanales/.test(app()) && /Rutinas asignadas/.test(app()) && !!d.querySelector('[data-a=plsasigdesde]')); clk('[data-a=enttodo]'); clk('[data-a=entdmn]');
   clk('[data-a=ptab][data-v=res]'); clk('[data-a=pedit]'); T('«Editar datos»: notas del paciente y eliminar paciente', /Notas del paciente/.test(app()) && !!d.getElementById('cnotes') && !!d.querySelector('[data-a=delc]')); clk('[data-a=pedit]');
   T('ficha: botón para volver al listado', !!d.querySelector('.pane-r [data-a=pback]'));
   clk('[data-a=pback]'); T('volver al listado', !d.querySelector('.split').classList.contains('hasdet') && nombres().length == 6);
   clk('#plist [data-a=selc][data-id=k1]'); tab('hoy'); tab('cli');
   T('al volver a la pestaña Pacientes se ve el listado', !d.querySelector('.split').classList.contains('hasdet'));
-  tab('hoy'); clk('#app [data-a=fichac]');
+  tab('hoy'); T('Hoy: sin sesiones programadas para hoy, «Plan de hoy» no lista a nadie', !d.querySelector('#app [data-a=fichac]'));
+  w.eval("entCrea(st.clients[0],today(),'Sesión de hoy',st.routines[0]);save();render()"); tab('hoy');
+  T('Hoy: «Plan de hoy» lista al paciente con la sesión que tiene hoy (la misma que el calendario)', /Sesión de hoy/.test(d.querySelector('#app [data-a=fichac]').textContent));
+  clk('#app [data-a=fichac]');
   T('desde Hoy («Plan de hoy») se abre la ficha del paciente', w.eval('tab') == 'cli' && d.querySelector('.split').classList.contains('hasdet'));
+  w.eval("st.clients[0].plans.shift();save()");
   tab('cli');
 
   // Pantalla ancha: ocultar/mostrar la lista de pacientes para centrarse en la ficha
@@ -274,13 +278,13 @@ H.run(async ({ w, d, clk, set, tab, app, T, errs, S }) => {
   clk('[data-a=ptab][data-v=res]');
   // Atajos
   clk('[data-a=ptab][data-v=res]');
-  T('atajos: Nueva lesión · Nueva rutina · Nuevo plan semanal · Añadir medición', JSON.stringify([...d.querySelectorAll('.pqa button')].map(b => b.textContent.trim())) == '["Nueva lesión","Nueva rutina","Nuevo plan semanal","Añadir medición"]');
+  T('atajos: Nueva lesión · Nueva rutina · Asignar plantilla · Añadir medición', JSON.stringify([...d.querySelectorAll('.pqa button')].map(b => b.textContent.trim())) == '["Nueva lesión","Nueva rutina","Asignar plantilla","Añadir medición"]');
   clk('.pqa [data-a=pnl]'); T('«Nueva lesión» abre el formulario dentro de Clínica, ya en este paciente (sin lista ni selector de paciente)', w.eval('tab') == 'cli' && w.eval('ptab') == 'cli' && S().cc == 'k4' && S().fcase == null && w.eval('pnlOn') == 'k4' && !!d.getElementById('fn') && !d.getElementById('cs') && /Luis|Mario|Carlos|Ana|[A-Z]/.test(d.querySelector('.pmq,.pcd').textContent));
   clk('[data-a=fnewx]'); T('cancelar el formulario vuelve a la lista de Clínica', w.eval('pnlOn') === null && d.querySelectorAll('#ptabc .prs').length == 2 && !d.getElementById('fn'));
   const nRut0 = S().routines.length;
   tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=entnueva]'); T('«Nueva rutina» abre directamente el editor general de Rutinas con este paciente y la fecha de hoy (sin pasos intermedios ni elegir entre «Usar una rutina» y «Nueva rutina»)', w.eval('tab') == 'rut' && w.eval('SES&&SES.cid') == 'k4' && w.eval('SES.fecha') == w.eval('today()') && !!d.querySelector('.ses-ban') && S().routines.length == nRut0);
   clk('[data-a=sesno]'); T('cancelar vuelve a la ficha de ese paciente sin crear nada', w.eval('tab') == 'cli' && S().cc == 'k4' && w.eval('SES') === null && S().routines.length == nRut0);
-  tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=tab][data-k=sem]'); T('«Nuevo plan semanal» lleva a Semana', w.eval('tab') == 'sem');
+  tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=plsasigdesde]'); T('«Asignar plantilla» lleva a Rutinas › Plantillas semanales con este paciente ya elegido', w.eval('tab') == 'rut' && w.eval('RUTS') == 'pl' && w.eval('PLU.cid') == 'k4');
   tab('cli'); clk('#plist [data-a=selc][data-id=k4]'); clk('.pqa [data-a=pmed]'); T('«Añadir medición» con 2 lesiones activas: pregunta cuál (no elige sola, no abre ninguna)', !!d.querySelector('[data-a=pmedx]') && d.querySelectorAll('[data-a=pmedx]').length == 2 && w.eval('ples') === false && w.eval('tab') == 'cli');
   clk('[data-a=pmedx][data-id=c1]'); T('al elegir, abre esa lesión dentro de la ficha, lista para anotar', w.eval('ples') === true && S().fcase == 'c1' && !!d.getElementById('fx'));
   tab('cli'); clk('#plist [data-a=selc][data-id=k1]'); clk('.pqa [data-a=pmed]'); T('con una sola lesión activa, «Añadir medición» la abre directamente', w.eval('ples') === true && !d.querySelector('[data-a=pmedx]') && !!d.getElementById('fx'));

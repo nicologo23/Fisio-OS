@@ -66,6 +66,14 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     ['Informes · Exportar PDF (comparativa)', () => { ev(CMP_DATOS); ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=cmp]'); clk('[data-a=infxabre][data-v=cmp]'); }],
     ['Informes · Gestionar grupos', () => { ev("INF.v=''"); tab('grp'); clk('[data-a=infgo][data-v=gest]'); }],
     ['Biblioteca', () => tab('lib')],
+    // PR 5B (v-82): Calendario general, Rutinas › Plantillas semanales y una ficha abierta DESDE el calendario (con «‹ Calendario» activo: CG.vol). Cada estado parte de cero para no arrastrar filtros ni borradores de otro.
+    ['Calendario general', () => { ev("CG=cgNuevo();RUTS='mis'"); tab('cal'); }],
+    ['Calendario general · filtro de paciente y panel de filtros', () => { ev("CG=cgNuevo();RUTS='mis';CG.fp=st.clients[0].id;CG.fo=true"); tab('cal'); }],
+    ['Calendario general · selector de paciente para añadir sesión', () => { ev("CG=cgNuevo();RUTS='mis';CG.pick={q:''}"); tab('cal'); }],
+    ['Rutinas · Plantillas semanales', () => { ev("CG=cgNuevo();RUTS='pl'"); tab('rut'); }],
+    ['Rutinas · Plantillas semanales · una plantilla abierta', () => { ev("CG=cgNuevo();RUTS='pl';st.plsem=st.plsem||[];(st.plsem.some(p=>p.id=='wt-prueba')||st.plsem.push(plsAsegura({id:'wt-prueba',name:'Prueba',note:'',cre:today()})));PLU=plsNuevoUI();PLU.id='wt-prueba'"); tab('rut'); }],
+    ['Ficha abierta desde el Calendario general («‹ Calendario» activo)', () => { ev("CG=cgNuevo();RUTS='mis'"); tab('cal'); ev("cgFicha(st.clients[0].id)"); }],
+    ['Ficha abierta desde el Calendario general · otra subpestaña', () => { ev("CG=cgNuevo();RUTS='mis'"); tab('cal'); ev("cgFicha(st.clients[0].id)"); clk('[data-a=ptab][data-v=pro]'); }],
   ];
   const botones = ['[data-a=tab][data-k=hoy]', '[data-a=tab][data-k=cli]', '[data-a=tab][data-k=grp]', '[data-a=pback]', '[data-a=fback]', '[data-a=tstback]', '[data-a=tstlvol]',
     '[data-a=ptab][data-v=res]', '[data-a=ptab][data-v=cli]', '[data-a=ptab][data-v=ej]', '[data-a=ptab][data-v=pro]', '[data-a=ptab][data-v=sal]', '[data-a=ptog]'];
@@ -82,6 +90,7 @@ H.run(async ({ w, d, clk, tab, T, errs }) => {
     }
   }
   console.log = aviso;
+  ev("CG=cgNuevo();RUTS='mis';PLU=plsNuevoUI();st.plsem=(st.plsem||[]).filter(p=>p.id!='wt-prueba')");
 
   T('la prueba recorre muchas combinaciones (' + total + ')', total >= 400);
   T('y de ellas muchas generan de verdad una vista previa (' + conVista + '), así la prueba no pasa «en vacío»', conVista >= 150);
