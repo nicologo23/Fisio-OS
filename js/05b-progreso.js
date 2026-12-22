@@ -2,7 +2,7 @@
 // Solo lee datos (no guarda nada). La selección vive en memoria: prg = {c paciente, t líneas/barras, les lesión de referencia ('' = todas), k tipo de Y, d variable de Y, xk tipo de X, xd variable de X}.
 // Cada variable tiene un TIPO (Dolor EVA, Fuerza, ROM, Perímetro, Carga, Intensidad, RPE, RIR) y un detalle (músculo, movimiento o ejercicio): se eligen en dos desplegables.
 // Principios: nunca se inventa ni se interpola nada; lo que no se puede leer con fiabilidad NO se dibuja (pero tampoco se borra ni se convierte en 0); cada unidad es su propia serie.
-let prg={c:'',t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
+let prg={c:'',t:'lin',les:'',ori:'',cm:'',k:'',d:'',xk:'fecha',xd:''};
 const PR_ISO=/^\d{4}-\d{2}-\d{2}$/;
 const PR_T={eva:'Dolor (EVA)',fuerza:'Fuerza',rom:'ROM',perim:'Perímetro',carga:'Carga',inten:'Intensidad',rpe:'RPE',rir:'RIR',salto:'Salto',dinamo:'Dinamometría'},PR_D={eva:'Qué dolor',fuerza:'Músculo o movimiento',rom:'Movimiento',perim:'Localización y punto de medición',carga:'Ejercicio',inten:'Ejercicio',rpe:'Ejercicio',rir:'Ejercicio',salto:'Variable del salto',dinamo:'Variable de dinamometría'};
 const PR_COL=['var(--ac)','#f59e0b','#8b5cf6','#ef4444','#10b981','#ec4899','#0ea5e9','#a16207'];
@@ -44,30 +44,37 @@ function prLesOpts(c){const L=prCasos(c),srt=a=>a.sort((p,q)=>(q.opened||'').loc
 // ---- Variables ----
 // {id, t tipo, s detalle, l nombre completo, u unidad registrada, p registros [{d fecha, v valor, ent anotación, les lesión, raw texto original, src origen, ded}], fix escala fija}
 // Se conservan TODOS los registros (también varios el mismo día). `les` = id de una lesión concreta o '' (todas); las cargas se limitan al periodo de esa lesión.
-function prVars(c,les,ori){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==les):null,add=(id,t,sd,u,p,fix,extra)=>{if(p.length)L.push(Object.assign({id,t,s:sd,l:PR_T[t]+' · '+sd,u,p,fix:fix||null},extra||{}))};
+function prVars(c,les,ori,cm){const L=[],cas=prCasos(c),sel=les?cas.find(x=>x.id==les):null,add=(id,t,sd,u,p,fix,extra)=>{if(p.length)L.push(Object.assign({id,t,s:sd,l:PR_T[t]+' · '+sd,u,p,fix:fix||null},extra||{}))};
  if(les&&!sel)return Object.assign([],{exc:[],ded:0});
  const ens=(sel?[sel]:cas).flatMap(x=>(x.entries||[]).map(e=>Object.assign({},e,{_c:x.id}))).filter(e=>PR_ISO.test(e.date||'')),ord=(a,b)=>a.d.localeCompare(b.d)||a.n-b.n;
  add('eva','eva','General (anotaciones)','',ens.filter(hasP).map(e=>({d:e.date,v:+e.pain,ent:e.id,les:e._c,n:e.n||0,src:'Anotación'})).sort(ord),[0,10],{cli:1});
  const ms={};ens.forEach(e=>(e.meas||[]).forEach(x=>{const v=+x.v;if(x.v===''||x.v==null||isNaN(v))return;const key=[x.k,x.l,x.s||'',x.u].join('|');(ms[key]=ms[key]||{k:x.k,l:x.l,s:x.s||'',u:x.u,p:[]}).p.push({d:e.date,v,ent:e.id,les:e._c,n:e.n||0,src:'Anotación'})}));
  Object.entries(ms).forEach(([key,q])=>{const eva=q.k=='EVA';add('m:'+key,eva?'eva':q.k=='Fuerza'?'fuerza':q.k=='Perímetro'?'perim':'rom',q.l+(q.s?' '+q.s:''),eva&&(q.u==''||q.u=='/10')?'':q.u,q.p.sort(ord),eva&&(q.u==''||q.u=='/10')?[0,10]:null,{cli:1})});
- // Cargas escritas en rutinas y planes: datos generales del paciente (no van ligados a una lesión). Con una lesión elegida, solo las de su periodo.
- const per=sel?prPeriodo(sel):null,dentro=d=>!per||(d>=per[0]&&d<=per[1]),car={},exc=[];let o=0,ded=0;
+ // Cargas escritas en rutinas y planes. Una sesión puede estar VINCULADA a una lesión (PR 5C, opcional); si no, es un dato general del paciente. Con una lesión elegida cada sesión es, respecto a ella:
+ //   'v' vinculada a ESA lesión (de cualquier fecha) · 'p' sin vincular y dentro de su periodo (coincide en el tiempo) · 'o' vinculada a OTRA lesión (no se mezcla) · 'g' sin vincular y fuera de su periodo. Sin lesión elegida: 'v' vinculada a alguna lesión · 'g' sin vincular.
+ // Por defecto (cm 't') con lesión: vinculadas + coincidentes en el tiempo (como siempre, más las vinculadas fuera del periodo); 'v' solo las vinculadas; 'p' solo las coincidentes. Sin sesiones vinculadas todo queda exactamente como antes.
+ const per=sel?prPeriodo(sel):null,dentro=d=>!per||(d>=per[0]&&d<=per[1]),car={},exc=[],ctg=(d,lk)=>sel?(lk?(lk==sel.id?'v':'o'):(dentro(d)?'p':'g')):(lk?'v':'g'),pasa=sel?({v:['v'],p:['p']}[cm]||['v','p']):['v','g'],cts=new Map();let o=0,ded=0;
  // PR 4: indicador principal = la carga MÁXIMA prescrita del ejercicio en cada sesión (analiza todas las series; unidades separadas). El punto lleva la dosis de las series con esa carga (det) para el detalle («70 kg × 6 rep»).
  // Una SESIÓN es una rutina asignada o un día de un plan semanal (no una fecha: dos rutinas el mismo día son dos sesiones). Un único punto por ejercicio, sesión y unidad: la carga máxima de TODAS sus apariciones (también en distintos bloques) y de todas sus series.
  // Prepara el PR 5 (cronología): la clave de sesión ya identifica cada sesión; no se añade nada más.
  const sg={},vsto=new Set();
- const ad=(d,it,src,dd,ses)=>{if(!PR_ISO.test(d||'')||!dentro(d))return;
+ const ad=(d,it,src,dd,ses,lk)=>{if(!PR_ISO.test(d||''))return;const ct=ctg(d,lk);if(!pasa.includes(ct))return;
   const S=pscSeries(it);if(!S.length)S.push({dosis:it[pscCf(it)],load:it.load});const G={},md=pscMod(it);
   S.forEach(s=>{const raw=String(s.load==null?'':s.load).trim();if(!raw)return;const r=prCarga(raw);
    if(!r.ok){const kx=ses+'|'+it.e+'|'+raw;if(!r.cual&&!vsto.has(kx)){vsto.add(kx);exc.push({d,e:it.e,raw,src})}return}
    const u=r.u||'sin',g=G[u];if(!g||r.v>g.v)G[u]={v:r.v,u:r.u,raw:r.raw,dos:[]};if(r.v===G[u].v)G[u].dos.push(s.dosis)});
   Object.keys(G).forEach(u=>{const g=G[u],k=it.e+'|'+u+'|'+ses,q=sg[k];
-   if(!q)sg[k]={e:it.e,u:g.u,d,v:g.v,raw:g.raw,dm:{[md]:g.dos.slice()},src,ded:!!dd,n:o++};
+   if(!q)sg[k]={e:it.e,u:g.u,d,v:g.v,raw:g.raw,dm:{[md]:g.dos.slice()},src,ded:!!dd,n:o++,ct,lk};
    else if(g.v>q.v){q.v=g.v;q.raw=g.raw;q.dm={[md]:g.dos.slice()}}
    else if(g.v===q.v)(q.dm[md]=q.dm[md]||[]).push(...g.dos)})};
  // PR 5A: sesiones fechadas desde la función central (rutinas asignadas y días de planes semanales; fechas reales). Las FUTURAS (fecha posterior a hoy) no alimentan el progreso histórico; las de hoy sí.
- entSesiones(c).filter(s=>!entFutura(s.fecha)).forEach(s=>(s.cont.items||[]).forEach(it=>ad(s.fecha,it,s.origen,s.ded?1:0,s.clave)));
- Object.values(sg).forEach(g=>{const k=g.e+'|'+(g.u||'sin'),q=car[k]||(car[k]={e:g.e,u:g.u,p:[]});q.p.push({d:g.d,v:g.v,n:g.n,raw:g.raw,det:Object.keys(g.dm).map(m=>pscDetDosis({mod:m},g.dm[m])).filter(Boolean).join(' y '),src:g.src,ded:g.ded})});
+ entSesiones(c).filter(s=>!entFutura(s.fecha)).forEach(s=>{const lf=sacLes(c,s),lk=lf?lf.id:'';(s.cont.items||[]).forEach(it=>ad(s.fecha,it,s.origen,s.ded?1:0,s.clave,lk))});   // el vínculo con una lesión que ya no existe cuenta como «sin vincular» (la sesión no se toca)
+ Object.values(sg).forEach(g=>{const k=g.e+'|'+(g.u||'sin'),q=car[k]||(car[k]={e:g.e,u:g.u,p:[]});const pt={d:g.d,v:g.v,n:g.n,raw:g.raw,det:Object.keys(g.dm).map(m=>pscDetDosis({mod:m},g.dm[m])).filter(Boolean).join(' y '),src:g.src,ded:g.ded};cts.set(pt,{ct:g.ct,lk:g.lk});q.p.push(pt)});
+ // PR 5C: el origen de cada punto indica si su sesión está vinculada a una lesión (solo cuando lo está o cuando hay una lesión elegida y mezcla procedencias). Con una lesión elegida y sesiones vinculadas Y coincidentes en la misma variable, cada procedencia se dibuja con su serie (color, marcador y leyenda, como los tests); sin lesión elegida el progreso general sigue siendo UNA serie
+ Object.values(car).forEach(q=>{const mix=new Set(q.p.map(pt=>cts.get(pt).ct)).size>1,nm=id=>{const f=cas.find(x=>x.id==id);return f&&f.name||'Lesión'};
+  q.p.forEach(pt=>{const {ct,lk}=cts.get(pt);
+   if(ct=='v')pt.src=(pt.src||'')+' · vinculada a «'+nm(lk)+'»';else if(sel&&mix)pt.src=(pt.src||'')+' · sin vincular, durante el periodo de la lesión';
+   if(sel&&mix){pt.ser=ct=='v'?'«'+nm(lk)+'» (esta lesión)':'Sin vincular · periodo de la lesión';pt.so=ct=='v'?0:90}})});
  // Los tests son resultados propios del paciente: se filtran por procedencia (general / vinculado a la lesión / sin vincular en su periodo), sin afirmar que los del periodo sean de su tratamiento
  // Tests guardados (Tests → Salto, Dinamometría y los que se añadan al registro TESTREG): procedencia = ori (por defecto: todos, o los vinculados + los del periodo si hay lesión de referencia)
  tsVariables(c,ori,les).forEach(z=>L.push({id:z.id,t:z.t,s:z.s,l:PR_T[z.t]+' · '+z.s,u:z.u,p:z.p,fix:null,sj:z.t=='salto'?1:0,dn:z.t=='dinamo'?1:0}));
@@ -83,7 +90,7 @@ const prTit=z=>z.t=='eva'&&z.s=='General (anotaciones)'?'Dolor (EVA 0–10)':(z.
 const prVal=(z,v)=>z.t=='rpe'?'RPE '+prFn(v):z.t=='rir'?'RIR '+prFn(v):z.t=='eva'?prFn(v)+'/10':(z.t=='salto'||z.t=='dinamo')?prFn(v)+(z.u?' '+z.u:''):prFn(v)+(z.u?' '+z.u:' (sin unidad especificada)');
 const prNombre=z=>z.car?'Carga registrada':PR_T[z.t].replace(' (EVA)','');
 // Ajusta la selección a lo que existe y pone valores iniciales razonables
-function prAjustar(c,V){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
+function prAjustar(c,V){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',cm:'',k:'',d:'',xk:'fecha',xd:''};
  const T=prTipos(V),de=k=>V.filter(z=>z.t==k);
  if(!T.includes(prg.k))prg.k=T.includes('eva')?'eva':T[0];
  if(!de(prg.k).some(z=>z.id==prg.d))prg.d=de(prg.k)[0].id;
@@ -142,13 +149,17 @@ const prXTit=(vx,xid)=>xid=='fecha'?'Fecha':xid=='dias'?'Días desde el inicio d
 // Tabla con todos los valores dibujados (para poder comprobarlos), con unidades y origen
 function prTabla(c,V,P){const vy=V.find(z=>z.id==prg.d),xid=prIdX(),p=P.pts.slice().sort((a,b)=>a.x-b.x||a.gi-b.gi),vx=V.find(z=>z.id==xid),fx=q=>xid=='fecha'?prFecha(q.x*864e5):xid=='dias'?prFn(q.x):prVal(vx,q.x);
  return`<table class="prtb"><thead><tr><th>${esc(prXTit(vx,xid))}</th><th>${esc(vy.car?'Carga registrada — '+vy.s+' ('+prUE(vy)+')':prTit(vy))}</th><th>Origen</th></tr></thead><tbody>${p.map(q=>`<tr><td>${esc(fx(q))}</td><td>${/^dm:.*\|as$/.test(String(vy.id))?dmAsimHTML(q.y,vy.id.slice(3,-3)):esc(prVal(vy,q.y)+(vy.car&&q.det?' × '+q.det:''))}</td><td>${esc([q.us?(q.o>1?'Registro '+q.o:''):q.g,q.src,vy.car&&q.raw!==undefined?'texto «'+q.raw+'»':''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`}
-function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',xk:'fecha',xd:''};
+// PR 5C: cuántas sesiones (hasta hoy) están vinculadas a la lesión elegida (v) y a otras lesiones (o). Una lesión que ya no existe cuenta como «sin vincular»
+function prVinc(c,les){const r={v:0,o:0};entSesiones(c).forEach(s=>{if(entFutura(s.fecha))return;const f=sacLes(c,s);if(!f)return;if(f.id==les)r.v++;else r.o++});return r}
+function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',cm:'',k:'',d:'',xk:'fecha',xd:''};
  const cas=prCasos(c);if(prg.les&&!cas.some(x=>x.id==prg.les))prg.les='';
  const TODO=prVars(c,'');
  if(!TODO.length)return`<div class="card pcd pvac"><div class="pct">${ic('chart',20)}<b>Progreso</b></div><p class="mut pcn">Todavía no hay nada que dibujar. Aparecerán aquí el dolor (EVA), la fuerza, el rango de movimiento y el perímetro que registres en Clínica, la carga y el RPE de los ejercicios de sus rutinas y planes semanales, los saltos y las dinamometrías que guardes en la pestaña Tests.</p></div>`;
- const V=prVars(c,prg.les,prg.ori),sel=prg.les?cas.find(x=>x.id==prg.les):null,oriSel=tsHay(c)?`<label class="lb prles">Resultados de tests<select id="prori">${(prg.les?TS_MODOS_L:TS_MODOS_G).map(o=>`<option value="${o[0]}"${o[0]==tsModo(prg.les,prg.ori)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`:'';
+ const vc=prg.les?prVinc(c,prg.les):{v:0,o:0};if(!prg.les||!vc.v)prg.cm='';   // el selector de sesiones solo existe cuando la lesión elegida tiene sesiones vinculadas
+ const V=prVars(c,prg.les,prg.ori,prg.cm),sel=prg.les?cas.find(x=>x.id==prg.les):null,oriSel=tsHay(c)?`<label class="lb prles">Resultados de tests<select id="prori">${(prg.les?TS_MODOS_L:TS_MODOS_G).map(o=>`<option value="${o[0]}"${o[0]==tsModo(prg.les,prg.ori)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`:'';
+ const cmSel=vc.v?`<label class="lb prles">Sesiones de ejercicio<select id="prcm">${[['','Vinculadas a esta lesión y coincidentes en el tiempo'],['v','Solo las vinculadas a esta lesión'],['p','Solo las coincidentes en el tiempo (sin vincular)']].map(o=>`<option value="${o[0]}"${o[0]==prg.cm?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`:'';
  const lesSel=cas.length?`<label class="lb prles">Lesión de referencia<select id="prles">${prLesOpts(c)}</select></label>`:'';
- const cab=`<div class="card pcd prgc"><div class="pct">${ic('chart',20)}<b>Progreso</b></div>${lesSel}${oriSel}`;
+ const cab=`<div class="card pcd prgc"><div class="pct">${ic('chart',20)}<b>Progreso</b></div>${lesSel}${cmSel}${oriSel}`;
  if(!V.length)return cab+`<p class="mut pcn">${prg.les?'Esta lesión no tiene registros clínicos, cargas ni tests con esta selección.':'No hay registros con esta selección.'} Elige otra lesión${tsHay(c)?', otra procedencia de los tests':''} o «Todas las lesiones».</p></div>`;
  prAjustar(c,V);const T=prTipos(V),de=k=>V.filter(z=>z.t==k),vy=V.find(z=>z.id==prg.d),xid=prIdX(),P=prPuntos(V,c,xid,vy),svg=P.pts.length?prSVG(c,V,P):null,vx=V.find(z=>z.id==xid);
  const sl=(id,sd,etq,dt)=>`<label class="lb">${etq}<select id="${id}">${dt.map(o=>`<option value="${esc(o[0])}"${o[0]==sd?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
@@ -156,7 +167,9 @@ function prCuerpo(c){if(prg.c!=c.id)prg={c:c.id,t:'lin',les:'',ori:'',k:'',d:'',
  const leg=svg?`<div class="praxl"><div class="prlg"><b>Eje Y:</b> ${esc(prTit(vy))}</div><div class="prlg"><b>Eje X:</b> ${esc(prXTit(vx,xid))}</div></div>${(P.G||[]).length>1?`<div class="prleg">${P.G.map((g,i)=>`<span class="prlg"><i style="background:${PR_COL[i%PR_COL.length]}"></i>${esc(g)}</span>`).join('')}</div>`:''}`:'';
  const notas=[];
  if(prg.xk=='dias'&&sel)notas.push(`Día 0 = inicio de «${esc(sel.name||'Lesión')}» (${esc(fmtD(sel.opened))}).`);
- if(vy.car){notas.push('«Carga registrada» es la que figura escrita en la rutina o el plan semanal; no indica que se haya realizado.');if(sel)notas.push(`Las cargas son datos generales del paciente: aquí se muestran las registradas durante el periodo de esta lesión (${esc(fmtD(prPeriodo(sel)[0]))} – ${esc(fmtD(prPeriodo(sel)[1]))}), sin afirmar que correspondan a su tratamiento.`);if(V.ded&&vy.p.some(q=>q.ded))notas.push('Algunos planes semanales no tienen fecha de inicio: se ha deducido (lunes de la semana en que se asignaron). Puedes corregirla con «Editar» en Ejercicio.')}
+ if(vy.car){notas.push('«Carga registrada» es la que figura escrita en la rutina o el plan semanal; no indica que se haya realizado.');if(sel){const pe=esc(fmtD(prPeriodo(sel)[0]))+' – '+esc(fmtD(prPeriodo(sel)[1]));
+  if(vc.v)notas.push(prg.cm=='v'?'Solo se muestran las sesiones vinculadas a esta lesión, de cualquier fecha.':prg.cm=='p'?`Solo se muestran las sesiones sin vincular registradas durante el periodo de esta lesión (${pe}); que coincidan en el tiempo no significa que correspondan a su tratamiento.`:`Se muestran las sesiones vinculadas a esta lesión (de cualquier fecha) y las sin vincular registradas durante su periodo (${pe}), cada grupo con su serie; las vinculadas a otra lesión no se incluyen. Que una sesión coincida en el tiempo no significa que corresponda a su tratamiento.`);
+  else notas.push(`Las cargas son datos generales del paciente: aquí se muestran las registradas durante el periodo de esta lesión (${pe}), sin afirmar que correspondan a su tratamiento.${vc.o?' Las sesiones vinculadas a otra lesión no se incluyen.':''}`)}if(V.ded&&vy.p.some(q=>q.ded))notas.push('Algunos planes semanales no tienen fecha de inicio: se ha deducido (lunes de la semana en que se asignaron). Puedes corregirla con «Editar» en Ejercicio.')}
  if(vy.sj||(vx&&vx.sj)){notas.push('Cada punto de altura o de tiempo es un intento guardado en Tests → Salto; el índice de elasticidad y el de utilización de brazos son uno por fecha (mejor altura de cada modalidad entre los saltos de la procedencia elegida). Los Drop jumps desde distintas alturas de cajón son variables distintas.')}
  if(vy.dn||(vx&&vx.dn)){notas.push('Cada punto es un test guardado en Tests → Dinamometría. La fuerza se muestra siempre en newtons (si se escribió en kgf o lbf, se ha convertido); N/kg usa el peso corporal copiado en ese test, y la asimetría es (lado fuerte − lado débil) ÷ lado fuerte × 100.')}
  if(vy.sj||vy.dn||(vx&&(vx.sj||vx.dn)))notas.push(tsNotaOri(prg.les,prg.ori,sel));

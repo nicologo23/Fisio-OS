@@ -81,9 +81,9 @@ function pscMasHTML(c, it, i, M) {
 }
 function pscCuerpoHTML(c, it, i, M) {
   const ser = Array.isArray(it.ser) && it.ser.length, a = pscA(i, M), av = pscAvTxt(it), ab = pscMasAbierto(it);
-  return (ser ? pscSeriesHTML(c, it, i, M) : `<div class="fld psc-fld">${blCampoHTML(c, it, i, 'sets', M)}${pscDosisHTML(c, it, i, M)}${pscCargaHTML(c, it, i, M)}${blCampoHTML(c, it, i, 'rest', M)}</div>${pscMenuDosis(it, i, M)}${pscMenuCarga(it, i, M)}`)
+  return uvzHTML(c, it, i, M) + (ser ? pscSeriesHTML(c, it, i, M) : `<div class="fld psc-fld">${blCampoHTML(c, it, i, 'sets', M)}${pscDosisHTML(c, it, i, M)}${pscCargaHTML(c, it, i, M)}${blCampoHTML(c, it, i, 'rest', M)}</div>${pscMenuDosis(it, i, M)}${pscMenuCarga(it, i, M)}`)
     + `<div class="psc-ac"><button type="button" class="psc-b${ser ? ' on' : ''}" data-a="${ser ? 'pscsu' : 'pscsa'}" ${a}>${ser ? 'Volver a uniforme' : 'Personalizar series'}</button><button type="button" class="psc-b${av ? ' on' : ''}" data-a="pscav" ${a} aria-expanded="${ab}"><span>Más opciones<small>${esc(av)}</small></span><span class="bli-c">${ic('chev', 14)}</span></button></div>`
-    + `<div class="psc-mo" data-mo${ab ? '' : ' hidden'}>${pscMasHTML(c, it, i, M)}</div><datalist id="psc-gomas">${PSC_GOMAS.map(x => `<option value="${x}">`).join('')}</datalist>`;
+    + `<div class="psc-mo" data-mo${ab ? '' : ' hidden'}>${pscMasHTML(c, it, i, M)}</div>${sfuBtnHTML(c, it, i, M)}<datalist id="psc-gomas">${PSC_GOMAS.map(x => `<option value="${x}">`).join('')}</datalist>`;
 }
 
 // ---- Escritura ----

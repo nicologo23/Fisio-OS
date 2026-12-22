@@ -71,11 +71,11 @@ function entDiaRepinta(c) {
 function entSesHTML(c, s, n, tot, ctx) {
   if (entEditando(s)) { ctx.editor = true; return aeHTML(); }
   const ab = entAbierta(s, tot), mn = ab && ENT.mn == s.id, arm = ENT.arm == s.id, id = esc(s.id);
-  const meta = [s.k == 'w' ? 'Plan semanal «' + (s.obj.name || '') + '»' : '', s.ded ? 'fecha deducida del plan' : ''].filter(Boolean).join(' · ');
+  const meta = [s.k == 'w' ? 'Plan semanal «' + (s.obj.name || '') + '»' : '', s.ded ? 'fecha deducida del plan' : '', sacLesTag(c, s)].filter(Boolean).join(' · ');
   const nota = s.k == 'p' && s.obj.note ? `<p class="ent-sn">${esc(s.obj.note)}</p>` : '';
   const acc = ab ? `<button type="button" class="ent-ib" data-a="entedit" data-id="${id}" aria-label="Editar sesión">${ic('edit', 18)}</button><button type="button" class="ent-ib${mn ? ' on' : ''}" data-a="entmn" data-id="${id}" aria-expanded="${mn}" aria-label="Más opciones de la sesión">${ic('more', 18)}</button>` : '';
   const cab = `<div class="ent-sh"><button type="button" class="ent-sm" data-a="entop" data-id="${id}" aria-expanded="${ab}"><span class="ent-si">${ic('dumb', 19)}</span><span class="ent-st"><b>${esc(s.nombre)}</b><small>${esc(entSub(s))}</small></span></button>${acc}<button type="button" class="ent-cv" data-a="entop" data-id="${id}" tabindex="-1" aria-hidden="true">${ic('chev', 16)}</button></div>`;
-  const menu = mn ? `<div class="ent-mn">${tot > 1 ? `<button type="button" data-a="entmv" data-id="${id}" data-d="-1" ${n == 0 ? 'disabled' : ''}>↑ Subir</button><button type="button" data-a="entmv" data-id="${id}" data-d="1" ${n == tot - 1 ? 'disabled' : ''}>↓ Bajar</button>` : ''}<button type="button" class="danger${arm ? ' arm' : ''}" data-a="entdel" data-id="${id}">${ic('trash', 16)} ${arm ? '¿Eliminar?' : 'Eliminar'}</button></div>` : '';
+  const menu = mn ? `<div class="ent-mn">${tot > 1 ? `<button type="button" data-a="entmv" data-id="${id}" data-d="-1" ${n == 0 ? 'disabled' : ''}>↑ Subir</button><button type="button" data-a="entmv" data-id="${id}" data-d="1" ${n == tot - 1 ? 'disabled' : ''}>↓ Bajar</button>` : ''}${sacMenuHTML(c, s)}<button type="button" class="danger${arm ? ' arm' : ''}" data-a="entdel" data-id="${id}">${ic('trash', 16)} ${arm ? '¿Eliminar?' : 'Eliminar'}</button></div>` : '';
   const cuerpo = ab ? `<div class="ent-cu">${meta ? `<p class="ent-mt">${esc(meta)}</p>` : ''}${nota}${blLectura(s.cont, false)}</div>` : '';
   return `<div class="ent-s${ab ? ' open' : ''}" id="${entId(s.id)}">${cab}${menu}${cuerpo}</div>`;
 }
@@ -94,7 +94,7 @@ function entDiaHTML(c) {
   const nT = cw(c).length + (c.plans || []).length;
   const bt = (!hayNota && !edNota ? `<button type="button" class="ent-ib" data-a="entnota" aria-label="Añadir anotación">${ic('note', 19)}</button>` : '') + `<button type="button" class="ent-ib${ENT.dmn ? ' on' : ''}" data-a="entdmn" aria-expanded="${!!ENT.dmn}" aria-label="Más opciones">${ic('more', 19)}</button>`;
   const tit = `<div class="ent-th"><h3 class="ent-ti">${esc(calFechaLarga(f, today()))}</h3>${bt}</div>`;
-  const menu = ENT.dmn ? `<div class="ent-dm"><button type="button" data-a="entpdf">${ic('file', 16)} PDF de la semana</button><button type="button" data-a="enttodo" aria-expanded="${!!ENT.todo}">${ic('list', 16)} Planes y rutinas asignados (${nT})</button></div>` : '';
+  const menu = ENT.dmn ? `<div class="ent-dm"><button type="button" data-a="entpdf">${ic('file', 16)} PDF de la semana</button>${sacSemMenuHTML(c)}<button type="button" data-a="enttodo" aria-expanded="${!!ENT.todo}">${ic('list', 16)} Planes y rutinas asignados (${nT})</button></div>` : '';
   entLegado = !enLista; const leg = ENT.todo ? `<div class="ent-leg">${paEjercicioLista(c)}</div>` : ''; entLegado = false;   // (entLegado: las tarjetas de las listas no repiten el editor si ya está en otro sitio)
   return `${tit}${menu}${leg}${fuera}${entNotaHTML(c, f)}${ses}<button type="button" class="ent-add" data-a="entnueva">${ic('plus', 16)} Añadir sesión</button>`;
 }
@@ -135,7 +135,7 @@ function entTrasEditar(c, id, f) {
 }
 
 // ---- Modo «nueva sesión» del editor general de Rutinas ----
-const sesIzq = () => { const c = st.clients.find(x => x.id == SES.cid); return `<div class="card ses-ban"><b>Nueva sesión</b><span class="mut">${esc(c ? c.name : '')} · ${esc(D[entDow(SES.fecha)])} ${esc(fmtC(SES.fecha))}</span><small class="mut">Se guarda solo para este paciente y esta fecha. No se añade a Rutinas salvo que lo marques.</small><div class="row"><button type="button" class="pri" data-a="sesok">Guardar sesión</button><button type="button" data-a="sesno">Cancelar</button></div><label class="ses-chk"><input type="checkbox" id="sesplt" ${SES.plt ? 'checked' : ''}> Guardar también como plantilla en Rutinas</label></div>`; };   // los botones van ARRIBA: así no hay que recorrer todo el editor para guardar
+const sesIzq = () => { const c = st.clients.find(x => x.id == SES.cid); return `<div class="card ses-ban"><b>Nueva sesión</b><span class="mut">${esc(c ? c.name : '')} · ${esc(D[entDow(SES.fecha)])} ${esc(fmtC(SES.fecha))}</span><small class="mut">Se guarda solo para este paciente y esta fecha. No se añade a Rutinas salvo que lo marques.</small><div class="row"><button type="button" class="pri" data-a="sesok">Guardar sesión</button><button type="button" data-a="sesno">Cancelar</button></div><label class="ses-chk"><input type="checkbox" id="sesplt" ${SES.plt ? 'checked' : ''}> Guardar también como plantilla en Rutinas</label>${c ? sacLesSelHTML(c, SES.les, 'sesles') : ''}</div>`; };   // los botones van ARRIBA: así no hay que recorrer todo el editor para guardar
 
 // ---- Acciones ----
 function entAccion(a, b) {
@@ -147,7 +147,7 @@ function entAccion(a, b) {
     if (!p0) { flash('El paciente ya no existe'); SES = null; render(); return true; }
     if (!(r.items || []).length) { flash('Añade al menos un ejercicio'); return true; }
     if (!nm) { flash('Pon un nombre a la sesión'); return true; }
-    const p = entCrea(p0, SES.fecha, nm, r); if (SES.plt) st.routines.push(Object.assign({ id: uid('r'), name: nm }, blCopia(r)));
+    const p = entCrea(p0, SES.fecha, nm, r); sacVinPon(p0, p, SES.les || ''); if (SES.plt) st.routines.push(Object.assign({ id: uid('r'), name: nm }, blCopia(r)));
     save(); flash(SES.plt ? 'Sesión guardada y añadida a Rutinas' : 'Sesión guardada'); entVuelve(SES.cid, SES.fecha, 'p:' + p.id); return true;
   }
   if (!c) return a.slice(0, 3) == 'ent';
@@ -208,6 +208,7 @@ function entAccion(a, b) {
 }
 function entInput(t) {
   if (t.id == 'sesplt' && SES) { SES.plt = t.checked; return true; }
+  if (t.id == 'sesles' && SES) { SES.les = t.value; return true; }   // PR 5C: vínculo opcional con una lesión (la sesión nueva lo guarda; la plantilla de Rutinas nunca)
   if (t.id == 'entnt') { const c = cc(), e = c && entEstado(c); if (e && e.nota) e.nota.text = t.value; return true; }
   return false;
 }

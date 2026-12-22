@@ -56,7 +56,7 @@ function plsAsigHTML(p) {
       : `<p class="mut pls-nt">La plantilla no tiene sesiones con ejercicios: no hay nada que asignar.</p>`;
     if (L.vacias) pv += `<p class="mut pls-nt">${cgPlural(L.vacias, 'sesión', 'sesiones')} de la plantilla ${L.vacias == 1 ? 'no tiene' : 'no tienen'} ejercicios y no se ${L.vacias == 1 ? 'asignará' : 'asignarán'}.</p>`;
   }
-  return `<div class="ent-ne pls-as"><b>Asignar «${esc(p.name)}»</b>${sel}${fch}${pv}<div class="row"><button type="button" class="pri" data-a="plsasok" data-sig="${sig}"${n ? '' : ' disabled'}>${n ? 'Asignar ' + cgPlural(n, 'sesión', 'sesiones') : 'Asignar'}</button><button type="button" data-a="plsasno">Cancelar</button></div></div>`;
+  return `<div class="ent-ne pls-as"><b>Asignar «${esc(p.name)}»</b>${sel}${fch}${c ? sacLesSelHTML(c, A.les, 'plsal') : ''}${pv}<div class="row"><button type="button" class="pri" data-a="plsasok" data-sig="${sig}"${n ? '' : ' disabled'}>${n ? 'Asignar ' + cgPlural(n, 'sesión', 'sesiones') : 'Asignar'}</button><button type="button" data-a="plsasno">Cancelar</button></div></div>`;
 }
 function plsEditorHTML(p) {
   const ok = PLU.ok && cgPaciente(PLU.ok.cid) ? `<div class="pls-ok"><span>✓ ${esc(cgPlural(PLU.ok.n, 'sesión asignada', 'sesiones asignadas'))} a <b>${esc(cgNombre(cgPaciente(PLU.ok.cid)))}</b>, desde el ${esc(plsFechaCorta(PLU.ok.inicio))}.</span><button type="button" data-a="plsver">Ver en el calendario</button><button type="button" class="ent-ib" data-a="plsokx" aria-label="Cerrar">${ic('x', 15)}</button></div>` : '';
@@ -129,7 +129,7 @@ function plsAccion(a, b) {
     if (!L.length) { flash('No hay sesiones con ejercicios que asignar'); return true; }
     const dup = L.filter(x => x.igual).length;
     if (dup && !confirm(cgPlural(dup, 'sesión', 'sesiones') + (dup == 1 ? ' ya existe' : ' ya existen') + ' igual' + (dup == 1 ? '' : 'es') + ' en esas fechas: se duplicarían. ¿Asignar de todos modos?')) return true;
-    const n = plsAsigna(p, c, ini); save(); PLU.asig = null; PLU.ok = { cid: c.id, inicio: ini, n }; PLU.cid = ''; render(); flash(cgPlural(n, 'sesión asignada', 'sesiones asignadas') + ' a ' + cgNombre(c));
+    const n = plsAsigna(p, c, ini, A.les || ''); save(); PLU.asig = null; PLU.ok = { cid: c.id, inicio: ini, n }; PLU.cid = ''; render(); flash(cgPlural(n, 'sesión asignada', 'sesiones asignadas') + ' a ' + cgNombre(c));
   }
   else if (a == 'plsver') { const o = PLU.ok; if (o) cgAbre(o.inicio, o.cid); }
   else if (a == 'plsokx') { PLU.ok = null; render(); }
@@ -154,7 +154,8 @@ function plsEdita(p, s) {
 // Escritura en los cuadros de esta pantalla. `tipo`: 'input' o 'change'
 function plsInput(t, tipo) {
   if (t.id == 'plsn') { if (tipo == 'change') { const p = PLU.id ? plsPorId(PLU.id) : null; if (p) { if (plsRenombra(p, t.value)) save(); else t.value = p.name; } } return true; }
-  if (t.id == 'plsac') { if (tipo == 'change' && PLU.asig) { PLU.asig.cid = t.value; render(); } return true; }
+  if (t.id == 'plsac') { if (tipo == 'change' && PLU.asig) { PLU.asig.cid = t.value; PLU.asig.les = ''; render(); } return true; }
+  if (t.id == 'plsal') { if (tipo == 'change' && PLU.asig) PLU.asig.les = t.value; return true; }   // PR 5C: vincular las sesiones creadas a una lesión (opcional)
   if (t.id == 'plsai') { if (tipo == 'change' && PLU.asig) { PLU.asig.inicio = t.value; render(); } return true; }
   if (t.id == 'plsq') { if (PLU.add) { PLU.add.q = t.value; const l = $('#plsl'); if (l) l.innerHTML = plsListaRut(PLU.add.q); } return true; }
   return false;

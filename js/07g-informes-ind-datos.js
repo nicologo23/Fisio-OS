@@ -130,7 +130,7 @@ function infiSesionesPeriodo(c, per, hoy) { return entSesiones(c).filter(s => !e
 function infiEjercicio(c, S, hoy) {
   const L = infiSesionesPeriodo(c, S.per, hoy || today()), pl = [], W = {};
   L.forEach(s => {
-    if (s.k == 'p') { pl.push({ id: s.obj.id, kind: 'plan', date: s.fecha, name: s.obj.name || 'Rutina', n: (s.cont.items || []).length }); return; }
+    if (s.k == 'p') { const f = sacLes(c, s); pl.push({ id: s.obj.id, kind: 'plan', date: s.fecha, name: s.obj.name || 'Rutina', n: (s.cont.items || []).length, les: f ? f.id : '', lnom: f ? (f.name || 'Lesión') : '' }); return; }   // PR 5C: la lesión a la que está vinculada la sesión (solo para elegirla en la configuración; el informe no cambia)
     const w = W[s.obj.id] || (W[s.obj.id] = { id: s.obj.id, kind: 'week', date: s.fecha, fin: s.fecha, name: s.obj.name || 'Plan semanal', n: 0, dias: 0 });
     w.n += (s.cont.items || []).length; w.dias++; if (s.fecha < w.date) w.date = s.fecha; if (s.fecha > w.fin) w.fin = s.fecha;
   });

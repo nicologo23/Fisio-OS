@@ -80,9 +80,9 @@ function plsFirma(L) {
   return h.toString(36);
 }
 // Crea las sesiones (copias independientes, con fecha, a continuación de las que el paciente ya tuviera ese día: nunca sobrescribe nada). Devuelve cuántas creó.
-function plsAsigna(p, c, inicio) {
+function plsAsigna(p, c, inicio, les) {   // les (PR 5C, opcional): id de una lesión del paciente a la que vincular las sesiones creadas (la plantilla nunca la guarda)
   let n = 0;
-  plsPlan(p, c, inicio).forEach(x => { const q = entCrea(c, x.fecha, x.s.name, x.s); if (q) { if (x.s.note) q.note = x.s.note; n++; } });
+  plsPlan(p, c, inicio).forEach(x => { const q = entCrea(c, x.fecha, x.s.name, x.s); if (q) { if (x.s.note) q.note = x.s.note; if (les) sacVinPon(c, q, les); n++; } });
   return n;
 }
 

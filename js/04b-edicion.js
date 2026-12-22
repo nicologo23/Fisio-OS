@@ -23,7 +23,7 @@ function aeRes(){const q=paNorm(aed.pick.q).trim();if(q.length<2)return'<p class
  const r=all().filter(e=>exHay(e).includes(q)).slice(0,30);
  return r.length?r.map(e=>`<button type="button" class="aepi" data-a="aepick" data-id="${esc(e.id)}">${esc(e.n)}</button>`).join(''):'<p class="mut aehint">No hay ejercicios con ese nombre en la biblioteca.</p>'}
 function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d]:null,fd=w&&aeFechaOk(d.start)?new Date(pd(d.start)+aed.d*864e5).toISOString().slice(0,10):'';
- const cab=`<label class="lb">${w?'Nombre del plan semanal':aed.tpl?'Nombre de la sesión':'Nombre de la rutina'}<input id="aen" value="${esc(d.name)}"></label>${aed.tpl?'':`<label class="lb">${w?'Fecha de inicio de la semana':'Fecha de la rutina'}<input type="date" id="aef" value="${esc((w?d.start:d.date)||'')}"></label>`}`;
+ const cab=`<label class="lb">${w?'Nombre del plan semanal':aed.tpl?'Nombre de la sesión':'Nombre de la rutina'}<input id="aen" value="${esc(d.name)}"></label>${aed.tpl?'':`<label class="lb">${w?'Fecha de inicio de la semana':'Fecha de la rutina'}<input type="date" id="aef" value="${esc((w?d.start:d.date)||'')}"></label>`}${aed.k=='p'&&!aed.tpl?sacLesSelHTML(aeCli(),d.les,'aeles'):''}`;
  const aviso=w?(aed.ded?'<p class="mut aenote">La fecha de inicio de este plan se había deducido de la fecha de asignación; al guardar quedará la que pongas aquí.</p>':'')+(aeFechaOk(d.start)&&new Date(pd(d.start)).getUTCDay()!=1?'<p class="mut aenote">La fecha de inicio no es lunes: el «Lunes» del plan se fechará ese día y los demás días contarán a partir de ahí.</p>':''):'';
  const dias=w?`<div class="segc aedays" role="tablist" aria-label="Días del plan semanal">${D.map((n,i)=>`<button role="tab" aria-selected="${aed.d==i}" data-a="aeday" data-d="${i}" class="${aed.d==i?'on':''}${d.days[i].name||d.days[i].items.length?' has':''}" title="${esc(n+(d.days[i].name?': '+d.days[i].name:': descanso'))}">${n.slice(0,3)}</button>`).join('')}</div>
 <div class="aeday"><div class="aedh"><b>${D[aed.d]}${fd?' · '+esc(fmtC(fd)):''}</b><button type="button" data-a="aerest">Marcar como descanso</button></div><label class="lb">Rutina de este día<input id="aedn" value="${esc(dy.name)}" placeholder="Descanso (sin nombre)"></label></div>`:'';
@@ -58,7 +58,7 @@ function aeAccion(a,b){const i=+b.dataset.i;
   if(!nm){flash('Pon un nombre');return true}
   if(!aeFechaOk(f)){flash(aed.k=='w'?'La fecha de inicio no es válida':'La fecha no es válida');return true}
   o.name=nm;o.note=d.note||'';
-  if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o)}
+  if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o);sacVinPon(cl,o,d.les||'')}
   else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});if(Number.isFinite(x.o))y.o=x.o;blNormaliza(y);return y})}
   const sid=aed.k=='p'?'p:'+aed.id:'w:'+aed.id+':'+aed.d,fs=aed.k=='p'?f:new Date(pd(f)+aed.d*864e5).toISOString().slice(0,10);   // 5A: el calendario se queda en la fecha de la sesión editada
   aed=null;save();flash('Cambios guardados');if(typeof entTrasEditar=='function')entTrasEditar(cl,sid,fs);render()}
@@ -76,6 +76,7 @@ function aeInput(t){if(!aed||!t.closest||!t.closest('.aed'))return false;const d
  if(t.id=='aen')d.name=t.value;
  else if(t.id=='aef'){if(aed.k=='w')d.start=t.value;else d.date=t.value}
  else if(t.id=='aeo')d.note=t.value;
+ else if(t.id=='aeles'){if(t.value)d.les=t.value;else delete d.les}   // PR 5C: vínculo opcional con una lesión del paciente (solo en rutinas asignadas sueltas; se valida al guardar)
  else if(t.id=='aedn')d.days[aed.d].name=t.value;
  else if(t.id=='aeq'){aed.pick.q=t.value;const r=$('#aeres');if(r)r.innerHTML=aeRes()}
  else if(t.dataset.ef){blCampoIn(true,t)}
