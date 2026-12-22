@@ -43,7 +43,7 @@ const bgSec = g => blSecciones(bgComoCont(g))[0];
 // ---- Pantalla ----
 const bgDestino = c => {
   if (!BG.m) return 'Rutina «' + (c.name || '') + '»';
-  const p = (typeof cc == 'function' && cc()), n = p ? p.name : '', w = aed && aed.k == 'w';
+  const p = (aed && aeCli()) || (typeof cc == 'function' && cc()), n = p ? p.name : '', w = aed && aed.k == 'w';
   if (aed && aed.tpl) { const q = plsPorId(aed.tpl); return 'Sesión «' + (aed.draft.name || '') + '» · plantilla «' + ((q && q.name) || '') + '»'; }
   return (w ? 'Plan semanal «' + (aed.draft.name || '') + '» · ' + (c.day || '') : 'Rutina asignada «' + (aed ? aed.draft.name || '' : '') + '»') + (n ? ' · ' + n : '');
 };

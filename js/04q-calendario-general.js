@@ -83,6 +83,14 @@ function cgAntes(f) {
   const a = CG.nota, b = CG.nl, otra = x => !f || f != x.f;
   return ((a && otra(a) && cgNotaSucia(a)) || (b && otra(b) && cgNlSucia(b))) ? confirm('Tienes una anotación sin guardar. ¿Descartarla?') : true;
 }
+// Abrir la anotación del paciente `c` en la fecha `f` (PR #76). Si ya se está editando OTRA anotación de paciente con el texto cambiado, se pregunta ANTES de sustituirla: si se cancela no cambia nada (sigue abierta la original con todo su
+// texto); si se acepta o no tenía cambios, se abre la nueva. Pulsar la que ya se está editando no hace nada. La anotación GENERAL (CG.nota) es otro borrador, independiente: ni se pregunta por ella ni se toca. Devuelve false si se cancela
+function cgNlAbre(c, f) {
+  const a = CG.nl;
+  if (a && a.cid == c.id && a.f == f) return true;
+  if (a && cgNlSucia(a) && !confirm('Tienes una anotación sin guardar de ' + cgNombre(cgPaciente(a.cid)) + '. ¿Descartarla y abrir la de ' + cgNombre(c) + '?')) return false;
+  CG.nl = { cid: c.id, f, text: (entNota(c, f) || { text: '' }).text, arm: false }; return true;
+}
 function cgAlElegir(f, o) {
   CG.arm = ''; CG.mn = ''; CG.pick = null; CG.fo = false;   // un día nuevo se abre «limpio»: sin menús ni paneles de otro día
   if (CG.nota && CG.nota.f != f) CG.nota = null; if (CG.nl && CG.nl.f != f) CG.nl = null;   // el cuadro de OTRA fecha se cierra (si tenía texto cambiado ya se preguntó en cgAntes)
@@ -188,10 +196,11 @@ function cgNueva(cid) {   // abre el editor general de Rutinas con ESTE paciente
 }
 function cgEditar(cid, sid) {   // el editor de asignadas de siempre (aed), sobre ese paciente
   const c = cgPaciente(cid), s = c && entSesiones(c).find(x => x.id == sid); if (!s) return;
+  if (!aeLibera(c.id, s.obj.id)) return;   // con OTRA edición con cambios sin guardar se pregunta ANTES de tocar nada (paciente seleccionado, posición, menús): si se cancela, todo sigue igual y el borrador conserva a su paciente (PR #76)
   CG.sy = window.scrollY || 0; CG.arm = ''; CG.mn = '';
-  st.cc = c.id;   // aeAccion y el selector de ejercicios («Este paciente») trabajan sobre el paciente seleccionado
+  st.cc = c.id;   // el selector de ejercicios («Este paciente») trabaja sobre el paciente seleccionado; el borrador, en cambio, guarda su propio paciente (aed.cid) y no depende de esto
   const i = s.k == 'p' ? c.plans.findIndex(p => p.id == s.obj.id) : cw(c).findIndex(w => w.id == s.obj.id);
-  aeAccion('aeedit', { dataset: { k: s.k, i: String(i), d: String(s.di) } });
+  aeAccion('aeedit', { dataset: { c: c.id, k: s.k, i: String(i), d: String(s.di) } });
 }
 // Tras abrir el selector de paciente: si ha quedado tapado (por la barra de pestañas de abajo o por el calendario fijo) la página se desplaza lo justo para verlo; si ya se ve, no se toca nada (mismo criterio que la anotación con teclado: entNotaDy)
 function cgPickVisible() {
@@ -248,7 +257,7 @@ function cgAccion(a, b) {
     if (cgNotaQuita(ed.f)) { save(); flash('Anotación eliminada'); } CG.nota = null; cgDiaRepinta(); calRefresca('gen');
   }
   // anotación de un paciente (la misma de su ficha: un solo sitio donde se guarda)
-  else if (a == 'cgnl') { const c = cgPaciente(cid); if (!c) return true; CG.nl = { cid: c.id, f, text: (entNota(c, f) || { text: '' }).text, arm: false }; cgDiaRepinta(); const t = $('#cgnl'); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (er) { } } }
+  else if (a == 'cgnl') { const c = cgPaciente(cid); if (!c || !cgNlAbre(c, f)) return true; cgDiaRepinta(); const t = $('#cgnl'); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (er) { } } }
   else if (a == 'cgnlok') { const ed = CG.nl, c = ed && cgPaciente(ed.cid); if (!ed) return true; const cambio = c ? entNotaPon(c, ed.f, ed.text) : false; CG.nl = null; if (cambio) { save(); flash(entNota(c, ed.f) ? 'Anotación guardada' : 'Anotación eliminada'); } cgDiaRepinta(); calRefresca('gen'); }
   else if (a == 'cgnlno') { const ed = CG.nl; if (!ed) return true; if (cgNlSucia(ed) && !confirm('¿Descartar los cambios de la anotación?')) return true; CG.nl = null; cgDiaRepinta(); }
   else if (a == 'cgnldel') {

@@ -73,6 +73,12 @@ function plsPlan(p, c, inicio) {
   }
   return L;
 }
+// Huella de lo que ENSEÑA la vista previa (fecha, nombre y avisos de cada sesión, y cuántas van vacías), para comprobar al confirmar que lo que se va a asignar es lo que se enseñó (PR #76). Pura: no toca nada
+function plsFirma(L) {
+  const t = L.map(x => [x.fecha, x.s.name, x.ya, x.igual ? 1 : 0].join('|')).join(';') + '#' + (L.vacias || 0);
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
 // Crea las sesiones (copias independientes, con fecha, a continuación de las que el paciente ya tuviera ese día: nunca sobrescribe nada). Devuelve cuántas creó.
 function plsAsigna(p, c, inicio) {
   let n = 0;

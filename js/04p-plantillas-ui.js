@@ -48,15 +48,15 @@ function plsAsigHTML(p) {
   const A = PLU.asig, c = A.cid ? cgPaciente(A.cid) : null, ini = entFechaOk(A.inicio) ? A.inicio : plsInicioDefecto();
   const sel = `<label class="lb">Paciente<select id="plsac"><option value="">Elegir paciente…</option>${(st.clients || []).slice().sort(cgOrden).map(x => `<option value="${esc(x.id)}"${c && c.id == x.id ? ' selected' : ''}>${esc(cgNombre(x))}</option>`).join('')}</select></label>`;
   const fch = `<label class="lb">La semana empieza el<input type="date" id="plsai" value="${esc(ini)}"></label>`;
-  let pv = '', n = 0;
+  let pv = '', n = 0, sig = '';
   if (c) {
-    const L = plsPlan(p, c, ini); n = L.length;
+    const L = plsPlan(p, c, ini); n = L.length; sig = plsFirma(L);
     const nl = entDow(ini) != 0 ? `<p class="mut pls-nt">Esa fecha no es lunes: el «lunes» de la plantilla caerá el ${esc(D[entDow(ini)].toLowerCase())} ${esc(fmtC(ini))} y los demás días contarán a partir de ahí.</p>` : '';
     pv = n ? `<p class="pls-pt"><b>${cgPlural(n, 'sesión', 'sesiones')}</b> · del ${esc(plsFechaCorta(L[0].fecha))} al ${esc(plsFechaCorta(L[n - 1].fecha))}</p>${nl}<ul class="pls-pv">${L.map(x => `<li${x.igual ? ' class="dup"' : ''}><b>${esc(plsFechaCorta(x.fecha))}</b><span>${esc(x.s.name || 'Sesión')}</span>${x.igual ? '<em>ya tiene una igual ese día</em>' : x.ya ? `<em>ya tiene ${cgPlural(x.ya, 'sesión', 'sesiones')} ese día: se conservan</em>` : ''}</li>`).join('')}</ul>`
       : `<p class="mut pls-nt">La plantilla no tiene sesiones con ejercicios: no hay nada que asignar.</p>`;
     if (L.vacias) pv += `<p class="mut pls-nt">${cgPlural(L.vacias, 'sesión', 'sesiones')} de la plantilla ${L.vacias == 1 ? 'no tiene' : 'no tienen'} ejercicios y no se ${L.vacias == 1 ? 'asignará' : 'asignarán'}.</p>`;
   }
-  return `<div class="ent-ne pls-as"><b>Asignar «${esc(p.name)}»</b>${sel}${fch}${pv}<div class="row"><button type="button" class="pri" data-a="plsasok"${n ? '' : ' disabled'}>${n ? 'Asignar ' + cgPlural(n, 'sesión', 'sesiones') : 'Asignar'}</button><button type="button" data-a="plsasno">Cancelar</button></div></div>`;
+  return `<div class="ent-ne pls-as"><b>Asignar «${esc(p.name)}»</b>${sel}${fch}${pv}<div class="row"><button type="button" class="pri" data-a="plsasok" data-sig="${sig}"${n ? '' : ' disabled'}>${n ? 'Asignar ' + cgPlural(n, 'sesión', 'sesiones') : 'Asignar'}</button><button type="button" data-a="plsasno">Cancelar</button></div></div>`;
 }
 function plsEditorHTML(p) {
   const ok = PLU.ok && cgPaciente(PLU.ok.cid) ? `<div class="pls-ok"><span>✓ ${esc(cgPlural(PLU.ok.n, 'sesión asignada', 'sesiones asignadas'))} a <b>${esc(cgNombre(cgPaciente(PLU.ok.cid)))}</b>, desde el ${esc(plsFechaCorta(PLU.ok.inicio))}.</span><button type="button" data-a="plsver">Ver en el calendario</button><button type="button" class="ent-ib" data-a="plsokx" aria-label="Cerrar">${ic('x', 15)}</button></div>` : '';
@@ -64,6 +64,17 @@ function plsEditorHTML(p) {
 }
 // Lo que se enseña en Rutinas › Plantillas semanales
 function plsHTML() { const p = PLU.id ? plsPorId(PLU.id) : null; return p ? plsEditorHTML(p) : plsBiblioHTML(); }
+
+// ---- Cambios pendientes en una sesión de la plantilla (PR #76) ----
+// Asignar o duplicar usan SIEMPRE la versión GUARDADA de la plantilla. Si hay una sesión de ESTA plantilla en el editor con cambios sin guardar, no se asigna ni se duplica a espaldas del editor: se pregunta (guardar y continuar / cancelar),
+// se valida y se guarda antes. Devuelve true si se puede continuar (no había cambios pendientes, o se han guardado); false si se cancela o hay un error (el borrador se conserva tal cual). Sin cambios pendientes no pregunta nada.
+function plsPendiente(p, para) {
+  if (!aed || aed.tpl != p.id || !aeSucio()) return true;
+  if (!confirm('Hay cambios pendientes en esta plantilla. ¿Quieres guardarlos antes de ' + para + '?\n\nAceptar: guardar y continuar. Cancelar: volver al editor con los cambios intactos.')) return false;
+  const e = aeGuardaTpl();
+  if (e) { flash(e + '. Corrígelo en la sesión que estás editando para poder continuar', 3800); if (!aed) render(); return false; }
+  return true;
+}
 
 // ---- Acciones ----
 function plsAccion(a, b) {
@@ -76,7 +87,7 @@ function plsAccion(a, b) {
   else if (a == 'plsabre') { if (!plsPorId(id)) return true; PLU = Object.assign(plsNuevoUI(), { id, cid: PLU.cid }); render(); window.scrollTo(0, 0); }
   else if (a == 'plsvol') { PLU.id = ''; PLU.add = null; PLU.asig = null; PLU.arm = ''; PLU.mn = ''; PLU.ok = null; render(); window.scrollTo(0, 0); }
   else if (a == 'plscid') { PLU.cid = ''; render(); }
-  else if (a == 'plsdup') { if (!p) return true; const q = plsDuplica(p); save(); PLU = Object.assign(plsNuevoUI(), { id: q.id, cid: PLU.cid }); render(); window.scrollTo(0, 0); flash('Plantilla duplicada'); }
+  else if (a == 'plsdup') { if (!p || !plsPendiente(p, 'duplicarla')) return true; const q = plsDuplica(p); save(); PLU = Object.assign(plsNuevoUI(), { id: q.id, cid: PLU.cid }); render(); window.scrollTo(0, 0); flash('Plantilla duplicada'); }
   else if (a == 'plsdel') {
     if (!p) return true;
     if (PLU.arm != 'tpl') { PLU.arm = 'tpl'; render(); return true; }
@@ -103,6 +114,7 @@ function plsAccion(a, b) {
   }
   else if (a == 'plsasig') {
     const q = plsPorId(id); if (!q) return true;
+    if (!plsPendiente(q, 'asignarla')) return true;   // la vista previa se calcula con la versión guardada: si hay cambios pendientes, se guardan antes (o no se sigue)
     if (PLU.id != id) PLU = Object.assign(plsNuevoUI(), { id, cid: PLU.cid });
     PLU.asig = { cid: PLU.cid || '', inicio: plsInicioDefecto() }; PLU.ok = null; PLU.add = null; render(); window.scrollTo(0, 0);
   }
@@ -110,7 +122,10 @@ function plsAccion(a, b) {
   else if (a == 'plsasok') {
     const A = PLU.asig, c = A && A.cid ? cgPaciente(A.cid) : null; if (!p || !A) return true;
     if (!c) { flash('Elige un paciente'); return true; }
-    const ini = entFechaOk(A.inicio) ? A.inicio : plsInicioDefecto(), L = plsPlan(p, c, ini);
+    const ini = entFechaOk(A.inicio) ? A.inicio : plsInicioDefecto();
+    if (!plsPendiente(p, 'asignarla')) return true;   // se comprueba de nuevo al confirmar: la plantilla pudo cambiar después de abrir la vista previa
+    const L = plsPlan(p, c, ini);
+    if (b.dataset.sig && b.dataset.sig != plsFirma(L)) { render(); flash('La plantilla ha cambiado desde que abriste la vista previa. Revísala y vuelve a pulsar «Asignar»', 4200); return true; }   // lo que se asigna tiene que ser lo que se enseñó
     if (!L.length) { flash('No hay sesiones con ejercicios que asignar'); return true; }
     const dup = L.filter(x => x.igual).length;
     if (dup && !confirm(cgPlural(dup, 'sesión', 'sesiones') + (dup == 1 ? ' ya existe' : ' ya existen') + ' igual' + (dup == 1 ? '' : 'es') + ' en esas fechas: se duplicarían. ¿Asignar de todos modos?')) return true;

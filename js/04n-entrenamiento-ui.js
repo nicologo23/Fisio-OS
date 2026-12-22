@@ -165,7 +165,8 @@ function entAccion(a, b) {
   else if (a == 'entedit') {
     const s = entSesiones(c).find(x => x.id == id); if (!s) return true;
     const i = s.k == 'p' ? c.plans.findIndex(p => p.id == s.obj.id) : cw(c).findIndex(w => w.id == s.obj.id);
-    e.arm = ''; e.mn = ''; aeAccion('aeedit', { dataset: { k: s.k, i: String(i), d: String(s.di) } });
+    if (!aeLibera(c.id, s.obj.id)) return true;   // PR #76: con otra edición con cambios sin guardar se pregunta antes de tocar nada
+    e.arm = ''; e.mn = ''; aeAccion('aeedit', { dataset: { c: c.id, k: s.k, i: String(i), d: String(s.di) } });
   }
   else if (a == 'entdel') {
     if (e.arm != id) { e.arm = id; entDiaRepinta(c); return true; }

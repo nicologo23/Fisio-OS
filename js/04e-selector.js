@@ -53,7 +53,8 @@ const sxValida = () => { if (SX && !sxCont()) SX = null; };
 function sxAbre(m, b) {
   const base = { m, b: b || '', v: 'todos', q: '', g: '', f: '', t: [], j: [], pan: false, sel: [], lim: 40 };
   if (!m) { const r = cur(); if (!r) return false; SX = Object.assign(base, { rid: r.id }); }
-  else { if (typeof aed == 'undefined' || !aed) return false; SX = Object.assign(base, { aid: aed.id, ak: aed.k, ad: aed.d, cid: st.cc }); if (aed.pick) aed.pick = null; }
+  // PR #76: sobre un borrador de paciente el selector trabaja con su PROPIETARIO (etiqueta del destino y «Este paciente»), aunque mientras tanto se hubiera seleccionado a otro
+  else { if (typeof aed == 'undefined' || !aed) return false; if (aed.cid && st.cc !== aed.cid) st.cc = aed.cid; SX = Object.assign(base, { aid: aed.id, ak: aed.k, ad: aed.d, cid: st.cc }); if (aed.pick) aed.pick = null; }
   render();
   const q = document.getElementById('sxq'); if (q && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) q.focus();   // en el móvil no se abre el teclado solo
   return true;
