@@ -30,6 +30,29 @@ function aeHTML(){const d=aed.draft,w=aed.k=='w',its=aeItems(),dy=w?d.days[aed.d
  const lista=(its.length||blLista(aeCont()).length?blEditorHTML(aeCont(),1):'')||`<p class="mut aenote">${w&&!dy.name?'Día de descanso. Añade un ejercicio para convertirlo en día de entrenamiento.':'Sin ejercicios.'}</p>`;
  const pk=aed.pick?`<div class="card aepick"><b>Sustituir «${esc((byId(its[aed.pick.i].e)||{n:'ejercicio'}).n)}» por…</b><input id="aeq" type="search" placeholder="Buscar ejercicio…" autocomplete="off" value="${esc(aed.pick.q)}"><div id="aeres" class="aeres">${aeRes()}</div><div class="row"><button type="button" data-a="aepx">Cerrar buscador</button></div></div>`:'';
  return`<div class="card item aed" id="${w?'pw':'pp'}-${aed.id}"><div class="ih"><b>${w?'Editar plan semanal':aed.tpl?'Editar sesión de la plantilla':'Editar rutina asignada'}</b></div><div class="aecab">${cab}</div>${aviso}<label class="lb">Notas generales<input id="aeo" value="${esc(d.note||'')}" placeholder="Notas de la sesión / evolución"></label>${dias}${rsmHTML(aeCont(),1)}${lista}<div class="row"><button type="button" data-a="aeadd">${ic('plus',16)} Añadir ejercicio</button></div>${blPieHTML(aeCont(),1)}${pk}${erBarHTML(1)}${erHojaHTML(1)}${bgPanel(1)}${sxPanel(1)}<div class="row aebar"><button class="pri" data-a="aesave">Guardar cambios</button><button data-a="aecancel">Cancelar</button></div></div>`}
+// ---- Guardar (PR #77, v-85): «Guardar cambios» y «Guardar y aplicar» (04t) usan ESTA MISMA construcción de «cómo quedaría» ----
+// Un día de un plan semanal a partir del borrador (nombre «Sesión» si tiene ejercicios y no nombre; mismo orden manual `o`)
+const aeDia=(x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});if(Number.isFinite(x.o))y.o=x.o;blNormaliza(y);return y};
+// Cómo quedaría el registro que se edita si se guardara AHORA, SIN tocar ningún dato: { ok:false, msg[, gone] } si no se puede guardar, o { ok:true, cl, o (el registro guardado), after (copia suya con el borrador ya aplicado) }.
+// Parte de lo guardado AHORA, no de lo que había al abrir el editor: en un plan semanal solo se reescriben los DÍAS que el borrador ha cambiado respecto a lo que se abrió; los demás se quedan como estén ahora
+// (un cambio hecho mientras tanto a otro día del plan —«Aplicar a sesiones futuras», copiar o mover una sesión, otro dispositivo— no se deshace al guardar con un borrador desactualizado)
+function aePlan(){
+ const cl=aeCli(),o=aeObj();if(!o)return{ok:false,gone:true,msg:'Este elemento ya no existe'};
+ const d=aed.draft,nm=String(d.name||'').trim(),f=aed.k=='w'?d.start:d.date;
+ if(!nm)return{ok:false,msg:'Pon un nombre'};
+ if(!aeFechaOk(f))return{ok:false,msg:aed.k=='w'?'La fecha de inicio no es válida':'La fecha no es válida'};
+ const after=JSON.parse(JSON.stringify(o));after.name=nm;after.note=d.note||'';
+ if(aed.k=='p'){after.date=f;blAsigna(after,d);blNormaliza(after);sacVinPon(cl,after,d.les||'')}
+ else{after.start=f;let od=[];try{od=JSON.parse(aed.orig).days||[]}catch(e){}
+  after.days=d.days.map((x,k)=>od[k]&&after.days[k]&&JSON.stringify(x)===JSON.stringify(od[k])?after.days[k]:aeDia(x,k))}
+ return{ok:true,cl,o,after}}
+// Escribe lo que quedaría en el registro guardado (el MISMO objeto: nadie pierde su referencia). Es la única escritura de una sesión editada
+function aeCompromete(P){const o=P.o;Object.keys(o).forEach(k=>{delete o[k]});Object.assign(o,P.after)}
+// Tras «Guardar y aplicar» el editor SIGUE abierto con lo ya guardado (sin cambios pendientes ficticios): un plan semanal toma de lo guardado los días que «Aplicar a sesiones futuras» ha tocado o que se han normalizado
+// (el día abierto se queda como está: es el borrador, con su estado de pantalla); lo nuevo que se escriba después se guarda o se cancela como siempre
+function aeTrasGuardar(P){
+ if(aed.k=='w'){P.after.days.forEach((dy,k)=>{if(k!=aed.d&&JSON.stringify(dy)!==JSON.stringify(aed.draft.days[k]))aed.draft.days[k]=JSON.parse(JSON.stringify(dy))});aed.ded=false}
+ aed.orig=JSON.stringify(aed.draft)}
 // Acciones (todas empiezan por «ae»). Devuelve true si la acción era de este archivo.
 function aeAccion(a,b){const i=+b.dataset.i;
  if(a=='aeedit'){const c=b.dataset.c?(st.clients||[]).find(x=>x.id==b.dataset.c):cc(),o=c&&(b.dataset.k=='p'?(c.plans||[])[i]:cw(c)[i]);if(!o)return true;   // data-c (PR #76): el paciente dueño de la sesión, sin depender del seleccionado (calendario general)
@@ -53,15 +76,11 @@ function aeAccion(a,b){const i=+b.dataset.i;
  else if(a=='aerest'){const dy=aed.draft.days[aed.d];dy.name='';dy.items=[];delete dy.blocks;aed.pick=null;render()}
  else if(a=='aecancel'){if(aeSucio()&&!confirm('Se perderán los cambios sin guardar. ¿Cancelar la edición?'))return true;aed=null;render()}
  else if(a=='aesave'&&aed.tpl){const e=aeGuardaTpl();if(e){flash(e);if(!aed)render();return true}flash('Cambios guardados');render()}
- else if(a=='aesave'){const cl=aeCli(),o=aeObj();if(!o){aed=null;flash('Este elemento ya no existe');render();return true}   // se guarda SOLO en el paciente propietario del borrador (aed.cid), nunca en el seleccionado
-  const d=aed.draft,nm=String(d.name||'').trim(),f=aed.k=='w'?d.start:d.date;
-  if(!nm){flash('Pon un nombre');return true}
-  if(!aeFechaOk(f)){flash(aed.k=='w'?'La fecha de inicio no es válida':'La fecha no es válida');return true}
-  o.name=nm;o.note=d.note||'';
-  if(aed.k=='p'){o.date=f;blAsigna(o,d);blNormaliza(o);sacVinPon(cl,o,d.les||'')}
-  else{o.start=f;o.days=d.days.map((x,k)=>{const nm=x.items.length&&!String(x.name||'').trim()?'Sesión':String(x.name||'').trim(),y=Object.assign({day:x.day||D[k],name:nm},nm||x.items.length?blCopia(x):{items:[]});if(Number.isFinite(x.o))y.o=x.o;blNormaliza(y);return y})}
-  const sid=aed.k=='p'?'p:'+aed.id:'w:'+aed.id+':'+aed.d,fs=aed.k=='p'?f:new Date(pd(f)+aed.d*864e5).toISOString().slice(0,10);   // 5A: el calendario se queda en la fecha de la sesión editada
-  aed=null;save();flash('Cambios guardados');if(typeof entTrasEditar=='function')entTrasEditar(cl,sid,fs);render()}
+ else if(a=='aesave'){const P=aePlan();   // se guarda SOLO en el paciente propietario del borrador (aed.cid), nunca en el seleccionado
+  if(P.gone){aed=null;flash(P.msg);render();return true}
+  if(!P.ok){flash(P.msg);return true}
+  const f=aed.k=='w'?aed.draft.start:aed.draft.date,sid=aed.k=='p'?'p:'+aed.id:'w:'+aed.id+':'+aed.d,fs=aed.k=='p'?f:new Date(pd(f)+aed.d*864e5).toISOString().slice(0,10);   // 5A: el calendario se queda en la fecha de la sesión editada
+  aeCompromete(P);aed=null;save();flash('Cambios guardados');if(typeof entTrasEditar=='function')entTrasEditar(P.cl,sid,fs);render()}
  else return false;
  return true}
 // Guarda el borrador de una sesión de PLANTILLA en su plantilla (validando antes). Devuelve '' si se ha guardado o el motivo por el que no se ha podido (el borrador se conserva tal cual). Lo usan «Guardar cambios» y,

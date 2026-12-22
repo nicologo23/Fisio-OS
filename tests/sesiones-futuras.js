@@ -2,8 +2,8 @@
 // Cubre (datos): destinos por id de ejercicio (nunca por nombre), solo del mismo paciente y solo POSTERIORES a hoy y a la sesión de referencia (nunca pasadas ni de hoy ni la propia referencia),
 // el mismo ejercicio varias veces en una sesión, planes semanales antiguos, compatibilidad por campo (modalidad, unidad de carga, series uniformes o personalizadas y su nº), aplicar solo lo marcado,
 // series personalizadas serie a serie, herencia del bloque, atomicidad (si un destino no encaja o ha cambiado no se escribe nada) y que nada más se toca (otros ejercicios, otros campos, otros pacientes, rutinas, plantillas).
-// Cubre (pantalla): el botón solo donde hay algo que aplicar, la hoja (campos marcados de partida, destinos, «No se tocan» con su motivo, resumen, confirmar), que cancelar no cambia nada, que la sesión que se edita
-// NO se guarda sola y que la hoja se cierra si la edición desaparece. El aspecto real en iPhone/iPad se comprueba a mano (docs/guia-pruebas-manuales.md).
+// Cubre (pantalla): el botón solo donde hay algo que aplicar, la hoja (campos marcados de partida, destinos, «No se tocan» con su motivo, resumen, confirmar), que cancelar no cambia nada, que «Guardar y aplicar» guarda la sesión que se edita
+// JUNTO con las futuras (v-85; el detalle de las correcciones está en tests/sesiones-futuras-correcciones.js) y que la hoja se cierra si la edición desaparece. El aspecto real en iPhone/iPad se comprueba a mano (docs/guia-pruebas-manuales.md).
 process.env.TZ = 'Europe/Madrid';   // con horario de verano: las fechas de las copias deben seguir siendo consecutivas el día del cambio de hora
 const { open } = require('./lib.js');
 const H = open({ jspdf: true });
@@ -156,20 +156,20 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   T('5 · «Qué aplicar» enseña los campos con valor y marca de partida SOLO el que se ha cambiado (carga)', J(campos.map(x => x.dataset.f)) == J(['sets', 'dosis', 'load', 'rest', 'rpe', 'tempo']) && J(campos.filter(x => x.classList.contains('on')).map(x => x.dataset.f)) == J(['load']) && /65 kg/.test(campos.find(x => x.dataset.f == 'load').textContent));
   const dest = () => qa('#sfu-cu .sxr[data-a=sfuses]');
   T('5 · «En qué sesiones» lista los destinos que admiten la carga (6 de las 8 apariciones) con fecha, nombre y su prescripción de ahora, todos marcados', dest().length == 6 && dest().every(x => x.classList.contains('on')) && /Fuerza F1/.test(dest()[0].textContent) && /50 kg/.test(dest()[0].textContent));
-  T('5 · el resumen y el botón dicen exactamente lo que se va a hacer (cuentan SESIONES: f4 aparece dos veces en la lista pero es una sesión)', /Carga en 5 sesiones · del \d+ \w+ al \d+ \w+/.test(pie()) && /Aplicar a 5 sesiones/.test(pie()) && !q('#sfu-pie [data-a=sfuok]').disabled);
+  T('5 · el resumen dice exactamente lo que va a pasar (cuentan SESIONES: f4 aparece dos veces en la lista pero es una sesión) y el botón es «Guardar y aplicar»', /^Se guardarán los cambios de esta sesión y se actualizará la carga en 5 sesiones futuras\.\s*Cancelar\s*Guardar y aplicar$/.test(pie()) && txt('#sfu-pie [data-a=sfuok]') == 'Guardar y aplicar' && txt('#sfu-pie [data-a=sfucerrar]') == 'Cancelar' && !q('#sfu-pie [data-a=sfuok]').disabled && q('#sfu-pie [data-a=sfuok]').classList.contains('pri') && !q('#sfu-pie [data-a=sfucerrar]').classList.contains('pri'));
   // «No se tocan» con la carga: la de 75 % RM (otra unidad de carga) y la de series personalizadas
   const no = () => qa('#sfu-cu .sfu-no');
   T('5 · «No se tocan» enseña aparte, sin poder marcarse, las que no encajan con su motivo (otra unidad de carga, series personalizadas)', no().length == 2 && no().some(x => /Otra unidad de carga/.test(x.textContent)) && no().some(x => /Tiene series personalizadas/.test(x.textContent)) && no().every(x => !x.hasAttribute('data-a') && x.getAttribute('aria-disabled') == 'true'));
   // marcar «Series» además: f3 (personalizadas) sigue fuera; no cambia el nº de destinos marcables hasta que cambie la compatibilidad
   clk('#sfu-cu .sxr[data-f=sets]');
-  T('5 · marcar otro campo recalcula los destinos y el resumen (ahora «Series y carga»)', /Series y carga en/.test(pie()) || /Carga y series en/i.test(pie()));
+  T('5 · marcar otro campo recalcula los destinos y el resumen (ahora «Series y carga»)', /se actualizarán las series y la carga en \d+ sesiones futuras/.test(pie()));
   clk('#sfu-cu .sxr[data-f=sets]');
   // quitar un destino
   clk('#sfu-cu .sxr[data-a=sfuses]'); 
-  T('5 · desmarcar una sesión baja la cuenta (4 sesiones, 5 apariciones) y se refleja en el botón', /Aplicar a 4 sesiones/.test(pie()) && dest().filter(x => x.classList.contains('on')).length == 5);
-  clk('#sfu-cu [data-a=sfutodas]'); T('5 · con alguna desmarcada el enlace dice «Marcar todas» y las vuelve a marcar', dest().every(x => x.classList.contains('on')) && /Aplicar a 5 sesiones/.test(pie()) && txt('#sfu-cu .sfu-tg') == 'Quitar todas');
-  clk('#sfu-cu [data-a=sfutodas]'); T('5 · con todas marcadas dice «Quitar todas»: las quita, deja el botón desactivado y pide elegir sesiones', !!q('#sfu-pie [data-a=sfuok]').disabled && /Elige al menos una sesión/.test(pie()) && dest().every(x => !x.classList.contains('on')));
-  clk('#sfu-cu [data-a=sfutodas]'); T('5 · y vuelve a marcar todas', dest().every(x => x.classList.contains('on')) && /Aplicar a 5 sesiones/.test(pie()));
+  T('5 · desmarcar una sesión baja la cuenta (4 sesiones, 5 apariciones) y se refleja en el resumen', /la carga en 4 sesiones futuras/.test(pie()) && dest().filter(x => x.classList.contains('on')).length == 5);
+  clk('#sfu-cu [data-a=sfutodas]'); T('5 · con alguna desmarcada el enlace dice «Marcar todas» y las vuelve a marcar', dest().every(x => x.classList.contains('on')) && /la carga en 5 sesiones futuras/.test(pie()) && txt('#sfu-cu .sfu-tg') == 'Quitar todas');
+  clk('#sfu-cu [data-a=sfutodas]'); T('5 · con todas marcadas dice «Quitar todas»: las quita, deja el botón desactivado y pide elegir sesiones', !!q('#sfu-pie [data-a=sfuok]').disabled && /Elige al menos una sesión/.test(pie()) && !!q('#sfu-pie [data-a=sfucerrar]') && dest().every(x => !x.classList.contains('on')));
+  clk('#sfu-cu [data-a=sfutodas]'); T('5 · y vuelve a marcar todas', dest().every(x => x.classList.contains('on')) && /la carga en 5 sesiones futuras/.test(pie()));
   // quitar el campo marcado: sin campos no se puede aplicar
   clk('#sfu-cu .sxr[data-f=load]'); T('5 · sin ningún campo marcado no se puede aplicar (botón desactivado, «Elige qué aplicar»)', !!q('#sfu-pie [data-a=sfuok]').disabled && /Elige qué aplicar/.test(pie()));
   clk('#sfu-cu .sxr[data-f=load]');
@@ -179,9 +179,9 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   // aplicar de verdad a todas las que se puedan
   abre(0); clk(card(0) + ' [data-a=sfuab]'); clk('#sfu-cu .sxr[data-a=sfuses]');   // se desmarca la primera (f1)
   clk('#sfu-pie [data-a=sfuok]');
-  T('5 · confirmar aplica la carga SOLO a las sesiones marcadas (f1 desmarcada queda igual) y avisa', !hoja() && /Aplicado en 4 sesiones futuras \(5 ejercicios\)/.test(txt('#msg')) && plan('f1').items[0].load == '50 kg' && plan('f2').items[0].load == '65 kg' && plan('f6').items[0].load == '65 kg' && ev('Z().weeks[0].days[2].items[0].load') == '65 kg' && plan('f4').items[0].load == '65 kg' && plan('f4').items[1].load == '65 kg');
+  T('5 · «Guardar y aplicar» aplica la carga SOLO a las sesiones marcadas (f1 desmarcada queda igual) y avisa', !hoja() && /Guardado y aplicado en 4 sesiones futuras \(5 ejercicios\)/.test(txt('#msg')) && plan('f1').items[0].load == '50 kg' && plan('f2').items[0].load == '65 kg' && plan('f6').items[0].load == '65 kg' && ev('Z().weeks[0].days[2].items[0].load') == '65 kg' && plan('f4').items[0].load == '65 kg' && plan('f4').items[1].load == '65 kg');
   T('5 · lo que no encajaba (series personalizadas, otra unidad de carga) y las pasadas o de hoy siguen igual', J(plan('f3')) == J(P[5]) && J(plan('f8')) == J(P[9]) && J(plan('p1')) == J(P[1]) && J(plan('t0')) == J(P[2]));
-  T('5 · la sesión que se está EDITANDO no se guarda sola: sigue en edición, con su cambio sin guardar, y lo guardado de ella no cambia', ev('!!aed') && ev('aeSucio()') && J(plan('r0')) == J(P[0]));
+  T('5 · la sesión que se está EDITANDO se guarda JUNTO con las futuras (PR #77, v-85): su cambio ya está guardado y el editor sigue abierto SIN cambios pendientes', ev('!!aed') && !ev('aeSucio()') && plan('r0').items[0].load == '65 kg' && J(plan('r0').items.slice(1)) == J(P[0].items.slice(1)));
   T('5 · tras aplicar el botón sigue ahí (por si se quiere seguir con otro campo)', !!q(card(0) + ' [data-a=sfuab]'));
   // la hoja se cierra sola si la edición desaparece
   abre(0); clk(card(0) + ' [data-a=sfuab]'); ev('aed=null;render()');
