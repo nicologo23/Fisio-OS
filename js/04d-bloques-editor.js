@@ -52,6 +52,8 @@ function blBloqueHTML(c, s, M, nums) {
 }
 // Lista completa: ejercicios sin bloque (como siempre) y luego cada bloque
 function blEditorHTML(c, M) {
+  if (M) sfuPrepara();   // PR 5C: una sola lectura de las sesiones futuras por pintado (para enseñar «Aplicar a sesiones futuras» solo donde hay algo)
+  uvzPrepara(M);   // PR 5C: una sola lectura de las sesiones anteriores por pintado (para la línea «Última vez» de cada ejercicio; solo con paciente y fecha: sesión asignada o sesión nueva)
   const nums = blNums(c);
   return erCabHTML(M) + blSecciones(c).map(s => s.bk ? blBloqueHTML(c, s, M, nums) : s.items.map(x => blItemHTML(c, x.it, x.i, M, nums[x.i])).join('')).join('');
 }

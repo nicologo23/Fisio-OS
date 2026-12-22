@@ -131,9 +131,12 @@ ${vix.length ? `<b class="infsub">Índices calculados por sesión</b><p class="m
     cfg: x => {
       const E = x.ej;
       if (!E.plans.length && !E.weeks.length) return '<p class="mut infn">No hay rutinas ni planes asignados en el periodo elegido.</p>';
-      const fila = (p, k, on) => infiChk('i:ej', on, `data-k="${k}" data-id="${esc(p.id)}"`, esc(p.name), `${esc(k == 'week' && p.fin != p.date ? fmtC(p.date) + ' – ' + fmtD(p.fin) : fmtD(p.date))} · ${k == 'week' ? infiN(p.dias, 'día', 'días') + ' · ' : ''}${infiN(p.n, 'ejercicio', 'ejercicios')}`);
+      const fila = (p, k, on) => infiChk('i:ej', on, `data-k="${k}" data-id="${esc(p.id)}"`, esc(p.name), `${esc(k == 'week' && p.fin != p.date ? fmtC(p.date) + ' – ' + fmtD(p.fin) : fmtD(p.date))} · ${k == 'week' ? infiN(p.dias, 'día', 'días') + ' · ' : ''}${infiN(p.n, 'ejercicio', 'ejercicios')}${p.les ? ' · Lesión: ' + esc(p.lnom) : ''}`);
+      // PR 5C: un botón por lesión con rutinas vinculadas en el periodo; SUMA esas rutinas a lo ya elegido (no quita nada y nunca se marcan solas)
+      const LV = {}; E.plans.forEach(p => { if (p.les) (LV[p.les] = LV[p.les] || { nom: p.lnom, n: 0 }).n++; });
+      const vin = Object.keys(LV).map(k => `<button class="chip" data-a="infibulk" data-t="planles" data-les="${esc(k)}" data-v="1">Elegir las vinculadas a «${esc(LV[k].nom)}» (${LV[k].n})</button>`).join('');
       return `<p class="mut infn">Aquí se elige lo <b>prescrito</b> (asignado). Fisio-OS no guarda el entrenamiento realizado.</p>
-${E.plans.length ? `<b class="infsub">Rutinas asignadas</b>${infiBulk('plan')}<div class="lst">${E.plans.map(p => fila(p, 'plan', x.cfg.ej.plans.includes(p.id))).join('')}</div>` : ''}
+${E.plans.length ? `<b class="infsub">Rutinas asignadas</b>${infiBulk('plan')}${vin ? `<div class="row infibk">${vin}</div>` : ''}<div class="lst">${E.plans.map(p => fila(p, 'plan', x.cfg.ej.plans.includes(p.id))).join('')}</div>` : ''}
 ${E.weeks.length ? `<b class="infsub">Planes semanales</b>${infiBulk('week')}<div class="lst">${E.weeks.map(p => fila(p, 'week', x.cfg.ej.weeks.includes(p.id))).join('')}</div>` : ''}`;
     },
     ver: s => {
@@ -243,6 +246,7 @@ function infiAccion(a, b) {
     else if (t == 'ts') infiTsVisibles(x).forEach(y => infiToggle(cfg.ts.ids, y.id, on));
     else if (t == 'tsx') infiIdxVisibles(x).forEach(y => infiToggle(cfg.ts.idx, y.id, on));
     else if (t == 'plan') x.ej.plans.forEach(y => infiToggle(cfg.ej.plans, y.id, on));
+    else if (t == 'planles') x.ej.plans.filter(y => y.les && y.les == b.dataset.les).forEach(y => infiToggle(cfg.ej.plans, y.id, true));   // PR 5C: solo SUMA las vinculadas a esa lesión
     else if (t == 'week') x.ej.weeks.forEach(y => infiToggle(cfg.ej.weeks, y.id, on));
     infiRepinta(); return true;
   }
