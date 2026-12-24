@@ -1,5 +1,6 @@
 // Ejercicios en español con el nombre original en inglés (01/12/2026, v-31).
-// Lo esencial: traducir NO cambia ningún dibujo ni clasificación (se comparan los 911 con la versión anterior).
+// Lo esencial: traducir NO cambia ningún dibujo ni clasificación (se comparan los 911 con lo guardado en tests/arquetipos-originales.json).
+// Ese archivo se REGENERÓ A PROPÓSITO el 24/12/2026 (v-86, silueta deportiva): cambiaron el tamaño de cada dibujo y 4 clasificaciones (d51 → thrustb, d261 → pullin, d546 → pushupkb, d810 → pullins). Si algún día se cambia un dibujo a propósito, hay que regenerarlo igual.
 const { open } = require('./lib.js');
 const fs = require('fs');
 const H = open({ wait: 600 });
@@ -9,10 +10,10 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('los 911 ejercicios (876 de serie + 35 propios) llevan nombre en inglés (elemento 11)', ev('LIB.length') === 911 && ev(`LIB.filter(r=>r[10]).length`) === 911 && ev(`LIB.filter(r=>/^d/.test(r[0])&&r[10]!==r[1]).length`) >= 870);
   T('solo hay 12 nombres en español repetidos (ejercicio propio y de serie equivalentes); se distinguen por id', ev(`LIB.length-new Set(LIB.map(r=>r[1].toLowerCase())).size`) === 12);
   T('el nombre visible ya no es el inglés (Squat → Sentadilla…) y nl() devuelve el original', ev(`(()=>{const e=all().find(e=>e.id=='d301');return e.n=='Sentadilla goblet'&&nl(e)=='Goblet Squat'})()`));
-  // dibujo, clasificación y pistas de postura idénticos a la versión anterior
+  // dibujo, clasificación y pistas de postura idénticos a lo guardado (regenerado en la v-86; traducir no los cambia)
   const ahora = ev(`Object.fromEntries(all().map(e=>[e.id,[arch(e),fnOf(e),posture(e,0)?1:0,JSON.stringify(pic(e,48)).length]]))`);
   const dif = Object.keys(ant).filter(id => JSON.stringify(ant[id]) !== JSON.stringify(ahora[id]));
-  T('los 911 dibujos, arquetipos y funciones son idénticos a los de antes de traducir' + (dif.length ? ' — distintos: ' + dif.slice(0, 8).join(',') : ''), dif.length === 0 && Object.keys(ahora).length === 911);
+  T('los 911 dibujos, arquetipos y funciones son idénticos a los guardados (traducir no cambia ningún dibujo)' + (dif.length ? ' — distintos: ' + dif.slice(0, 8).join(',') : ''), dif.length === 0 && Object.keys(ahora).length === 911);
   // material y músculos en español
   T('material de serie en español (Dumbbell→Mancuernas, Barbell→Barra, Cable→Polea…)', ev(`eqEs('Dumbbell')`) == 'Mancuernas' && ev(`eqEs('Barbell')`) == 'Barra' && ev(`eqEs('Cable')`) == 'Polea' && ev(`eqEs('Body only')`) == 'Peso corporal' && ev(`eqEs('Barra')`) == 'Barra' && ev(`eqEs('')`) == '');
   T('todo el material de la biblioteca tiene traducción (o ya está en español)', ev(`[...new Set(all().map(e=>e.e))].filter(x=>x&&!EQES[x]&&!/^[A-ZÁÉÍÓÚ][a-záéíóúñ ()\\/]+$/.test(x)).length`) === 0 && ev(`[...new Set(LIB.filter(r=>/^d/.test(r[0])).map(r=>r[4]))].filter(x=>x&&!EQES[x]).length`) === 0);
