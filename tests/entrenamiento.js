@@ -195,11 +195,14 @@ H.run(async ({ w, d, clk, set, tab, T, S, flush, errs }) => {
   ev(`(()=>{const c=st.clients[0];const it=${it.toString()};c.plans.unshift({id:'${futuraId}',date:'${suma(HOY, 20)}',name:'Futura',note:'',items:[it(${J(ids[0])},{load:'200 kg'})]},{id:'${hoyId}',date:'${HOY}',name:'De hoy',note:'',items:[it(${J(ids[0])},{load:'80 kg'})]});save()})()`);
   T('9 · las sesiones futuras no alimentan Progreso y las de hoy sí', !pts().some(p => p[1] == 200) && pts().some(p => p[0] == HOY && p[1] == 80));
   ev(`st.clients[0].plans.find(p=>p.id=='q1').items[0].load='41 kg';save()`);
-  T('9 · modificar una sesión pasada actualiza su punto en Progreso (sin segundo registro)', pts().filter(p => p[0] == ev("st.clients[0].plans.find(p=>p.id=='q1').date")).length == 1 && pts().some(p => p[1] == 41) && !pts().some(p => p[1] == 45));
+  // (24/12/2026) Esta prueba solo salía bien los lunes y martes: otra sesión del propio test (la de la plantilla, a 45 kg) cae en LUN+3 y, de jueves a domingo, deja de ser futura y también entra en Progreso.
+  // Se comprueba justo lo que importa —en la fecha de la sesión modificada hay un único punto, vale 41 y el valor antiguo (45) ya no está— sin depender de qué día de la semana se ejecute.
+  const fq1 = ev("st.clients[0].plans.find(p=>p.id=='q1').date");
+  T('9 · modificar una sesión pasada actualiza su punto en Progreso (sin segundo registro)', pts().filter(p => p[0] == fq1).length == 1 && pts().some(p => p[0] == fq1 && p[1] == 41) && !pts().some(p => p[0] == fq1 && p[1] == 45));
   const nP = pts().length; ev(`entQuita(st.clients[0],'p:q1');save()`);
   T('9 · eliminar una sesión quita su contribución a Progreso', pts().length == nP - 1 && !pts().some(p => p[1] == 41));
   ev(`entMueve(st.clients[0],'p:${hoyId}',-1);save()`);
-  T('9 · las sesiones independientes del mismo día siguen siendo registros distintos', (() => { ev(`(()=>{const c=st.clients[0];const it=${it.toString()};c.plans.unshift({id:'qh2',date:'${HOY}',name:'De hoy 2',note:'',items:[it(${J(ids[0])},{load:'82 kg'})]});save()})()`); return pts().filter(p => p[0] == HOY).length == 2; })());
+  T('9 · las sesiones independientes del mismo día siguen siendo registros distintos', (() => { ev(`(()=>{const c=st.clients[0];const it=${it.toString()};c.plans.unshift({id:'qh2',date:'${HOY}',name:'De hoy 2',note:'',items:[it(${J(ids[0])},{load:'82 kg'})]});save()})()`); return pts().filter(p => p[0] == HOY && (p[1] == 80 || p[1] == 82)).length == 2; })());   // (24/12/2026) solo se cuentan las dos sesiones de este bloque (80 y 82 kg): según el día de la semana, otras del propio test también caen en «hoy»
   T('9 · un plan semanal usa la fecha real de cada día (inicio + día)', ev("(()=>{const L=entSesiones(st.clients[0]).filter(s=>s.id.startsWith('w:wv:'));return L.map(s=>s.fecha).join()})()") == [ev(`entLunes('${suma(LUN, -10)}')`)].join());
   T('9 · las anotaciones del calendario no cuentan como sesiones ni alimentan Progreso', (() => { const n = pts().length, s = ses().length; ev(`entNotaPon(st.clients[0],'${HOY}','Partido fuera de casa');save()`); const ok = pts().length == n && ses().length == s; ev(`entNotaQuita(st.clients[0],'${HOY}');save()`); return ok; })());
 

@@ -28,9 +28,14 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   T('pzOk rechaza lo dañado: vacío, 3 posturas, texto, NaN, demasiado corto, caja/altura fuera de rango, no array', !ok([]) && !ok([[0, 1, 1, 1, 1], [0, 1, 1, 1, 1], [0, 1, 1, 1, 1]]) && !ok([['a', 1, 1, 1, 1]]) && !ok([[0, 1, 1, 1, null]]) && !ok([[0, 1, 1]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 0, 99]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 99, 0]]) && !ok([[0, 1, 1, 1, 1, 1, 1, 90, 0, 1.5]]) && !ok('x') && !ok(null) && !ok(undefined) && !ok({ a: 1 }));
   T('una postura corta se completa con valores razonables (pzNorm)', JSON.stringify(ev('pzNorm([0,10,10,0,0])')) == '[0,10,10,0,0,0,0,90,0,0,0,0]');
   // dzJ coincide con lo que dibuja frame(): la cabeza (círculo de radio 5) está donde dice dzJ
-  const cab = p => { const t = d.createElement('div'); t.innerHTML = ev(`frame(${JSON.stringify(p)},{n:'x',e:''},'pz',100,0,0,0,'',null)`); const c = [...t.querySelectorAll('circle')].find(x => x.getAttribute('r') == '5'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  // La cabeza ya no es un círculo (silueta, PR 6A): es el ÚLTIMO contorno «M…» del último trazo del cuerpo sin borde (cuello + cabeza van juntos y la cabeza al final). Su posición = centro de sus puntos.
+  const NEAR = ev('SILC.n');
+  const cabezaDe = html => { const t = d.createElement('div'); t.innerHTML = html; const ps = [...t.querySelectorAll('path')].filter(x => x.getAttribute('fill') == NEAR && !x.hasAttribute('stroke')); const sub = ps[ps.length - 1].getAttribute('d').split('M').filter(Boolean).pop(), n = (sub.match(/-?(?:\d+(?:\.\d+)?|\.\d+)/g) || []).map(Number); // «x y» de inicio y luego curvas relativas «c» de 6 números (el último par = vértice)
+    let x = n[0], y = n[1], sx = 0, sy = 0, c = 0; for (let i = 2; i + 5 < n.length; i += 6) { x += n[i + 4]; y += n[i + 5]; sx += x; sy += y; c++; } return [sx / c, sy / c]; };
+  const cab = p => cabezaDe(ev(`frame(${JSON.stringify(p)},{n:'x',e:''},'pz',100,0,0,0,'',null)`));
   const posturas = [[8, 90, 90, 8, -3, -33.8, -64.5, 90, 0, 5], [18, 90, 90, 72, -12, 5.6, -115.8, 90, 0, 5], [68, 50, 50, -68, -90, -68, -90, -90, 0, 6, 10], [0, 10, 10, 0, 0, 0, 0, 90, 14, 2], [-90, -60, 165, 120, 10, 120, 10, 90, 0, 10, -45]];
-  T('dzJ calcula la misma posición de la cabeza que frame() en 5 posturas distintas', posturas.every(p => { const J = ev(`dzJ(${JSON.stringify(p)})`), c = cab(p); return Math.abs(J.Hd[0] * J.z + J.dx - c[0]) < .06 && Math.abs(J.Hd[1] * J.z + J.dy - c[1]) < .06; }));
+  T('dzJ calcula la misma posición de la cabeza que frame() en 5 posturas distintas (la silueta de la cabeza está a menos de 2,2 del punto del editor)', posturas.every(p => { const J = ev(`dzJ(${JSON.stringify(p)})`), c = cab(p); return Math.hypot(J.Hd[0] * J.z + J.dx - c[0], J.Hd[1] * J.z + J.dy - c[1]) < 2.2; }));
+  T('dzJ y frameJ calculan EXACTAMENTE las mismas articulaciones (cabeza, hombro, codo, mano, cadera, rodillas, tobillos y puntas) en 5 posturas', posturas.every(p => ev(`(()=>{const p=${JSON.stringify(p)},J=dzJ(p),K=frameJ(pzNorm(p),0,silFace([p]));return['H','S','Hd','El','Ha','K','A','T','K2','A2','T2'].every(k=>Math.abs(J[k][0]-K[k][0])<1e-9&&Math.abs(J[k][1]-K[k][1])<1e-9)})()`)));
   // cinemática inversa: alcanza el objetivo con los dos huesos (tolerancia por redondeo a grados enteros)
   const ik = ev(`(()=>{let mal=0,n=0;const R=Math.PI/180;for(let a=-170;a<=170;a+=17)for(let b=-170;b<=170;b+=23){const l1=22,l2=22,O=[3,-4],K=[O[0]+Math.sin(a*R)*l1,O[1]+Math.cos(a*R)*l1],T=[K[0]+Math.sin(b*R)*l2,K[1]+Math.cos(b*R)*l2],d0=Math.hypot(T[0]-O[0],T[1]-O[1]);if(d0<2||d0>l1+l2-.5)continue;n++;const r=pzIK(O,T,l1,l2,a+25),K2=[O[0]+Math.sin(r[0]*R)*l1,O[1]+Math.cos(r[0]*R)*l1],T2=[K2[0]+Math.sin(r[1]*R)*l2,K2[1]+Math.cos(r[1]*R)*l2];if(Math.hypot(T2[0]-T[0],T2[1]-T[1])>.9)mal++}return{mal,n}})()`);
   T('IK: llega al objetivo en todos los casos alcanzables (' + ik.n + ' probados, error < 0,9 unidades)', ik.n > 100 && ik.mal == 0);
@@ -138,14 +143,14 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const F17 = [[0, -6, -6, 6, 6, -3, -3, 3, 3, 0, 0, 1, 1, 0, 0, 0, 7], [0, -90, -90, 90, 90, -3, -3, 3, 3, 0, 0, 1, 1, 0, 0, 0, 7]];
   T('pzOk con vista frontal: acepta 9–17 números y la lateral (≤12) no vale como frontal', ok2(F17, 'f') && ok2([[0, -6, -6, 6, 6, -3, -3, 3, 3]], 'f') && !ok2([[0, 1, 1, 1, 1]], 'f') && !ok2([[0, 1, 1, 1, 1, 1, 1, 90, 0, 99, 0, 0, 0, 0, 0, 0, 0]], 'f') );
   T('una frontal completa (17 números) NO la acepta una versión anterior de la app (que solo conoce hasta 12): la ignorará en vez de dibujarla mal', !ok2(F17, undefined) && !ok2(F17, 'l'));
-  const cabF = p => { const t = d.createElement('div'); t.innerHTML = ev(`frameF(${JSON.stringify(p)},{n:'x',e:''},'pz',100,null)`); const c = [...t.querySelectorAll('circle')].find(x => x.getAttribute('r') == '5'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  const cabF = p => cabezaDe(ev(`frameF(${JSON.stringify(p)},{n:'x',e:''},'pz',100,null)`));
   const frontales = [F17[0], F17[1], [10, -20, -20, 20, 20, -20, 5, 20, -5, 14, 0, 1, 1, 2, -14, 0, 7], [0, -6, -6, 6, 6, -3, -3, 3, 3, 0, 0, 0.15, 0.45, 7], [0, -155, -155, 155, 155, -8, -8, 8, 8, 0, 0, 0.5, 1, 8]];
-  T('dzJF calcula la misma posición de la cabeza que frameF() en 5 posturas frontales (con escalas, cajón y desplazamiento)', frontales.every(p => { const J = ev(`dzJF(${JSON.stringify(p)})`), c = cabF(p); return Math.abs(J.Hd[0] * J.z + J.dx - c[0]) < .06 && Math.abs(J.Hd[1] * J.z + J.dy - c[1]) < .06; }));
+  T('dzJF calcula la misma posición de la cabeza que frameF() en 5 posturas frontales (con escalas, cajón y desplazamiento)', frontales.every(p => { const J = ev(`dzJF(${JSON.stringify(p)})`), c = cabF(p); return Math.hypot(J.Hd[0] * J.z + J.dx - c[0], J.Hd[1] * J.z + J.dy - c[1]) < 2.2; }));
   const fidx = ev(`all().find(e=>arch(e)=='lateral').id`);
   const abreF = () => { tab('lib'); set('#q', ev(`byId('${fidx}').n`)); if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`); return clk(`[data-a=dzopen][data-id=${fidx}]`); };
   T('un ejercicio con dibujo frontal se abre en VISTA FRONTAL con sus dos posturas (ya no cae en el lateral)', abreF() && dz('v') == 'f' && dz('f.length') == 2 && dz('f[0].length') == 18 && /Vista frontal/.test(d.querySelector('.dzvw .on').textContent));
   T('en frontal hay 10 puntos: pelvis, tronco, codos, rodillas, manos y pies de los dos lados', JSON.stringify([...d.querySelectorAll('#dzo [data-h]')].map(g => g.dataset.h)) == JSON.stringify(['P', 'S', 'EL', 'ER', 'KL', 'KR', 'HaL', 'HaR', 'AL', 'AR']));
-  T('el muñeco frontal se dibuja con frameF (dos brazos y dos piernas) y hay otra postura de fondo', d.querySelectorAll('#dzf svg').length == 1 && d.querySelectorAll('#dzg svg').length == 1 && d.querySelectorAll('#dzf svg path').length >= 4);
+  T('el muñeco frontal se dibuja con frameF (silueta: cuerpo cercano y extremidades lejanas con relleno) y hay otra postura de fondo', d.querySelectorAll('#dzf svg').length == 1 && d.querySelectorAll('#dzg svg').length == 1 && d.querySelectorAll('#dzf svg path[fill="' + NEAR + '"]').length >= 1 && d.querySelectorAll('#dzf svg path[fill]').length >= 2);
   const f0 = JSON.stringify(dz('f[0]'));
   arrastra('HaL', 20, 30); const Jf = ev('dzJF(dz.f[0])');
   T('frontal: arrastrar la mano izquierda mueve ese brazo (IK) y los huesos mantienen su longitud (14 y 13)', JSON.stringify(dz('f[0]')) != f0 && Math.abs(Math.hypot(Jf.EL[0] - Jf.SL[0], Jf.EL[1] - Jf.SL[1]) - 14) < .01 && Math.abs(Math.hypot(Jf.HaL[0] - Jf.EL[0], Jf.HaL[1] - Jf.EL[1]) - 13) < .01 && dz('f[0][3]') == JSON.parse(f0)[3]);
@@ -206,7 +211,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
 
   // ---- 14. Pelvis y posición en la escena ----
   const pe = (p, v) => ev(`(()=>{const q=dzEsc('${v || 'l'}',${JSON.stringify(p)});return q})()`);
-  const cabH = (q) => { const c = [...(() => { const x = d.createElement('div'); x.innerHTML = ev(`frame(${JSON.stringify(q)},{n:'x',e:''},'pz',100,0,0,0,'',null)`); return x; })().querySelectorAll('circle')].find(x => x.getAttribute('r') == '5'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  const cabH = (q) => cabezaDe(ev(`frame(${JSON.stringify(q)},{n:'x',e:''},'pz',100,0,0,0,'',null)`));
   const base12 = ev('PO.bulgara[0]'), q13 = pe(base12);
   const c0 = cabH(base12), c1 = cabH(q13);
   T('dzEsc añade la posición de la cadera sin mover el dibujo (la cabeza queda donde estaba, ±0,1)', q13.length == 13 && Math.abs(c0[0] - c1[0]) < .11 && Math.abs(c0[1] - c1[1]) < .11);
@@ -254,9 +259,9 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   const polc = ev('[dz.o[1].x,dz.o[1].y]'), cb = ev('dz.o[2]');
   T('«+ Cable» empieza en el centro de la polea y termina en la mano (no hay punto de final)', cb.k == 'cab' && cb.x == polc[0] && cb.y == polc[1] && cb.a == 'h' && !d.querySelector('#dzo [data-h=oe]'));
   const pathCab = () => [...figSvg().querySelectorAll('path[stroke-dasharray="3 2"]')].map(x => x.getAttribute('d'))[0];
-  const hand = () => { const J = ev('dzJ(dz.f[dz.t])'); return [J.Ha[0] * J.z + J.dx, J.Ha[1] * J.z + J.dy]; };
+  const hand = () => { const J = ev('dzJ(dz.f[dz.t])'), e = [J.El[0] * J.z + J.dx, J.El[1] * J.z + J.dy], h = [J.Ha[0] * J.z + J.dx, J.Ha[1] * J.z + J.dy], l = Math.hypot(h[0] - e[0], h[1] - e[1]) || 1; return [h[0] + (h[0] - e[0]) / l * 1.9, h[1] + (h[1] - e[1]) / l * 1.9]; };   // el puño: 1,9 más allá de la muñeca (el punto de agarre de la silueta)
   const fin = s => { const m = /L([-\d.]+),([-\d.]+)/.exec(s); return [+m[1], +m[2]]; };
-  T('el cable termina exactamente en la mano y la sigue al cambiar de postura', (() => { const a = fin(pathCab()), h = hand(); const ok1 = Math.abs(a[0] - h[0]) < .11 && Math.abs(a[1] - h[1]) < .11; clz('t1'); const a2 = fin(pathCab()), h2 = hand(); clz('t0'); return ok1 && Math.abs(a2[0] - h2[0]) < .11 && Math.abs(a2[1] - h2[1]) < .11 && (Math.abs(a2[0] - a[0]) > .1 || Math.abs(a2[1] - a[1]) > .1); })());
+  T('el cable termina exactamente en el puño y lo sigue al cambiar de postura', (() => { const a = fin(pathCab()), h = hand(); const ok1 = Math.abs(a[0] - h[0]) < .11 && Math.abs(a[1] - h[1]) < .11; clz('t1'); const a2 = fin(pathCab()), h2 = hand(); clz('t0'); return ok1 && Math.abs(a2[0] - h2[0]) < .11 && Math.abs(a2[1] - h2[1]) < .11 && (Math.abs(a2[0] - a[0]) > .1 || Math.abs(a2[1] - a[1]) > .1); })());
   chg('oa', ''); T('«Termina en: un punto libre» muestra el punto de final y el cable acaba en ese punto', !!d.querySelector('#dzo [data-h=oe]') && (() => { const a = fin(pathCab()); return Math.abs(a[0] - ev('dz.o[2].x2')) < .11 && Math.abs(a[1] - ev('dz.o[2].y2')) < .11; })());
   arrObj('oe', polc[0] + 1.5, polc[1] + 1.5); T('el final del cable se pega a la polea si se acerca (a menos de 4,5)', ev('dz.o[2].x2') == polc[0] && ev('dz.o[2].y2') == polc[1]);
   arrObj('oe', 30, 60); T('y se coloca donde se suelta si no hay polea cerca', ev('dz.o[2].x2') == 30 && ev('dz.o[2].y2') == 60);
@@ -283,7 +288,7 @@ H.run(async ({ w, d, clk, set, tab, app, S, T, errs }) => {
   abreF(); d.querySelector('[data-z=oadd][data-k=pol]').dispatchEvent(new w.MouseEvent('click', { bubbles: true })); d.querySelector('[data-z=oadd][data-k=cab]').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   const selF = [...d.querySelectorAll('[data-z=oa] option')].map(o => o.value).join();
   T('en frontal el cable puede acabar en cada mano o tobillo', selF == ',h,h2,a,a2');
-  chg('oa', 'h2'); T('en frontal «mano derecha» acaba en la mano derecha', (() => { const J = ev('dzJF(dz.f[dz.t])'), s = [...figSvg().querySelectorAll('path[stroke-dasharray="3 2"]')].map(x => x.getAttribute('d'))[0], a = fin(s); return Math.abs(a[0] - (J.HaR[0] * J.z + J.dx)) < .11 && Math.abs(a[1] - (J.HaR[1] * J.z + J.dy)) < .11; })());
+  chg('oa', 'h2'); T('en frontal «mano derecha» acaba en el puño de la mano derecha', (() => { const J = ev('dzJF(dz.f[dz.t])'), s = [...figSvg().querySelectorAll('path[stroke-dasharray="3 2"]')].map(x => x.getAttribute('d'))[0], a = fin(s), e = [J.ER[0] * J.z + J.dx, J.ER[1] * J.z + J.dy], h = [J.HaR[0] * J.z + J.dx, J.HaR[1] * J.z + J.dy], l = Math.hypot(h[0] - e[0], h[1] - e[1]) || 1; return Math.abs(a[0] - (h[0] + (h[0] - e[0]) / l * 1.9)) < .11 && Math.abs(a[1] - (h[1] + (h[1] - e[1]) / l * 1.9)) < .11; })());
   clz('ok'); T('guardar en frontal conserva pzo y pzv', ov(fidx).pzv == 'f' && ov(fidx).pzo.length == 2 && ov(fidx).pz[0].length == 18);
   if (d.querySelector(`[data-a=edit][data-id=${fidx}]`)) clk(`[data-a=edit][data-id=${fidx}]`);
   clk(`[data-a=dzquit][data-id=${fidx}]`); T('«Quitar dibujo propio» quita también los objetos (pzo)', ov(fidx) === undefined);

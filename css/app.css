@@ -76,7 +76,22 @@ ol{padding-left:20px;margin:6px 0}details>summary{cursor:pointer;min-height:32px
 .fig.an svg+svg{animation-delay:-.9s}
 @keyframes figa{0%,38%{opacity:1}50%,88%{opacity:0}100%{opacity:1}}
 .hl{stroke:var(--ac)}
-@media (prefers-reduced-motion:reduce){.fig.an{display:flex;aspect-ratio:auto;width:auto}.fig.an svg{position:static;animation:none;width:clamp(84px,26vw,128px);height:auto;aspect-ratio:1}}
+/* Silueta deportiva (PR 6A): el SVG lleva sus colores como atributos (PDF y SVG sueltos); aquí se repintan según el tema. Sin degradados ni sombras. */
+:root{--sil:#102E50;--silf:#5489B8;--silm:#64748B;--sila:#3478B5;--silb:var(--card);--silh:#CBD5E1;--silz:var(--ac)}
+@media (prefers-color-scheme:dark){:root:not([data-mode=light]){--sil:#E6EEF8;--silf:#7FA6D1;--silm:#8C9BB0;--sila:#5B9BD5;--silh:#1E293B;--silz:color-mix(in srgb,var(--ac) 58%,#fff)}}
+:root[data-mode=dark],:root[data-style=deportivo]{--sil:#E6EEF8;--silf:#7FA6D1;--silm:#8C9BB0;--sila:#5B9BD5;--silh:#1E293B;--silz:color-mix(in srgb,var(--ac) 58%,#fff)}
+.fig [fill="#102E50"],.dzc [fill="#102E50"],.fig [fill="#102e50"]{fill:var(--sil)}
+.fig [fill="#5489B8"],.dzc [fill="#5489B8"]{fill:var(--silf)}
+.fig [fill="#64748B"],.dzc [fill="#64748B"]{fill:var(--silm)}
+.fig [stroke="#64748B"],.dzc [stroke="#64748B"]{stroke:var(--silm)}
+.fig [fill="#CBD5E1"],.dzc [fill="#CBD5E1"]{fill:var(--silh)}
+.fig [fill="#0f766e"],.dzc [fill="#0f766e"]{fill:var(--silz)}
+.fig [stroke="#FFFFFF"],.dzc [stroke="#FFFFFF"]{stroke:var(--silb)}
+.fig [stroke="#3478B5"],.dzc [stroke="#3478B5"]{stroke:var(--sila)}
+.fig .fa{display:none}
+.fig:not(.an):not(.sm) .fa{display:block;flex:none;order:1;align-self:center;width:clamp(14px,3.8vw,22px);aspect-ratio:1.15;background:var(--sila);clip-path:polygon(0 31%,52% 31%,52% 6%,100% 50%,52% 94%,52% 69%,0 69%)}
+.fig:not(.an):not(.sm) svg+svg{order:2}
+@media (prefers-reduced-motion:reduce){.fig.an{display:flex;aspect-ratio:auto;width:auto}.fig.an svg{position:static;animation:none;width:clamp(84px,26vw,128px);height:auto;aspect-ratio:1}.fig.an .fa{display:block;flex:none;order:1;align-self:center;width:clamp(14px,3.8vw,22px);aspect-ratio:1.15;background:var(--sila);clip-path:polygon(0 31%,52% 31%,52% 6%,100% 50%,52% 94%,52% 69%,0 69%)}.fig.an svg+svg{order:2}}
 .item .fig{margin:0}
 .bar{display:grid;grid-template-columns:140px 1fr 90px;gap:8px;align-items:center;margin:3px 0;font-size:13px}.bar div{background:var(--fill);border-radius:4px;height:10px}.bar i{display:block;height:10px;border-radius:4px;background:var(--ac)}
 table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:6px;border-bottom:.5px solid var(--bd);text-align:left}.hm svg{width:125px;height:250px}
